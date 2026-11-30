@@ -205,7 +205,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
       val html = render(None, testVinSummaries).replaceAll("\\s+", " ")
 
       html must include(s"""<table class="govuk-table govuk-table--small-text-until-tablet">""")
-      html must include(s"""<caption class="govuk-table__caption govuk-table__caption--m">Showing 1 to 10 of 15 records</caption>""")
+      html must include(s"""<p class="govuk-body">Showing <strong>1</strong> to <strong>10</strong> of <strong>15</strong> records</p>""")
       html must include(s"""${msgs("vehiclesBoughtFromSupplier.table.vin")}""")
       html must include(s"""${msgs("vehiclesBoughtFromSupplier.table.description")}""")
       html must include(s"""${msgs("vehiclesBoughtFromSupplier.table.actions")}""")
