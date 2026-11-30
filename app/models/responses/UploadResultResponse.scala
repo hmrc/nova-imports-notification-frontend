@@ -75,7 +75,7 @@ object ValidationError {
     "trim"                           -> "Trim",
     "bodyType"                       -> "Body type",
     "lcvBodyType"                    -> "Light commercial vehicle body type",
-    "seriesModel"                    -> "Model",
+    "seriesModel"                    -> "Series model",
     "versionDerivative"              -> "Version derivative",
     "brakeHorsepower"                -> "Brake horsepower",
     "caravanMake"                    -> "Make of motor caravan",
