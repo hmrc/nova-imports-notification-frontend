@@ -53,7 +53,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
   }
 
   private val testVinSummaries: Seq[VehicleVinSummary] =
-    Seq.tabulate(15)(i => VehicleVinSummary(VehicleNumber(i + 1), s"Vin ${i + 1}", "model", "make", "bodyType"))
+    Seq.tabulate(15)(i => VehicleVinSummary(VehicleNumber(i + 1), s"Vin ${i + 1}", "model make bodyType"))
   private def render(supplierName: Option[String] = None, vinSummarySeq: Seq[VehicleVinSummary] = Seq.empty): String =
     view(form, Pager.page(vinSummarySeq, 1), pageUrl, supplierName, SupplierNumber(1), personalTransportUnitUrl).toString
 
@@ -198,7 +198,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
     "must render the table title" in {
       val html = render(None, testVinSummaries).replaceAll("\\s+", " ")
 
-      html must include(s"""<h1 class="govuk-heading-m">${msgs("vehiclesBoughtFromSupplier.heading.2")}</h1>""")
+      html must include(s"""<h2 class="govuk-heading-m">${msgs("vehiclesBoughtFromSupplier.heading.2")}</h2>""")
     }
 
     "must render the table and content" in {
@@ -213,7 +213,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
       // Check the first 10 rows are present with links and hidden text for Edit and Delete buttons.
       testVinSummaries.take(10).foreach { vinSummary =>
         html must include(s"""<td class="govuk-table__cell" >${vinSummary.vin}</td>""")
-        html must include(s"""<td class="govuk-table__cell" >${vinSummary.make} ${vinSummary.model} ${vinSummary.bodyType}</td>""")
+        html must include(s"""<td class="govuk-table__cell" >${vinSummary.description}</td>""")
 
         val expectedEditLink       = controllers.routes.LandingPageController.onPageLoad().url
         val expectedEditHiddenText = msgs("vehiclesBoughtFromSupplier.action.edit.hidden").replace("{0}", vinSummary.vin)

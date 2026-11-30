@@ -16,4 +16,4 @@
 
 package models
 
-final case class VehicleVinSummary(vehicleNumber: VehicleNumber, vin: String, model: String, make: String, bodyType: String)
+final case class VehicleVinSummary(vehicleNumber: VehicleNumber, vin: String, description: String)
