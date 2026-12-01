@@ -209,6 +209,20 @@ deleteVehicle.model = Model:
 deleteVehicle.legend = Are you sure you want to delete this vehicle?
 deleteVehicle.error.required = Select yes if you want to delete this vehicle
 
+########################################
+# DSV1.0 - Delete supplier confirmation #
+########################################
+
+deleteSupplier.title = Delete supplier
+deleteSupplier.caption = Add vehicle details
+deleteSupplier.heading = Delete supplier
+deleteSupplier.hint = You’ll lose all the details for this supplier.
+deleteSupplier.inset.supplierName = Supplier name:
+deleteSupplier.inset.vat = VAT registration number:
+deleteSupplier.int.vehicleCount = Number of vehicles:
+deleteSupplier.legend = Are you sure you want to delete this supplier?
+deleteSupplier.error.required = Select yes if you want to delete this supplier
+
 ######################################################
 # AYA1.0 - Add Your Address: Is your address in the UK #
 ######################################################
