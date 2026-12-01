@@ -368,9 +368,10 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
 
     "must delete the supplier from the session and redirect to AVD13 even if the supplier has not been saved to FormP" in {
       val failedToRemoveConnector = mock[NovaImportsBackendConnector]
-      when(failedToRemoveConnector.deleteDraftSections(any(), any(), any())(any[HeaderCarrier])).thenReturn(Future.successful(Left(UpdateSectionError.NotFound)))
+      when(failedToRemoveConnector.deleteDraftSections(any(), any(), any())(any[HeaderCarrier]))
+        .thenReturn(Future.successful(Left(UpdateSectionError.NotFound)))
       val repository = stubSessionRepository(supplierAnswers)
-      val app = application(classOf[FakeIdentifierAction], Some(supplierAnswers), failedToRemoveConnector, repository)
+      val app        = application(classOf[FakeIdentifierAction], Some(supplierAnswers), failedToRemoveConnector, repository)
 
       running(app) {
         val result = route(app, FakeRequest(POST, deleteSupplierRoute).withFormUrlEncodedBody(("value", "true"))).value
@@ -401,7 +402,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         verify(repository).set(
           argThat[UserAnswers] { updatedAnswers =>
             updatedAnswers.id == deletedAnswers.id &&
-              updatedAnswers.data == deletedAnswers.data
+            updatedAnswers.data == deletedAnswers.data
           }
         )
       }
