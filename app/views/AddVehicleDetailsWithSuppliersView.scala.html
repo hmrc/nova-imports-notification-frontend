@@ -25,10 +25,11 @@
     govukTable: GovukTable,
     govukPagination: GovukPagination,
     govukRadios: GovukRadios,
+    govukInsetText: GovukInsetText,
     govukButton: GovukButton
 )
 
-@(form: Form[_], suppliers: PageOf[SupplierSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
+@(form: Form[_], suppliers: PageOf[SupplierSummary], urlForPage: Int => String, vehicleLimitReached: Boolean)(implicit request: Request[?], messages: Messages)
 
 @notProvided = @{ messages("addVehicleDetailsWithSuppliers.notProvided") }
 
@@ -106,37 +107,47 @@
         </div>
 
         <div class="govuk-grid-column-two-thirds">
-            @formHelper(action = routes.AddVehicleDetailsController.onSubmit(), Symbol("autoComplete") -> "off") {
-                @govukRadios(
-                    RadiosViewModel(
-                        field  = form("value"),
-                        legend = LegendViewModel(
-                            HtmlContent(s"""<h2 class="govuk-heading-m">${messages("addVehicleDetailsWithSuppliers.heading.3")}</h2>""")
-                        ).withCssClass(LegendSize.Large.toString),
-                        items  = Seq(
-                            RadioItem(
-                                id      = Some(form("value").id),
-                                value   = Some(AddVehicleDetailsWithSuppliers.BySupplier.toString),
-                                content = Text(messages("addVehicleDetailsWithSuppliers.radio.bySupplier"))
-                            ),
-                            RadioItem(
-                                id      = Some(s"${form("value").id}-2"),
-                                value   = Some(AddVehicleDetailsWithSuppliers.BySpreadsheet.toString),
-                                content = Text(messages("addVehicleDetailsWithSuppliers.radio.bySpreadsheet"))
-                            ),
-                            RadioItem(divider = Some(messages("addVehicleDetailsWithSuppliers.or"))),
-                            RadioItem(
-                                id      = Some(s"${form("value").id}-3"),
-                                value   = Some(AddVehicleDetailsWithSuppliers.NoMoreVehicles.toString),
-                                content = Text(messages("addVehicleDetailsWithSuppliers.radio.noMoreVehicles"))
+            @if(vehicleLimitReached) {
+                @govukInsetText(InsetTextViewModel(messages("addVehicleDetailsWithSuppliers.inset.limit")))
+
+                @formHelper(action = routes.AddVehicleDetailsController.onSubmit(), Symbol("autoComplete") -> "off") {
+                    @govukButton(
+                        ButtonViewModel(messages("site.continue"))
+                    )
+                }
+            } else {
+                @formHelper(action = routes.AddVehicleDetailsController.onSubmit(), Symbol("autoComplete") -> "off") {
+                    @govukRadios(
+                        RadiosViewModel(
+                            field  = form("value"),
+                            legend = LegendViewModel(
+                                HtmlContent(s"""<h2 class="govuk-heading-m">${messages("addVehicleDetailsWithSuppliers.heading.3")}</h2>""")
+                            ).withCssClass(LegendSize.Large.toString),
+                            items  = Seq(
+                                RadioItem(
+                                    id      = Some(form("value").id),
+                                    value   = Some(AddVehicleDetailsWithSuppliers.BySupplier.toString),
+                                    content = Text(messages("addVehicleDetailsWithSuppliers.radio.bySupplier"))
+                                ),
+                                RadioItem(
+                                    id      = Some(s"${form("value").id}-2"),
+                                    value   = Some(AddVehicleDetailsWithSuppliers.BySpreadsheet.toString),
+                                    content = Text(messages("addVehicleDetailsWithSuppliers.radio.bySpreadsheet"))
+                                ),
+                                RadioItem(divider = Some(messages("addVehicleDetailsWithSuppliers.or"))),
+                                RadioItem(
+                                    id      = Some(s"${form("value").id}-3"),
+                                    value   = Some(AddVehicleDetailsWithSuppliers.NoMoreVehicles.toString),
+                                    content = Text(messages("addVehicleDetailsWithSuppliers.radio.noMoreVehicles"))
+                                )
                             )
                         )
                     )
-                )
 
-                @govukButton(
-                    ButtonViewModel(messages("site.continue"))
-                )
+                    @govukButton(
+                        ButtonViewModel(messages("site.continue"))
+                    )
+                }
             }
         </div>
     </div>

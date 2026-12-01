@@ -53,8 +53,8 @@ class AddVehicleDetailsWithSuppliersViewSpec extends SpecBase with Matchers with
   val completeSupplier = SupplierSummary(SupplierNumber(2), Some("Company 1 Ltd"), Some("DE123456789"), Seq("1 Street", "Town", "AB1 2CD"), 3)
   val emptySupplier    = SupplierSummary(SupplierNumber(3), None, None, Seq.empty, 0)
 
-  private def render(suppliers: PageOf[SupplierSummary], boundForm: play.api.data.Form[?] = form): String =
-    view(boundForm, suppliers, pageUrl).toString
+  private def render(suppliers: PageOf[SupplierSummary], boundForm: play.api.data.Form[?] = form, vehicleLimitReached: Boolean = false): String =
+    view(boundForm, suppliers, pageUrl, vehicleLimitReached).toString
 
   private def cellsOfRow(html: String, row: Int): Seq[String] =
     Jsoup.parse(html).select("tbody tr").get(row).select("td").eachText.asScala.toSeq
@@ -146,6 +146,18 @@ class AddVehicleDetailsWithSuppliersViewSpec extends SpecBase with Matchers with
 
       html must include("govuk-error-summary")
       html must include(msgs("addVehicleDetailsWithSuppliers.error.required"))
+    }
+
+    "must render the 100 vehicle limit inset text and Continue instead of the question when there are 100 vehicles" in {
+      val doc = Jsoup.parse(render(PageOf(Seq(completeSupplier), 1, 10, 1), vehicleLimitReached = true))
+
+      doc.select(".govuk-inset-text").text mustEqual msgs("addVehicleDetailsWithSuppliers.inset.limit")
+      doc.select(".govuk-radios").isEmpty mustEqual true
+      doc.select("form button").text mustEqual "Continue"
+    }
+
+    "must not render the 100 limit inset text when there are fewer than 100 vehicles" in {
+      Jsoup.parse(render(PageOf(Seq(completeSupplier), 1, 10, 1))).select(".govuk-inset-text").isEmpty mustEqual true
     }
   }
 }

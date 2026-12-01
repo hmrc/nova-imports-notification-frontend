@@ -24,7 +24,7 @@ import controllers.{routes, supplierdetails, vehicledetails}
 import forms.{AddVehicleDetailsFormProvider, AddVehicleDetailsWithSuppliersFormProvider, AddVehicleDetailsWithSuppliersYesNoFormProvider}
 import models.{AddVehicleDetails, AddVehicleDetailsWithSuppliers, Address, AgentSelectedClient, BusinessOrPrivateIndividual, Country, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, SupplierSummary, UserAnswers, VatNumberDetails}
 import play.api.libs.json.Json
-import queries.AllSuppliersQuery
+import queries.{AllSuppliersQuery, AllVehiclesQuery}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
@@ -476,22 +476,39 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       val suppliersPage = PageOf(Seq(supplierOneSummary), 1, 10, 1)
 
+      val answersWithOneHundredVehicles: UserAnswers = answersWithSupplierOne.unsafeSet(
+        AllVehiclesQuery,
+        (1 to 100)
+          .map(number => number.toString -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("purchaseInvoiceNumber" -> "INV-001")))
+          .toMap
+      )
+
+      val suppliersPageWithOneHundredVehicles = PageOf(Seq(supplierOneSummary.copy(numberOfVehicles = 100)), 1, 10, 1)
+
       val urlForPage = (page: Int) => vehicledetails.routes.AddVehicleDetailsController.onPageLoad(page).url
 
       val clientAnswers = (answers: UserAnswers) =>
         answers.unsafeSet(AgentSelectedClientPage, AgentSelectedClient(vrn = "GB123456789", name = Some("Client Company 1 Ltd")))
 
-      def withSuppliersViewFor(application: play.api.Application, request: Request[?], boundForm: play.api.data.Form[?] = withSuppliersForm): String =
+      def withSuppliersViewFor(
+        application: play.api.Application,
+        request: Request[?],
+        boundForm: play.api.data.Form[?] = withSuppliersForm,
+        suppliers: PageOf[SupplierSummary] = suppliersPage,
+        vehicleLimitReached: Boolean = false
+      ): String =
         val view = application.injector.instanceOf[AddVehicleDetailsWithSuppliersView]
-        view(boundForm, suppliersPage, urlForPage)(request, messages(application)).toString
+        view(boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
 
       def bySupplierOnlyViewFor(
         application: play.api.Application,
         request: Request[?],
-        boundForm: play.api.data.Form[?] = withSuppliersYesNoForm
+        boundForm: play.api.data.Form[?] = withSuppliersYesNoForm,
+        suppliers: PageOf[SupplierSummary] = suppliersPage,
+        vehicleLimitReached: Boolean = false
       ): String =
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyWithSuppliersView]
-        view(boundForm, suppliersPage, urlForPage)(request, messages(application)).toString
+        view(boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
 
       def savedAnswers(mockSessionRepository: SessionRepository): UserAnswers = {
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
@@ -772,6 +789,58 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual BAD_REQUEST
           contentAsString(result) mustEqual bySupplierOnlyViewFor(application, request, withSuppliersYesNoForm.bind(Map("value" -> "")))
+        }
+      }
+
+      "must return OK and AVD13.0a with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            withSuppliersViewFor(application, request, suppliers = suppliersPageWithOneHundredVehicles, vehicleLimitReached = true)
+        }
+      }
+
+      "must return OK and AVD13.0b with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            bySupplierOnlyViewFor(application, request, suppliers = suppliersPageWithOneHundredVehicles, vehicleLimitReached = true)
+        }
+      }
+
+      "must redirect to the NTL for a POST on AVD13.0a when there are 100 vehicles" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        }
+      }
+
+      "must redirect to the NTL for a POST on AVD13.0b when there are 100 vehicles" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
         }
       }
     }

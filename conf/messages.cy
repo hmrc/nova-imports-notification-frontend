@@ -1101,6 +1101,7 @@ addVehicleDetailsWithSuppliers.or = or
 addVehicleDetailsWithSuppliers.error.required = Select how you want to add vehicle details
 addVehicleDetailsWithSuppliers.heading.4 = Do you need to add another vehicle?
 addVehicleDetailsWithSuppliers.error.yesno.required = Select yes if you need to add another vehicle
+addVehicleDetailsWithSuppliers.inset.limit = You have added the maximum of 100 vehicles in one submission. To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
 
 #########################################################################################
 # AVD3.1 - Add vehicle details 3.1: If you do not have any of the dates for the vehicle #

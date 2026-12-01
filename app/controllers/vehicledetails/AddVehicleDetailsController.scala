@@ -113,7 +113,9 @@ class AddVehicleDetailsController @Inject() (
   }
 
   private def onSubmitWithSuppliers()(implicit request: DataRequest[?]): Future[Result] =
-    if (isAgentOrVatRegOrg)
+    if (vehicleService.limitReached(request.userAnswers))
+      Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad()))
+    else if (isAgentOrVatRegOrg)
       withSuppliersForm
         .bindFromRequest()
         .fold(
@@ -181,11 +183,12 @@ class AddVehicleDetailsController @Inject() (
     yesNoFormToRender: Form[Boolean]
   )(implicit request: DataRequest[?]): Future[Html] =
     buildSupplierSummaries(supplierNumbers.items).map { summaries =>
-      val suppliers  = supplierNumbers.copy(items = summaries)
-      val urlForPage = (pageNumber: Int) => routes.AddVehicleDetailsController.onPageLoad(pageNumber).url
+      val suppliers           = supplierNumbers.copy(items = summaries)
+      val urlForPage          = (pageNumber: Int) => routes.AddVehicleDetailsController.onPageLoad(pageNumber).url
+      val vehicleLimitReached = vehicleService.limitReached(request.userAnswers)
 
-      if (isAgentOrVatRegOrg) withSuppliersView(withSuppliersFormToRender, suppliers, urlForPage)
-      else withSuppliersBySupplierOnlyView(yesNoFormToRender, suppliers, urlForPage)
+      if (isAgentOrVatRegOrg) withSuppliersView(withSuppliersFormToRender, suppliers, urlForPage, vehicleLimitReached)
+      else withSuppliersBySupplierOnlyView(yesNoFormToRender, suppliers, urlForPage, vehicleLimitReached)
     }
 
   private def buildSupplierSummaries(supplierNumbers: Seq[SupplierNumber])(implicit request: DataRequest[?]): Future[Seq[SupplierSummary]] = {
