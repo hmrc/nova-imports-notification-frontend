@@ -210,7 +210,7 @@ deleteVehicle.legend = Are you sure you want to delete this vehicle?
 deleteVehicle.error.required = Select yes if you want to delete this vehicle
 
 ########################################
-# DV1.0 - Delete supplier confirmation #
+# DSV1.0 - Delete supplier confirmation #
 ########################################
 
 deleteSupplier.title = Delete supplier
