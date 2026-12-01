@@ -106,7 +106,7 @@ class CheckVehicleSpreadsheetErrorsViewSpec extends SpecBase with Matchers with 
     }
 
     "must render the table caption summarising the showing range" in {
-      html must include(msgs("spreadsheetErrors.table.caption", 1, 1, 1))
+      html.replaceAll("<[^>]*>", "") must include(msgs("spreadsheetErrors.table.caption", 1, 1, 1))
     }
 
     "must render the upload updated spreadsheet button linking to UVS1.0" in {
