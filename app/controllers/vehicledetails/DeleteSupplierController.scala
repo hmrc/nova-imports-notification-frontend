@@ -93,20 +93,21 @@ class DeleteSupplierController @Inject() (
       case (Some(draftId), Some(versionId)) =>
         backendConnector.deleteDraftSections(draftId, sectionIds, versionId).flatMap {
           case Right(newVersionId) =>
-            for {
-              answers <- sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-              _       <- supplierService.deleteValues(answers, supplierNumber)
-            } yield Redirect(vehiclesList)
+            removeSupplierFromSession(request.userAnswers, newVersionId, supplierNumber, vehiclesList)
           case Left(UpdateSectionError.Forbidden) =>
             logger.warn("Failed to delete supplier: Forbidden")
             Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
           case Left(error) =>
-            val reason = error match {
-              case UpdateSectionError.UpstreamError(status, _) => s"upstream status $status"
-              case other                                       => other.toString
+            error match {
+              case UpdateSectionError.NotFound =>
+                removeSupplierFromSession(request.userAnswers, versionId, supplierNumber, vehiclesList)
+              case UpdateSectionError.UpstreamError(status, _) =>
+                logger.warn(s"Failed to delete supplier: ${s"upstream status $status"}")
+                Future.successful(failure)
+              case other =>
+                logger.warn(s"Failed to delete supplier: ${other.toString}")
+                Future.successful(failure)
             }
-            logger.warn(s"Failed to delete supplier: $reason")
-            Future.successful(failure)
         }
       case _ =>
         logger.warn("Failed to delete supplier, draftId or versionId missing")
@@ -114,6 +115,14 @@ class DeleteSupplierController @Inject() (
     }
 
   }
+
+  private def removeSupplierFromSession(userAnswers: UserAnswers, newVersionId: Long, supplierNumber: SupplierNumber, redirectPageCall: Call) = {
+    for {
+      answers <- sessionRepository.setPage(userAnswers, DraftVersionIdPage, newVersionId)
+      _       <- supplierService.deleteValues(answers, supplierNumber)
+    } yield Redirect(redirectPageCall)
+  }
+
 }
 
 object DeleteSupplierController {

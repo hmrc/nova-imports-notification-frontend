@@ -366,6 +366,47 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must delete the supplier from the session and redirect to AVD13 even if the supplier has not been saved to FormP" in {
+      val failedToRemoveConnector = mock[NovaImportsBackendConnector]
+      when(failedToRemoveConnector.deleteDraftSections(any(), any(), any())(any[HeaderCarrier])).thenReturn(Future.successful(Left(UpdateSectionError.NotFound)))
+      val repository = stubSessionRepository(supplierAnswers)
+      val app = application(classOf[FakeIdentifierAction], Some(supplierAnswers), failedToRemoveConnector, repository)
+
+      running(app) {
+        val result = route(app, FakeRequest(POST, deleteSupplierRoute).withFormUrlEncodedBody(("value", "true"))).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual supplierListRoute
+        verify(failedToRemoveConnector).deleteDraftSections(
+          eqTo(DraftId("DRAFT-001")),
+          eqTo(
+            Seq(
+              "supplier/1/vehicle/1/type",
+              "supplier/1/vehicle/1/details",
+              "supplier/1/vehicle/1/multiple-vins",
+              "supplier/1/vehicle/1/multiple-vehicles",
+              "supplier/1/vehicle/1/additional-information",
+              "supplier/1/vehicle/2/type",
+              "supplier/1/vehicle/2/details",
+              "supplier/1/vehicle/2/multiple-vins",
+              "supplier/1/vehicle/2/multiple-vehicles",
+              "supplier/1/vehicle/2/additional-information",
+              "supplier/1/self-supply",
+              "supplier/1/details"
+            )
+          ),
+          eqTo(3L)
+        )(any[HeaderCarrier])
+        verify(repository).setPage(any(), eqTo(DraftVersionIdPage), eqTo(3L))(any())
+        verify(repository).set(
+          argThat[UserAnswers] { updatedAnswers =>
+            updatedAnswers.id == deletedAnswers.id &&
+              updatedAnswers.data == deletedAnswers.data
+          }
+        )
+      }
+    }
+
   }
 
 }
