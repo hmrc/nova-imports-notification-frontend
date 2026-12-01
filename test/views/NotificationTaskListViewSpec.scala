@@ -59,7 +59,7 @@ class NotificationTaskListViewSpec extends SpecBase with Matchers with BeforeAnd
     DraftNotification.SectionId.NotifierAddress  -> notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode).url,
     DraftNotification.SectionId.PurchaserDetails -> purchaserdetails.routes.PurchaserNameController.onPageLoad(NormalMode).url,
     DraftNotification.SectionId.PurchaserAddress -> purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode).url,
-    DraftNotification.SectionId.Vehicles         -> vehicledetails.routes.AddVehicleDetailsController.onPageLoad(NormalMode).url,
+    DraftNotification.SectionId.Vehicles         -> vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url,
     DraftNotification.SectionId.Declaration      -> "/some-url"
   )
 
@@ -105,7 +105,7 @@ class NotificationTaskListViewSpec extends SpecBase with Matchers with BeforeAnd
       val html: String = view(traderName, vrn, None, allNotYetSaved, showAddYourAddress = false, showAboutThePurchaser = false, sectionLinks).toString
       html must include(msgs("notificationTaskList.aboutTheVehicles.heading"))
       html must include(msgs("notificationTaskList.aboutTheVehicles.addVehicleDetails"))
-      html must include(vehicledetails.routes.AddVehicleDetailsController.onPageLoad(NormalMode).url)
+      html must include(vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url)
     }
 
     "must render the Declaration section with Cannot start yet status and the hint" in {

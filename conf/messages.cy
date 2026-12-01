@@ -1072,6 +1072,36 @@ vehiclesBoughtFromSupplier.error.required = Select yes if you need to add anothe
 vehiclesBoughtFromSupplier.inset.limit = You have added the maximum of 100 vehicles in one submission.
 vehiclesBoughtFromSupplier.inset.limit2 = To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
 
+######################################################################################
+# AVD13.0 - Add vehicle details 13.0: Vehicles brought from the EU With Suppliers    #
+######################################################################################
+# TODO: Welsh translations to be supplied by content team.
+addVehicleDetailsWithSuppliers.pagination.title = Vehicles brought from the EU (page {0} of {1})
+addVehicleDetailsWithSuppliers.title = Vehicles brought from the EU
+addVehicleDetailsWithSuppliers.caption = Add vehicle details
+addVehicleDetailsWithSuppliers.heading = Vehicles brought from the EU
+addVehicleDetailsWithSuppliers.paragraph.1 = You must provide details of all vehicles bought from a supplier in the EU. You can add details of up to 100 vehicles in one submission.
+addVehicleDetailsWithSuppliers.heading.2 = List of suppliers added
+addVehicleDetailsWithSuppliers.showing = Showing {0} to {1} of {2} records
+addVehicleDetailsWithSuppliers.notProvided = Not provided
+addVehicleDetailsWithSuppliers.table.supplierName = Supplier name
+addVehicleDetailsWithSuppliers.table.vatRegNumber = VAT registration number
+addVehicleDetailsWithSuppliers.table.supplierAddress = Supplier address
+addVehicleDetailsWithSuppliers.table.numberOfVehicles = Number of vehicles
+addVehicleDetailsWithSuppliers.table.actions = Actions
+addVehicleDetailsWithSuppliers.table.vehicles = Vehicles
+addVehicleDetailsWithSuppliers.table.vehicles.hidden = for {0}, VAT registration number {1}
+addVehicleDetailsWithSuppliers.table.delete = Delete
+addVehicleDetailsWithSuppliers.table.delete.hidden = {0}, VAT registration number {1}
+addVehicleDetailsWithSuppliers.heading.3 = How do you want to add vehicle details?
+addVehicleDetailsWithSuppliers.radio.bySupplier = Add by supplier
+addVehicleDetailsWithSuppliers.radio.bySpreadsheet = Upload a vehicle spreadsheet
+addVehicleDetailsWithSuppliers.radio.noMoreVehicles = No more vehicles to add
+addVehicleDetailsWithSuppliers.or = or
+addVehicleDetailsWithSuppliers.error.required = Select how you want to add vehicle details
+addVehicleDetailsWithSuppliers.heading.4 = Do you need to add another vehicle?
+addVehicleDetailsWithSuppliers.error.yesno.required = Select yes if you need to add another vehicle
+
 #########################################################################################
 # AVD3.1 - Add vehicle details 3.1: If you do not have any of the dates for the vehicle #
 #########################################################################################

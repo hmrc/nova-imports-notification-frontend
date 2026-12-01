@@ -241,7 +241,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       }
     }
 
-    "must redirect to LandingPage when the notification already has vehicle with an answer and the user selected No" in {
+    "must redirect to AVD13.0 when the notification already has vehicle with an answer and the user selected No" in {
 
       val vehicleOne  = Json.obj("supplierNumber" -> 1, "details" -> Json.obj("purchaseInvoiceNumber" -> "INV-2026-001"))
       val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne))
@@ -250,9 +250,8 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       running(application) {
         val result = route(application, FakeRequest(POST, vehiclesBoughtFromSupplierRoute).withFormUrlEncodedBody("value" -> "false")).value
 
-        // TODO: Redirect to AVD13.0 when built
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
       }
     }
 

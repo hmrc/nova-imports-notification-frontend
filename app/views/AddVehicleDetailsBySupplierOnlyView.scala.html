@@ -22,7 +22,7 @@
         govukButton: GovukButton
 )
 
-@(mode: Mode)(implicit request: Request[?], messages: Messages)
+@()(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("addVehicleDetails.title"))) {
 
@@ -34,7 +34,7 @@
 
     <p class="govuk-body">@messages("addVehicleDetails.bySupplierOnly.paragraph.2")</p>
 
-    @formHelper(action = routes.AddVehicleDetailsController.onSubmit(mode)) {
+    @formHelper(action = routes.AddVehicleDetailsController.onSubmit()) {
         @govukButton(
             ButtonViewModel(messages("addVehicleDetails.bySupplierOnly.button"))
         )

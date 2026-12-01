@@ -150,6 +150,6 @@ object VehicleSpreadsheetUploadController {
       }
 
   def removeUrlFor(vehicleFromEu: Boolean): Call =
-    if (vehicleFromEu) routes.AddVehicleDetailsController.onPageLoad(NormalMode)
+    if (vehicleFromEu) routes.AddVehicleDetailsController.onPageLoad()
     else routes.AddImportVehicleDetailsController.onPageLoad(NormalMode)
 }

@@ -55,6 +55,8 @@ trait VehicleService {
 
   def count(answers: UserAnswers): Int
 
+  def countForSupplier(answers: UserAnswers, supplierNumber: SupplierNumber): Int
+
   def moreThanOneVehicle(answers: UserAnswers): Boolean
 
   def inOrder(answers: UserAnswers): Seq[(VehicleNumber, JsObject)]
@@ -118,6 +120,11 @@ class VehicleServiceImpl @Inject() (
 
   def count(answers: UserAnswers): Int =
     vehiclesWithValues(answers).size
+
+  def countForSupplier(answers: UserAnswers, supplierNumber: SupplierNumber): Int =
+    vehiclesWithValues(answers).count { case (_, vehicle) =>
+      (vehicle \ UserAnswers.VehicleSupplierNumberKey).asOpt[Int].contains(supplierNumber.value)
+    }
 
   def moreThanOneVehicle(answers: UserAnswers): Boolean =
     count(answers) > 1

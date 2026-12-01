@@ -44,7 +44,7 @@ class VehicleSpreadsheetUploadViewSpec extends SpecBase with Matchers with Befor
     super.afterAll()
   }
 
-  private val removeUrl              = routes.AddVehicleDetailsController.onPageLoad(models.NormalMode)
+  private val removeUrl              = routes.AddVehicleDetailsController.onPageLoad()
   private val statusUrl              = routes.VehicleSpreadsheetUploadController.status().url
   private val refreshIntervalSeconds = 3
   private val maxPollSeconds         = 120

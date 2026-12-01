@@ -28,11 +28,11 @@
     hmrcNewTabLinkHelper: HmrcNewTabLinkHelper
 )
 
-@(form: Form[_], mode: Mode, spreadsheetUrl: String)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], spreadsheetUrl: String)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("addVehicleDetails.title"))) {
 
-    @formHelper(action = routes.AddVehicleDetailsController.onSubmit(mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.AddVehicleDetailsController.onSubmit(), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))
