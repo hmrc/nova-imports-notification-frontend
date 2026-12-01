@@ -72,7 +72,7 @@ class DeleteSupplierController @Inject() (
           formWithErrors =>
             supplierDetails(request.userAnswers, supplierNumber, supplierService, vehicleService).map { supplierDetailsSeq =>
               BadRequest(
-                view(formWithErrors, supplierDetailsSeq, routes.DeleteSupplierController.onPageLoad(supplierNumber))
+                view(formWithErrors, supplierDetailsSeq, routes.DeleteSupplierController.onSubmit(supplierNumber))
               )
             },
           {
@@ -86,7 +86,7 @@ class DeleteSupplierController @Inject() (
     request: DataRequest[AnyContent]
   ): Future[Result] = {
 
-    val failure = Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    val failure    = Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
     val sectionIds = gatherSupplierSectionIdsToRemove(request.userAnswers, supplierNumber, vehicleService)
 
     (request.userAnswers.get(DraftIdPage), request.userAnswers.get(DraftVersionIdPage)) match {
