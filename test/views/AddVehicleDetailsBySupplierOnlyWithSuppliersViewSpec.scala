@@ -72,6 +72,19 @@ class AddVehicleDetailsBySupplierOnlyWithSuppliersViewSpec extends SpecBase with
       cellsOfRow(html, 0).take(4) mustEqual Seq("Company 1 Ltd", "Not provided", "1 Street AB1 2CD", "1")
     }
 
+    "must link the supplier name to AVD-S9.0, Vehicles to AVD12.0 and Delete to DSV1.0 for supplier 2" in {
+      val row = Jsoup.parse(render(PageOf(Seq(supplier), 1, 10, 1))).select("tbody tr").first
+
+      row.select("td").first.select("a").attr("href") mustEqual
+        controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(SupplierNumber(2)).url
+
+      val actions = row.select("td").last.select("a")
+      actions.get(0).attr("href") mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(2)).url
+      actions.get(0).text mustEqual "Vehicles for Company 1 Ltd, VAT registration number Not provided"
+      actions.get(1).attr("href") mustEqual controllers.vehicledetails.routes.DeleteSupplierController.onPageLoad(SupplierNumber(2)).url
+      actions.get(1).text mustEqual "Delete Company 1 Ltd, VAT registration number Not provided"
+    }
+
     "must render the yes or no question" in {
       val doc = Jsoup.parse(render(PageOf(Seq(supplier), 1, 10, 1)))
 

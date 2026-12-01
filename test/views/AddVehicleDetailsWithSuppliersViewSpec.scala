@@ -100,7 +100,7 @@ class AddVehicleDetailsWithSuppliersViewSpec extends SpecBase with Matchers with
       html must include("&lt;script&gt;2")
     }
 
-    "must link the supplier name to AVD-S9.0, Vehicles to AVD12.0 and Delete to the landing page for supplier 2" in {
+    "must link the supplier name to AVD-S9.0, Vehicles to AVD12.0 and Delete to DSV1.0 for supplier 2" in {
       val row = Jsoup.parse(render(PageOf(Seq(completeSupplier), 1, 10, 1))).select("tbody tr").first
 
       row.select("td").first.select("a").attr("href") mustEqual
@@ -109,8 +109,7 @@ class AddVehicleDetailsWithSuppliersViewSpec extends SpecBase with Matchers with
       val actions = row.select("td").last.select("a")
       actions.get(0).attr("href") mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(2)).url
       actions.get(0).text mustEqual "Vehicles for Company 1 Ltd, VAT registration number DE123456789"
-      // TODO: Update delete link to DSV1.0 when built
-      actions.get(1).attr("href") mustEqual controllers.routes.LandingPageController.onPageLoad().url
+      actions.get(1).attr("href") mustEqual controllers.vehicledetails.routes.DeleteSupplierController.onPageLoad(SupplierNumber(2)).url
       actions.get(1).text mustEqual "Delete Company 1 Ltd, VAT registration number DE123456789"
     }
 

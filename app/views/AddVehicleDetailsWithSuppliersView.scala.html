@@ -53,8 +53,7 @@
     <a class="govuk-link" href="@routes.VehiclesBoughtFromSupplierController.onPageLoad(supplier.supplierNumber)">@messages("addVehicleDetailsWithSuppliers.table.vehicles")
         <span class="govuk-visually-hidden"> @messages("addVehicleDetailsWithSuppliers.table.vehicles.hidden", nameOrNotProvided(supplier), vatOrNotProvided(supplier))</span></a>
     <span class="table-link-separator" aria-hidden="true"> | </span>
-    @* TODO: link to DSV1.0 delete supplier when built *@
-    <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad()">@messages("addVehicleDetailsWithSuppliers.table.delete")
+    <a class="govuk-link" href="@routes.DeleteSupplierController.onPageLoad(supplier.supplierNumber)">@messages("addVehicleDetailsWithSuppliers.table.delete")
         <span class="govuk-visually-hidden"> @messages("addVehicleDetailsWithSuppliers.table.delete.hidden", nameOrNotProvided(supplier), vatOrNotProvided(supplier))</span></a>
 }
 
