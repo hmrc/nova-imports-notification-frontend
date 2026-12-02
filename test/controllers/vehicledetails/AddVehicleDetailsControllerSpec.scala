@@ -697,7 +697,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
 
@@ -775,7 +775,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
 
@@ -828,7 +828,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
 
@@ -840,7 +840,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
     }

@@ -17,10 +17,21 @@
 package models
 
 import play.api.libs.json.{Format, JsString, Reads, Writes}
+import play.api.mvc.PathBindable
 
 final case class DraftId(value: String)
 
 object DraftId {
   implicit val format: Format[DraftId] =
     Format(Reads.StringReads.map(DraftId(_)), Writes(id => JsString(id.value)))
+
+  private val validDraftId = "^[0-9]{1,19}$".r
+
+  implicit val pathBindable: PathBindable[DraftId] = new PathBindable[DraftId] {
+
+    override def bind(key: String, value: String): Either[String, DraftId] =
+      if (validDraftId.matches(value)) Right(DraftId(value)) else Left(s"Invalid draft id for $key")
+
+    override def unbind(key: String, draftId: DraftId): String = draftId.value
+  }
 }

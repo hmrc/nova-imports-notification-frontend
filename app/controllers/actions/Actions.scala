@@ -17,7 +17,7 @@
 package controllers.actions
 
 import com.google.inject.Inject
-import models.{UserAnswers, UserContext}
+import models.{DraftId, UserAnswers, UserContext}
 import javax.inject.Named
 import models.requests.{DataRequest, OptionalDataRequest}
 import play.api.mvc.{ActionBuilder, AnyContent, Call, DefaultActionBuilder}
@@ -30,6 +30,7 @@ class Actions @Inject() (
   @Named("ogd") identifyOgd: IdentifierAction,
   getData: DataRetrievalAction,
   getUserData: UserRecordRetrievalAction,
+  getDraftData: DraftDataRetrieval,
   requireData: DataRequiredAction,
   guard: GuardAction
 ) {
@@ -53,6 +54,15 @@ class Actions @Inject() (
       .andThen(identifyNovaAgent)
       .andThen(getUserData)
       .andThen(requireData)
+
+  def authAndGetDraftData(draftId: DraftId): ActionBuilder[DataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identify)
+      .andThen(getDraftData(draftId))
+      .andThen(requireData)
+
+  def authAndGetDraftDataWithUserTypeGuard(draftId: DraftId, predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
+    authAndGetDraftData(draftId).andThen(guard.forUserTypeAndAnswers(predicate))
 
   def authAndGetData(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder

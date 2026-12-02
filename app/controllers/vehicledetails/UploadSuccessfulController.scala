@@ -35,7 +35,7 @@ class UploadSuccessfulController @Inject() (
   import UploadSuccessfulController.*
 
   def onPageLoad(): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view(controllers.routes.NotificationTaskListController.onPageLoad()))
+    Ok(view(controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft()))
   }
 }
 

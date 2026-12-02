@@ -84,7 +84,7 @@ class DeleteCurrentNotificationController @Inject() (
 
             case false =>
               // Navigate back to ntl
-              Future.successful(Redirect(routes.NotificationTaskListController.onPageLoad()))
+              Future.successful(Redirect(routes.NotificationTaskListController.onPageLoadCurrentDraft()))
           }
         )
     }

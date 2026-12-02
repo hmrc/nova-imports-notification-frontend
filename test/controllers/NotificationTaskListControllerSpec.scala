@@ -49,7 +49,7 @@ import scala.concurrent.Future
 class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
   private lazy val notificationTaskListRoute =
-    routes.NotificationTaskListController.onPageLoad().url
+    routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
   private val testDraftId = DraftId("12345")
 
@@ -222,12 +222,37 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
         bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(sessionRepo)
       )
       .build()
 
   "NotificationTaskListController" - {
+
+    "onPageLoadCurrentDraft" - {
+
+      "must redirect to the task list of the draft the user is on" in {
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(baseAnswers), stubConnector())
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, routes.NotificationTaskListController.onPageLoadCurrentDraft().url)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must redirect to Journey Recovery when the user isn't on a draft" in {
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), stubConnector())
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, routes.NotificationTaskListController.onPageLoadCurrentDraft().url)).value
+
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+    }
 
     "onPageLoad" - {
 
@@ -283,7 +308,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, routes.NotificationTaskListController.onPageLoad(draftLoaded = true).url)
+            FakeRequest(GET, routes.NotificationTaskListController.onPageLoad(testDraftId, draftLoaded = true).url)
 
           status(route(application, request).value) mustEqual OK
           verify(connector, never()).getDraftNotification(any[DraftId])(any[HeaderCarrier])

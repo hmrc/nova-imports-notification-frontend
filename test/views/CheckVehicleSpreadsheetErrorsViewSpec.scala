@@ -116,7 +116,7 @@ class CheckVehicleSpreadsheetErrorsViewSpec extends SpecBase with Matchers with 
 
     "must render the link back to the notification task list" in {
       html must include(msgs("spreadsheetErrors.returnLink"))
-      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad().url}"""")
+      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url}"""")
     }
 
     "must not render pagination when there is only one page of errors" in {

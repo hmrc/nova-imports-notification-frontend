@@ -114,7 +114,7 @@ class AddVehicleDetailsController @Inject() (
 
   private def onSubmitWithSuppliers()(implicit request: DataRequest[?]): Future[Result] =
     if (vehicleService.limitReached(request.userAnswers))
-      Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad()))
+      Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft()))
     else if (isAgentOrVatRegOrg)
       withSuppliersForm
         .bindFromRequest()
@@ -124,7 +124,7 @@ class AddVehicleDetailsController @Inject() (
             case AddVehicleDetailsWithSuppliers.BySupplier     => addAnotherSupplierAndRedirect()
             case AddVehicleDetailsWithSuppliers.BySpreadsheet  => Future.successful(Redirect(routes.UploadVehicleSpreadsheetController.onPageLoad()))
             case AddVehicleDetailsWithSuppliers.NoMoreVehicles =>
-              Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad()))
+              Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft()))
           }
         )
     else
@@ -134,7 +134,7 @@ class AddVehicleDetailsController @Inject() (
           formWithErrors => renderWithSuppliers(supplierNumbersForPage(1), withSuppliersForm, formWithErrors).map(BadRequest(_)),
           {
             case true  => addAnotherSupplierAndRedirect()
-            case false => Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad()))
+            case false => Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft()))
           }
         )
 
