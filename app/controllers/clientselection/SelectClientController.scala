@@ -40,7 +40,7 @@ class SelectClientController @Inject() (
     extends BaseController
     with Logging {
 
-  def select(vrn: String): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+  def select(vrn: String): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
     val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))

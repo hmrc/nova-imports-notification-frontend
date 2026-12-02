@@ -51,12 +51,12 @@ class DeleteSavedNotificationController @Inject() (
   val form: Form[Boolean] = formProvider()
 
   def onPageLoad(draftId: String): Action[AnyContent] =
-    actions.authAndGetOptionalData().async { implicit request =>
+    actions.authAndGetOptionalUserData().async { implicit request =>
       renderPage(draftId, form, Ok(_))
     }
 
   def onSubmit(draftId: String): Action[AnyContent] =
-    actions.authAndGetOptionalData().async { implicit request =>
+    actions.authAndGetOptionalUserData().async { implicit request =>
       form
         .bindFromRequest()
         .fold(
@@ -78,6 +78,7 @@ class DeleteSavedNotificationController @Inject() (
         case Right(_) =>
           for {
             _      <- Future.fromTry(ClearedUserAnswers(request.userId, answers, ctx)).flatMap(sessionRepository.set)
+            _      <- sessionRepository.clearDraft(request.userId, DraftId(draftId))
             drafts <- connector.getDraftNotifications(clientVrn = clientVrn, page = 1, pageSize = 1)
           } yield drafts match {
             case Right(notifications) if notifications.totalCount > 0 => Redirect(routes.ViewSavedNotificationsController.onPageLoad())

@@ -17,7 +17,8 @@
 package repositories
 
 import config.FrontendAppConfig
-import models.UserAnswers
+import models.{DraftId, UserAnswers}
+import pages.DraftIdPage
 import org.mongodb.scala.bson.conversions.Bson
 import play.api.libs.json.Writes
 import queries.Settable
@@ -30,6 +31,7 @@ import uk.gov.hmrc.mdc.Mdc
 
 import java.time.{Clock, Instant}
 import java.util.concurrent.TimeUnit
+import java.util.regex.Pattern
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -95,6 +97,44 @@ class SessionRepository @Inject() (
       _      <- Future.fromTry(answers.set(page, value)).flatMap(set)
       result <- get(answers.id)
     } yield result.getOrElse(answers)
+
+  def getCurrent(userId: String): Future[Option[UserAnswers]] =
+    get(userId).flatMap {
+      case Some(userRecord) =>
+        userRecord.get(DraftIdPage) match {
+          case None          => Future.successful(Some(userRecord))
+          case Some(draftId) =>
+            get(UserAnswers.draftRecordId(userId, draftId)).flatMap {
+              case Some(draftRecord) => Future.successful(Some(draftRecord))
+              case None              => startDraft(userId, userRecord, userRecord, draftId).map(Some(_))
+            }
+        }
+      case None => Future.successful(None)
+    }
+
+  def startDraft(userId: String, userAnswers: UserAnswers, draftAnswers: UserAnswers, draftId: DraftId): Future[UserAnswers] =
+    for {
+      userRecord  <- Future.fromTry(userAnswers.copy(id = userId).set(DraftIdPage, draftId))
+      draftRecord <- Future.fromTry(draftAnswers.copy(id = UserAnswers.draftRecordId(userId, draftId)).set(DraftIdPage, draftId))
+      _           <- set(draftRecord)
+      _           <- set(userRecord)
+    } yield draftRecord
+
+  def clearDraft(userId: String, draftId: DraftId): Future[Boolean] =
+    clear(UserAnswers.draftRecordId(userId, draftId))
+
+  def clearAll(userId: String): Future[Boolean] =
+    Mdc.preservingMdc {
+      collection
+        .deleteMany(
+          Filters.or(
+            byId(userId),
+            Filters.regex("_id", "^" + Pattern.quote(userId + UserAnswers.draftRecordSeparator))
+          )
+        )
+        .toFuture()
+        .map(_ => true)
+    }
 
   def clear(id: String): Future[Boolean] =
     Mdc.preservingMdc {

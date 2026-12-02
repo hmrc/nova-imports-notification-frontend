@@ -51,19 +51,19 @@ class RemoveClientController @Inject() (
   val form: Form[Boolean] = formProvider()
 
   def select(vrn: String): Action[AnyContent] =
-    actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+    actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
       sessionRepository
         .setPage(request.userAnswers.getOrElse(UserAnswers(request.userId)), ClientToRemovePage, vrn)
         .map(_ => Redirect(routes.RemoveClientController.onPageLoad()))
     }
 
   def onPageLoad(): Action[AnyContent] =
-    actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+    actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
       withClientToRemove(vrn => renderPage(vrn, form, Ok(_)))
     }
 
   def onSubmit(): Action[AnyContent] =
-    actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+    actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
       withClientToRemove { vrn =>
         form
           .bindFromRequest()

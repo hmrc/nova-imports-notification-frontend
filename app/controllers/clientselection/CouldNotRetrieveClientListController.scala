@@ -30,7 +30,7 @@ class CouldNotRetrieveClientListController @Inject() (
   appConfig: FrontendAppConfig
 ) extends BaseController {
 
-  def onPageLoad: Action[AnyContent] = actions.novaAgentAuthAndGetOptionalData() { implicit request =>
+  def onPageLoad: Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData() { implicit request =>
     Ok(view(appConfig.onlineServicesHelpdeskUrl))
   }
 }

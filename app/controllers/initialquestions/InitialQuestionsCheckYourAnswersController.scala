@@ -70,7 +70,7 @@ class InitialQuestionsCheckYourAnswersController @Inject() (
           case Left(_)                                        => Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
           case Right(CreateDraftResponse(draftId, versionId)) =>
             for {
-              answersWithDraft   <- sessionRepository.setPage(request.userAnswers, DraftIdPage, DraftId(draftId))
+              answersWithDraft   <- sessionRepository.startDraft(request.userId, request.userAnswers, request.userAnswers, DraftId(draftId))
               answersWithVersion <- sessionRepository.setPage(answersWithDraft, DraftVersionIdPage, versionId)
               result             <- updateIntroductionSection(request, DraftId(draftId), answersWithVersion, backendConnector, sessionRepository)
             } yield result
