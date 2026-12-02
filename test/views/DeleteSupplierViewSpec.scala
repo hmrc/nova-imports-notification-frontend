@@ -71,7 +71,7 @@ class DeleteSupplierViewSpec extends SpecBase with Matchers with BeforeAndAfterA
     }
 
     "must escape the supplier details" in {
-      render(Seq("deleteSupplier.inset.supplierName" -> "<script>")).select(".govuk-inset-text b").first.text mustEqual "<script>"
+      render(Seq("deleteSupplier.inset.supplierName" -> "<script>")).select(".govuk-inset-text strong").first.text mustEqual "<script>"
     }
 
     "must not render the inset text when there are no supplier details" in {
@@ -81,7 +81,7 @@ class DeleteSupplierViewSpec extends SpecBase with Matchers with BeforeAndAfterA
     "must render the question as the legend with yes and no options" in {
       val doc = render()
 
-      doc.select("legend").text mustEqual "Are you sure you want to delete this supplier?"
+      doc.select("legend").get(1).text mustEqual "Are you sure you want to delete this supplier?"
       doc.select("input[type=radio]").eachAttr("value") must contain theSameElementsInOrderAs Seq("true", "false")
     }
 
