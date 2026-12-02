@@ -47,13 +47,13 @@
 }
 
 @table(vehicles: PageOf[VehicleVinSummary]) = {
-    <h1 class="govuk-heading-m">@messages("vehiclesBoughtFromSupplier.heading.2")</h1>
-
+    <h2 class="govuk-heading-m">@messages("vehiclesBoughtFromSupplier.heading.2")</h2>
+    <p class="govuk-body">@Html(messages("checkVehicleSpreadsheetDetails.table.caption", s"<strong>${vehicles.from}</strong>", s"<strong>${vehicles.to}</strong>", s"<strong>${vehicles.total}</strong>"))</p>
     @govukTable(Table(
         rows = vehicles.items.map { vehicle =>
             Seq(
                 TableRow(content = Text(vehicle.vin)),
-                TableRow(content = Text(vehicle.make + " " + vehicle.model + " " + vehicle.bodyType)),
+                TableRow(content = Text(vehicle.description)),
                 TableRow(content = HtmlContent(actions(vehicle)))
             )
         },
@@ -62,8 +62,6 @@
             HeadCell(content = Text(messages("vehiclesBoughtFromSupplier.table.description"))),
             HeadCell(content = Text(messages("vehiclesBoughtFromSupplier.table.actions")))
         )),
-        caption = Some(messages("checkVehicleSpreadsheetDetails.table.caption", vehicles.from, vehicles.to, vehicles.total)),
-        captionClasses = "govuk-table__caption--m",
         classes = "govuk-table--small-text-until-tablet"
     ))
 
@@ -121,7 +119,7 @@
                     @govukRadios(
                         RadiosViewModel.yesNo(
                             field  = form("value"),
-                            legend = LegendViewModel(messages("vehiclesBoughtFromSupplier.heading.3")).asPageHeading(LegendSize.Medium)
+                            legend = LegendViewModel(HtmlContent(s"""<h2 class="govuk-heading-m">${messages("vehiclesBoughtFromSupplier.heading.3")}</h2>"""))
                         )
                     )
                 

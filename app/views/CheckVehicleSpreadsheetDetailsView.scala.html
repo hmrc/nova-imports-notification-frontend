@@ -39,7 +39,7 @@
             <h1 class="govuk-heading-l">@messages("checkVehicleSpreadsheetDetails.heading")</h1>
         </div>
     <div class="govuk-grid-column-full">
-
+        <p class="govuk-body">@Html(messages("checkVehicleSpreadsheetDetails.table.caption", s"<strong>${vehicles.from}</strong>", s"<strong>${vehicles.to}</strong>", s"<strong>${vehicles.total}</strong>"))</p>
             @govukTable(Table(
                 rows = vehicles.items.map { vehicle =>
                     Seq(
@@ -55,8 +55,6 @@
                     HeadCell(content = Text(messages("checkVehicleSpreadsheetDetails.table.make"))),
                     HeadCell(content = Text(messages("checkVehicleSpreadsheetDetails.table.model")))
                 )),
-                caption = Some(messages("checkVehicleSpreadsheetDetails.table.caption", vehicles.from, vehicles.to, vehicles.total)),
-                captionClasses = "govuk-table__caption--m",
                 classes = "govuk-table--small-text-until-tablet"
             ))
 

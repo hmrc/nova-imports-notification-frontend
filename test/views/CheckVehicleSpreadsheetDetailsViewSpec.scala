@@ -108,7 +108,7 @@ class CheckVehicleSpreadsheetDetailsViewSpec extends SpecBase with Matchers with
     }
 
     "must render the table caption summarising the showing range" in {
-      html must include(msgs("checkVehicleSpreadsheetDetails.table.caption", 1, 1, 1))
+      html.replaceAll("<[^>]*>", "") must include(msgs("checkVehicleSpreadsheetDetails.table.caption", 1, 1, 1))
     }
 
     "must render the download notification summary link" in {

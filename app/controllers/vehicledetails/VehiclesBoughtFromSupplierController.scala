@@ -146,34 +146,37 @@ object VehiclesBoughtFromSupplierController {
     answers.get(AddVehicleTypePage(vehicleNumber)) match {
       case Some(AddVehicleType.Car) =>
         answers.get(AddVehicleDetailsCarPage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, d.bodyType)
+          VehicleVinSummary(vehicleNumber, vin, description(d.make, d.model, d.derivative, d.trim, d.bodyType))
         }
       case Some(AddVehicleType.Lcv) =>
         answers.get(AddVehicleDetailsLightCommercialPage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, d.bodyType)
+          VehicleVinSummary(vehicleNumber, vin, description(d.make, d.model, d.derivative, d.trim, d.bodyType))
         }
       case Some(AddVehicleType.Hcv) =>
         answers.get(AddVehicleDetailsHeavyCommercialPage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, "")
+          VehicleVinSummary(vehicleNumber, vin, description(d.make, d.model))
         }
       case Some(AddVehicleType.Motorcycle) =>
         answers.get(AddVehicleDetailsMotorcyclePage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, "")
+          VehicleVinSummary(vehicleNumber, vin, description(d.make, d.model, d.derivative))
         }
       case Some(AddVehicleType.MotorCaravan) =>
         answers.get(AddVehicleDetailsMotorCaravanPage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, d.bodyType)
+          VehicleVinSummary(vehicleNumber, vin, description(d.makeOfBaseVehicle, d.derivative))
         }
       case Some(AddVehicleType.AgriculturalTractor) =>
         answers.get(AddVehicleDetailsAgriculturalTractorPage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, "")
+          VehicleVinSummary(vehicleNumber, vin, description(d.make, d.model))
         }
       case Some(AddVehicleType.ContractorsPlant) =>
         answers.get(AddVehicleDetailsContractorsPlantPage(vehicleNumber)).map { d =>
-          VehicleVinSummary(vehicleNumber, vin, d.model, d.make, "")
+          VehicleVinSummary(vehicleNumber, vin, description(d.make, d.model))
         }
       case None => None
     }
   }
+
+  private def description(details: String*): String =
+    details.mkString(" ")
 
 }
