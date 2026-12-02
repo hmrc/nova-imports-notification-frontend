@@ -131,7 +131,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
   private val vehiclesSection = Map(DraftNotification.SectionId.Vehicles -> SectionStatus.NotYetSaved)
 
-  private def avd10Url = vehicledetails.routes.AddVehicleDetailsController.onPageLoad(NormalMode).url
+  private def avd10Url = vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
   private def avd11Url = vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(NormalMode).url
 
   private val orgSummary = NotificationSummary.IndividualOrOrganisation(

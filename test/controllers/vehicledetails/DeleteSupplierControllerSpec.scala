@@ -52,7 +52,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
   val vehicleNumber  = VehicleNumber(2)
 
   lazy val deleteSupplierRoute = vehicledetails.routes.DeleteSupplierController.onPageLoad(supplierNumber).url
-  lazy val supplierListRoute   = controllers.routes.LandingPageController.onPageLoad().url // TODO: Replace with AVD13 when built
+  lazy val supplierListRoute   = vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
 
   private val supplierDetails = Seq(
     "deleteSupplier.inset.supplierName" -> "Mr FirstName LastName",

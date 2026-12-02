@@ -21,25 +21,29 @@ import com.google.inject.name.Names
 import config.FrontendAppConfig
 import controllers.actions.*
 import controllers.{routes, supplierdetails, vehicledetails}
-import forms.AddVehicleDetailsFormProvider
-import models.{AddVehicleDetails, AgentSelectedClient, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, UserAnswers}
+import forms.{AddVehicleDetailsFormProvider, AddVehicleDetailsWithSuppliersFormProvider, AddVehicleDetailsWithSuppliersYesNoFormProvider}
+import models.{AddVehicleDetails, AddVehicleDetailsWithSuppliers, Address, AgentSelectedClient, BusinessOrPrivateIndividual, Country, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, SupplierSummary, UserAnswers, VatNumberDetails}
 import play.api.libs.json.Json
-import queries.AllSuppliersQuery
+import queries.{AllSuppliersQuery, AllVehiclesQuery}
 import navigation.{FakeNavigator, Navigator}
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.when
+import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.AgentSelectedClientPage
 import pages.DraftIdPage
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
+import pages.sections.supplieraddress.SupplierAddressPage
+import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierVatRegistrationNumberPage, UseClientDetailsAsSupplierPage, UsePersonalDetailsAsSupplierPage, UsePurchaserDetailsAsSupplierPage}
 import pages.sections.vehicledetails.AddVehicleDetailsPage
+import viewmodels.PageOf
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.mvc.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
-import views.html.{AddVehicleDetailsBySupplierOnlyView, AddVehicleDetailsView}
+import views.html.{AddVehicleDetailsBySupplierOnlyView, AddVehicleDetailsBySupplierOnlyWithSuppliersView, AddVehicleDetailsView, AddVehicleDetailsWithSuppliersView}
 
 import scala.concurrent.Future
 
@@ -50,7 +54,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new AddVehicleDetailsFormProvider()
   val form         = formProvider()
 
-  lazy val addVehicleDetailsRoute = vehicledetails.routes.AddVehicleDetailsController.onPageLoad(NormalMode).url
+  lazy val addVehicleDetailsRoute = vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
 
   val userAnswersWithIQ1Yes: UserAnswers = emptyUserAnswers
     .set(DraftIdPage, DraftId("DRAFT-001"))
@@ -87,6 +91,18 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
+        bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
+        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+      )
+
+  private def agentNoEnrolmentsApplicationBuilder(userAnswers: UserAnswers): GuiceApplicationBuilder =
+    new GuiceApplicationBuilder()
+      .overrides(
+        bind[DataRequiredAction].to[DataRequiredActionImpl],
+        bind[IdentifierAction].to[FakeAgentNoEnrolmentsIdentifierAction],
+        bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeAgentNoEnrolmentsIdentifierAction],
+        bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
+        bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentNoEnrolmentsIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
         bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
       )
@@ -138,7 +154,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view()(request, messages(application)).toString
       }
     }
 
@@ -154,7 +170,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view()(request, messages(application)).toString
       }
     }
 
@@ -170,7 +186,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view()(request, messages(application)).toString
       }
     }
 
@@ -186,7 +202,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -204,7 +220,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(form, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -225,7 +241,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(AddVehicleDetails.BySupplier), NormalMode, spreadsheetUrl(application))(
+        contentAsString(result) mustEqual view(form.fill(AddVehicleDetails.BySupplier), spreadsheetUrl(application))(
           request,
           messages(application)
         ).toString
@@ -317,23 +333,6 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
-      }
-    }
-
-    "must add the next highest supplier when the user already has a supplier in session with an answer" in {
-
-      val supplierOne         = Json.obj("usePersonalDetailsAsSupplier" -> false)
-      val answersWithSupplier = userAnswersWithIQ1Yes.set(AllSuppliersQuery, Map("1" -> supplierOne)).success.value
-      val (application, _)    = applicationWithMockRepository(answersWithSupplier)
-
-      running(application) {
-        val request = FakeRequest(POST, addVehicleDetailsRoute)
-
-        val result = route(application, request).value
-
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url
       }
     }
 
@@ -453,7 +452,396 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(boundForm, spreadsheetUrl(application))(request, messages(application)).toString
+      }
+    }
+
+    "when supplier 1 is in the session (AVD13.0)" - {
+
+      val supplierOne = SupplierNumber(1)
+      val supplierTwo = SupplierNumber(2)
+
+      val withSuppliersForm      = new AddVehicleDetailsWithSuppliersFormProvider()()
+      val withSuppliersYesNoForm = new AddVehicleDetailsWithSuppliersYesNoFormProvider()()
+
+      val answersWithSupplierOne: UserAnswers = userAnswersWithIQ1Yes
+        .unsafeSet(UsePersonalDetailsAsSupplierPage(supplierOne), false)
+        .unsafeSet(SupplierBusinessOrIndividualPage(supplierOne), BusinessOrPrivateIndividual.Business)
+        .unsafeSet(SupplierBusinessNamePage(supplierOne), "Supplier Company 1 Ltd")
+        .unsafeSet(SupplierVatRegistrationNumberPage(supplierOne), VatNumberDetails("DE", "123456789"))
+        .unsafeSet(SupplierAddressPage(supplierOne), Address(Seq("1 Street", "Town"), Some("10115"), Country("DE", Some("Germany"))))
+
+      val supplierOneSummary =
+        SupplierSummary(supplierOne, Some("Supplier Company 1 Ltd"), Some("123456789"), Seq("1 Street", "Town", "10115", "Germany"), 0)
+
+      val suppliersPage = PageOf(Seq(supplierOneSummary), 1, 10, 1)
+
+      val answersWithOneHundredVehicles: UserAnswers = answersWithSupplierOne.unsafeSet(
+        AllVehiclesQuery,
+        (1 to 100)
+          .map(number => number.toString -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("purchaseInvoiceNumber" -> "INV-001")))
+          .toMap
+      )
+
+      val suppliersPageWithOneHundredVehicles = PageOf(Seq(supplierOneSummary.copy(numberOfVehicles = 100)), 1, 10, 1)
+
+      val urlForPage = (page: Int) => vehicledetails.routes.AddVehicleDetailsController.onPageLoad(page).url
+
+      val clientAnswers = (answers: UserAnswers) =>
+        answers.unsafeSet(AgentSelectedClientPage, AgentSelectedClient(vrn = "GB123456789", name = Some("Client Company 1 Ltd")))
+
+      def withSuppliersViewFor(
+        application: play.api.Application,
+        request: Request[?],
+        boundForm: play.api.data.Form[?] = withSuppliersForm,
+        suppliers: PageOf[SupplierSummary] = suppliersPage,
+        vehicleLimitReached: Boolean = false
+      ): String =
+        val view = application.injector.instanceOf[AddVehicleDetailsWithSuppliersView]
+        view(boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
+
+      def bySupplierOnlyViewFor(
+        application: play.api.Application,
+        request: Request[?],
+        boundForm: play.api.data.Form[?] = withSuppliersYesNoForm,
+        suppliers: PageOf[SupplierSummary] = suppliersPage,
+        vehicleLimitReached: Boolean = false
+      ): String =
+        val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyWithSuppliersView]
+        view(boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
+
+      def savedAnswers(mockSessionRepository: SessionRepository): UserAnswers = {
+        val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(mockSessionRepository).set(captor.capture())
+        captor.getValue
+      }
+
+      "must return OK and AVD13.0a for a GET for a VAT-registered organisation" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual withSuppliersViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD13.0a for a GET for an agent with a selected client" in {
+
+        val application = agentApplicationBuilder(clientAnswers(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual withSuppliersViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD13.0b for a GET for a private individual" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual bySupplierOnlyViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD13.0b for a GET for a non-VAT organisation" in {
+
+        val application = organisationApplicationBuilder(answersWithSupplierOne).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual bySupplierOnlyViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD13.0b for a GET for an agent without a selected client" in {
+
+        val application = agentApplicationBuilder(answersWithSupplierOne).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual bySupplierOnlyViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD13.0b for a GET for an agent with no enrolments and no selected client" in {
+
+        val application = agentNoEnrolmentsApplicationBuilder(answersWithSupplierOne).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual bySupplierOnlyViewFor(application, request)
+        }
+      }
+
+      "must redirect to page 1 for a GET of page 5 when there is just one supplier" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, vehicledetails.routes.AddVehicleDetailsController.onPageLoad(5).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(1).url
+        }
+      }
+
+      "must add supplier 2 and redirect to AVD-S1.0 when add by supplier is selected and supplier 1 answered No to AVD-S1.0" in {
+
+        val (application, _) =
+          applicationWithMockRepository(answersWithSupplierOne, Some(applicationBuilderWithVatTrader(Some(answersWithSupplierOne))))
+
+        running(application) {
+          val request =
+            FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", AddVehicleDetailsWithSuppliers.BySupplier.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(supplierTwo, NormalMode).url
+        }
+      }
+
+      "must save add by supplier as the AVD1.0 answer when add by supplier is selected" in {
+
+        val (application, repository) =
+          applicationWithMockRepository(answersWithSupplierOne, Some(applicationBuilderWithVatTrader(Some(answersWithSupplierOne))))
+
+        running(application) {
+          val request =
+            FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", AddVehicleDetailsWithSuppliers.BySupplier.toString))
+          status(route(application, request).value) mustEqual SEE_OTHER
+
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(repository).setPage(captor.capture(), any(), any())(any())
+          captor.getValue.get(AddVehicleDetailsPage).value mustEqual AddVehicleDetails.BySupplier
+        }
+      }
+
+      "must add supplier 2, answer false to AVD-S1.0 for it and redirect to AVD-S2.0 when supplier 1 answered Yes to AVD-S1.0 already" in {
+
+        val answers                   = userAnswersWithIQ1Yes.unsafeSet(UsePersonalDetailsAsSupplierPage(supplierOne), true)
+        val (application, repository) = applicationWithMockRepository(answers, Some(applicationBuilderWithVatTrader(Some(answers))))
+
+        running(application) {
+          val request =
+            FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", AddVehicleDetailsWithSuppliers.BySupplier.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(supplierTwo, NormalMode).url
+          savedAnswers(repository).get(UsePersonalDetailsAsSupplierPage(supplierTwo)).value mustEqual false
+        }
+      }
+
+      "must add supplier 2, answer false to AVD-S1.2 for it and redirect to AVD-S2.0 when supplier 1 answered Yes already to AVD-S1.2" in {
+
+        val answers                   = clientAnswers(userAnswersWithIQ1Yes.unsafeSet(UseClientDetailsAsSupplierPage(supplierOne), true))
+        val (application, repository) = applicationWithMockRepository(answers, Some(agentApplicationBuilder(answers)))
+
+        running(application) {
+          val request =
+            FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", AddVehicleDetailsWithSuppliers.BySupplier.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(supplierTwo, NormalMode).url
+          savedAnswers(repository).get(UseClientDetailsAsSupplierPage(supplierTwo)).value mustEqual false
+        }
+      }
+
+      "must redirect to UVS1.0 when upload a vehicle spreadsheet is selected" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", AddVehicleDetailsWithSuppliers.BySpreadsheet.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad().url
+        }
+      }
+
+      "must redirect to the NTL when no more vehicles to add is selected" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request =
+            FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", AddVehicleDetailsWithSuppliers.NoMoreVehicles.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        }
+      }
+
+      "must return a Bad Request and an error when nothing is selected on AVD13.0a" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", ""))
+          val result  = route(application, request).value
+
+          status(result) mustEqual BAD_REQUEST
+          contentAsString(result) mustEqual withSuppliersViewFor(application, request, withSuppliersForm.bind(Map("value" -> "")))
+        }
+      }
+
+      "must add supplier 2 and redirect to AVD-S1.0 when yes is selected on AVD13.0b and supplier 1 answered No to AVD-S1.0 previously" in {
+
+        val supplierOneAnswers  = Json.obj("usePersonalDetailsAsSupplier" -> false)
+        val answersWithSupplier = userAnswersWithIQ1Yes.set(AllSuppliersQuery, Map("1" -> supplierOneAnswers)).success.value
+        val (application, _)    = applicationWithMockRepository(answersWithSupplier)
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", "true"))
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url
+        }
+      }
+
+      "must add supplier 2 and redirect to AVD-S1.1 when yes is selected on AVD13.0b and supplier 1 answered No to AVD-S1.1 previously" in {
+
+        val answers = userAnswersWithIQ1Yes
+          .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
+          .unsafeSet(UsePurchaserDetailsAsSupplierPage(supplierOne), false)
+        val (application, _) = applicationWithMockRepository(answers)
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", "true"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(supplierTwo, NormalMode).url
+        }
+      }
+
+      "must add supplier 2, answer No to AVD-S1.1 for it and redirect to AVD-S2.0 when yes selected on AVD13.0b and supplier 1 answered Yes to AVD-S1.1" in {
+
+        val answers = userAnswersWithIQ1Yes
+          .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
+          .unsafeSet(UsePurchaserDetailsAsSupplierPage(supplierOne), true)
+        val (application, repository) = applicationWithMockRepository(answers)
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", "true"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(supplierTwo, NormalMode).url
+          savedAnswers(repository).get(UsePurchaserDetailsAsSupplierPage(supplierTwo)).value mustEqual false
+        }
+      }
+
+      "must redirect to the NTL when no is selected on AVD13.0b" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", "false"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        }
+      }
+
+      "must return a Bad Request and an error when nothing is selected on AVD13.0b" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithSupplierOne)).build()
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleDetailsRoute).withFormUrlEncodedBody(("value", ""))
+          val result  = route(application, request).value
+
+          status(result) mustEqual BAD_REQUEST
+          contentAsString(result) mustEqual bySupplierOnlyViewFor(application, request, withSuppliersYesNoForm.bind(Map("value" -> "")))
+        }
+      }
+
+      "must return OK and AVD13.0a with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            withSuppliersViewFor(application, request, suppliers = suppliersPageWithOneHundredVehicles, vehicleLimitReached = true)
+        }
+      }
+
+      "must return OK and AVD13.0b with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            bySupplierOnlyViewFor(application, request, suppliers = suppliersPageWithOneHundredVehicles, vehicleLimitReached = true)
+        }
+      }
+
+      "must redirect to the NTL for a POST on AVD13.0a when there are 100 vehicles" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        }
+      }
+
+      "must redirect to the NTL for a POST on AVD13.0b when there are 100 vehicles" in {
+
+        val application = applicationBuilder(userAnswers = Some(answersWithOneHundredVehicles)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        }
       }
     }
 

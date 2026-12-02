@@ -257,6 +257,38 @@ class VehicleServiceSpec extends SpecBase with MockitoSugar {
     }
   }
 
+  "VehicleService.countForSupplier" - {
+
+    "must count only the vehicles bought from supplier 1" in {
+      val answers = emptyUserAnswers.unsafeSet(
+        AllVehiclesQuery,
+        Map(
+          "1" -> forSupplier(1, "INV-2026-001"),
+          "2" -> forSupplier(2, "INV-2026-002"),
+          "3" -> forSupplier(1, "INV-2026-003"),
+          "4" -> forImport(1, "INV-2026-004")
+        )
+      )
+
+      newService(mock[SessionRepository]).countForSupplier(answers, SupplierNumber(1)) mustBe 2
+    }
+
+    "must not count deleted or empty vehicles" in {
+      val answers = emptyUserAnswers.unsafeSet(
+        AllVehiclesQuery,
+        Map("1" -> forSupplier(1, "INV-2026-001"), "2" -> deleted, "3" -> startedForSupplier(1))
+      )
+
+      newService(mock[SessionRepository]).countForSupplier(answers, SupplierNumber(1)) mustBe 1
+    }
+
+    "must return 0 when supplier 1 has no vehicles" in {
+      val answers = emptyUserAnswers.unsafeSet(AllVehiclesQuery, Map("1" -> forSupplier(2, "INV-2026-001")))
+
+      newService(mock[SessionRepository]).countForSupplier(answers, SupplierNumber(1)) mustBe 0
+    }
+  }
+
   "VehicleService.moreThanOneVehicle" - {
 
     "must be false when there is only one vehicle with values" in {

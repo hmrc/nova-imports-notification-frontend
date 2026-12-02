@@ -187,7 +187,7 @@ object NotificationTaskListController {
     if (answers.get(VehicleFromEuPage).contains(false) && (userContext.isVatRegisteredOrganisation || userContext.isAgent))
       vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(NormalMode).url
     else
-      vehicledetails.routes.AddVehicleDetailsController.onPageLoad(NormalMode).url
+      vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
 
   private def notifierDetailsStartLink(userContext: UserContext, answers: UserAnswers): String =
     userContext.userType match {

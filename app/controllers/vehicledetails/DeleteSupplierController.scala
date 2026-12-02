@@ -76,8 +76,8 @@ class DeleteSupplierController @Inject() (
               )
             },
           {
-            case true  => deleteSupplier(supplierNumber, controllers.routes.LandingPageController.onPageLoad()) // TODO: Redirect to AVD13 when built
-            case false => Future.successful(Redirect(controllers.routes.LandingPageController.onPageLoad())) // TODO: Redirect to AVD13 when built
+            case true  => deleteSupplier(supplierNumber, routes.AddVehicleDetailsController.onPageLoad())
+            case false => Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad()))
           }
         )
     }
