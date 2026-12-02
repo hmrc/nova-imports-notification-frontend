@@ -35,14 +35,16 @@
 
     <span class="govuk-caption-l">@messages("deleteVehicle.caption")</span>
 
-    <h1 class="govuk-heading-l">@messages("deleteVehicle.heading")</h1>
+    <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
+        <h1 class="govuk-fieldset__heading">@messages("deleteVehicle.heading")</h1>
+    </legend>
 
     <p class="govuk-body">@messages("deleteVehicle.paragraph")</p>
 
     @if(vehicleDetails.nonEmpty) {
         @govukInsetText(InsetTextViewModel(
-            vehicleDetails.map { case (label, value) => s"""${messages(label)} <b>${HtmlFormat.escape(value)}</b>""" }.mkString("<br>")
-        ))
+            vehicleDetails.map { case (label, value) => s"""${messages(label)} <strong>${HtmlFormat.escape(value)}</strong>""" }.mkString("<br>")
+        ).copy(classes = "govuk-!-margin-top-0"))
     }
 
     @formHelper(action = action, Symbol("autoComplete") -> "off") {
