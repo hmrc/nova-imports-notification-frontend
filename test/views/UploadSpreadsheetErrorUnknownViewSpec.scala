@@ -69,7 +69,7 @@ class UploadSpreadsheetErrorUnknownViewSpec extends SpecBase with Matchers with 
 
     "must render the link back to the notification task list" in {
       html must include(msgs("uploadSpreadsheetErrorUnknown.link"))
-      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad().url}"""")
+      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url}"""")
     }
   }
 }

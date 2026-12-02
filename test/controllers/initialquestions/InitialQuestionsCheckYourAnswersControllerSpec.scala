@@ -421,7 +421,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
 
@@ -438,7 +438,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
 
@@ -455,7 +455,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         }
       }
 
@@ -472,7 +472,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
 
           verify(connector, never()).createDraft(any[Option[String]])(any[HeaderCarrier])
           verify(connector, times(2)).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
@@ -492,7 +492,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
 
           verify(connector, times(1)).createDraft(any[Option[String]])(any[HeaderCarrier])
         }

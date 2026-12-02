@@ -218,6 +218,34 @@ class SessionRepositorySpec
     }
   }
 
+  ".makeCurrent" - {
+
+    "must point the user's record at the draft, keeping the rest of the record" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("selected" -> "client A")), UserAnswers("user-1"), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("selected" -> "client A")), UserAnswers("user-1"), DraftId("222")).futureValue
+
+      repository.makeCurrent("user-1", DraftId("111")).futureValue
+
+      val userRecord = repository.get("user-1").futureValue.value
+      userRecord.get(DraftIdPage).value mustEqual DraftId("111")
+      (userRecord.data \ "selected").as[String] mustEqual "client A"
+      repository.getCurrent("user-1").futureValue.value.id mustEqual "user-1::draft::111"
+    }
+  }
+
+  ".getDraft" - {
+
+    "must return only that draft's record" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
+
+      (repository.getDraft("user-1", DraftId("111")).futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
+      repository.getDraft("user-1", DraftId("222")).futureValue mustBe None
+      repository.getDraft("user-2", DraftId("111")).futureValue mustBe None
+    }
+  }
+
   ".clearAll" - {
 
     "must remove the user's record and all their draft records, and no one else's" in {

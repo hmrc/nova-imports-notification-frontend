@@ -103,17 +103,9 @@ class ViewSavedNotificationsController @Inject() (
               draftAnswers <- Future.fromTry(ViewSavedNotificationsController.withDraftClient(cleared, draft.clientVrn))
               draftRecord  <- sessionRepository.startDraft(request.userId, cleared, draftAnswers, id)
               draftCtx = UserContext.from(request.affinityGroup, request.enrolments, draftRecord)
-              retrieved <- userDataService.retrieveAndStoreDraftNotification(id, draftRecord, draftCtx)
-              result    <- retrieved match {
-                          case Right(retrievedAnswers) =>
-                            draft.versionId
-                              .fold(Future.successful(retrievedAnswers))(sessionRepository.setPage(retrievedAnswers, DraftVersionIdPage, _))
-                              .map(_ => Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftLoaded = true)))
-                          case Left(error) =>
-                            logger.warn(s"failed to load saved notification $draftId: $error")
-                            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-                        }
-            } yield result
+              stored <- userDataService.storeDraftNotification(draft, draftRecord, draftCtx)
+              _      <- draft.versionId.fold(Future.successful(stored))(sessionRepository.setPage(stored, DraftVersionIdPage, _))
+            } yield Redirect(controllers.routes.NotificationTaskListController.onPageLoad(id, draftLoaded = true))
           case Left(error) =>
             logger.warn(s"failed to load saved notification $draftId: $error")
             Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
