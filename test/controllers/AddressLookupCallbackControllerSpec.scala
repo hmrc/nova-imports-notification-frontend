@@ -122,7 +122,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val result = route(app, FakeRequest(GET, callbackOk)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
 
         val answers = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(answers.capture())

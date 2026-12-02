@@ -64,6 +64,7 @@ class DeleteSavedNotificationControllerSpec extends SpecBase with MockitoSugar {
   private def sessionRepositorySaving(): SessionRepository = {
     val sessionRepository = mock[SessionRepository]
     when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+    when(sessionRepository.clearDraft(any[String], any[DraftId])).thenReturn(Future.successful(true))
     sessionRepository
   }
 

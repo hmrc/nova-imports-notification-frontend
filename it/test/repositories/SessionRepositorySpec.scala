@@ -17,7 +17,8 @@
 package repositories
 
 import config.FrontendAppConfig
-import models.UserAnswers
+import models.{DraftId, UserAnswers}
+import pages.DraftIdPage
 import org.mockito.Mockito.when
 import org.mongodb.scala.model.Filters
 import org.scalactic.source.Position
@@ -147,6 +148,120 @@ class SessionRepositorySpec
     }
 
     mustPreserveMdc(repository.keepAlive(userAnswers.id))
+  }
+
+  ".startDraft" - {
+
+    "must save the draft's own record and point the user's record at it" in {
+
+      val userRecord   = UserAnswers("user-1", Json.obj("selected" -> "client A"))
+      val draftAnswers = UserAnswers("user-1", Json.obj("answer" -> "draft 1"))
+
+      val returned = repository.startDraft("user-1", userRecord, draftAnswers, DraftId("111")).futureValue
+
+      returned.id mustEqual "user-1::draft::111"
+      returned.get(DraftIdPage).value mustEqual DraftId("111")
+      (returned.data \ "answer").as[String] mustEqual "draft 1"
+
+      val savedUser = repository.get("user-1").futureValue.value
+      savedUser.get(DraftIdPage).value mustEqual DraftId("111")
+      (savedUser.data \ "selected").as[String] mustEqual "client A"
+      (savedUser.data \ "answer").toOption mustBe None
+    }
+  }
+
+  ".getCurrent" - {
+
+    "must return the user's own record when they are not on a draft" in {
+
+      repository.set(UserAnswers("user-1", Json.obj("answer" -> "pre-draft"))).futureValue
+
+      val current = repository.getCurrent("user-1").futureValue.value
+
+      current.id mustEqual "user-1"
+    }
+
+    "must return the record of the draft the user is on" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
+
+      val current = repository.getCurrent("user-1").futureValue.value
+
+      current.id mustEqual "user-1::draft::111"
+      (current.data \ "answer").as[String] mustEqual "draft 1"
+    }
+
+    "must keep two drafts' answers apart" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 2")), DraftId("222")).futureValue
+
+      (repository.getCurrent("user-1").futureValue.value.data \ "answer").as[String] mustEqual "draft 2"
+      (repository.get("user-1::draft::111").futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
+    }
+
+    "must move a session saved before drafts had their own records into the draft's record" in {
+
+      val legacy = UserAnswers("user-1", Json.obj("answer" -> "legacy")).set(DraftIdPage, DraftId("111")).get
+      repository.set(legacy).futureValue
+
+      val current = repository.getCurrent("user-1").futureValue.value
+
+      current.id mustEqual "user-1::draft::111"
+      (current.data \ "answer").as[String] mustEqual "legacy"
+      repository.get("user-1::draft::111").futureValue mustBe defined
+    }
+
+    "must return None when the user has no record" in {
+
+      repository.getCurrent("nobody").futureValue mustBe None
+    }
+  }
+
+  ".makeCurrent" - {
+
+    "must point the user's record at the draft, keeping the rest of the record" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("selected" -> "client A")), UserAnswers("user-1"), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("selected" -> "client A")), UserAnswers("user-1"), DraftId("222")).futureValue
+
+      repository.makeCurrent("user-1", DraftId("111")).futureValue
+
+      val userRecord = repository.get("user-1").futureValue.value
+      userRecord.get(DraftIdPage).value mustEqual DraftId("111")
+      (userRecord.data \ "selected").as[String] mustEqual "client A"
+      repository.getCurrent("user-1").futureValue.value.id mustEqual "user-1::draft::111"
+    }
+  }
+
+  ".getDraft" - {
+
+    "must return only that draft's record" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
+
+      (repository.getDraft("user-1", DraftId("111")).futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
+      repository.getDraft("user-1", DraftId("222")).futureValue mustBe None
+      repository.getDraft("user-2", DraftId("111")).futureValue mustBe None
+    }
+  }
+
+  ".clearAll" - {
+
+    "must remove the user's record and all their draft records, and no one else's" in {
+
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1"), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1"), DraftId("222")).futureValue
+      repository.startDraft("user-10", UserAnswers("user-10"), UserAnswers("user-10"), DraftId("333")).futureValue
+
+      repository.clearAll("user-1").futureValue
+
+      repository.get("user-1").futureValue mustBe None
+      repository.get("user-1::draft::111").futureValue mustBe None
+      repository.get("user-1::draft::222").futureValue mustBe None
+      repository.get("user-10").futureValue mustBe defined
+      repository.get("user-10::draft::333").futureValue mustBe defined
+    }
   }
 
   private def mustPreserveMdc[A](f: => Future[A])(implicit pos: Position): Unit =

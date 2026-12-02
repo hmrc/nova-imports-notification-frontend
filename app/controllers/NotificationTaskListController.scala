@@ -22,7 +22,7 @@ import controllers.actions.Actions
 import controllers.utils.IsDraftIdDefined
 import models.DraftNotification.SectionId
 import models.requests.DataRequest
-import models.{AgentSelectedClient, BusinessOrPrivateIndividual, NormalMode, NotificationSummary, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, SectionStatus, UserAnswers, UserContext}
+import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, NormalMode, NotificationSummary, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, SectionStatus, UserAnswers, UserContext}
 import pages.{DraftIdPage, NotificationTaskListPage}
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import play.api.Logging
@@ -49,65 +49,72 @@ class NotificationTaskListController @Inject() (
 
   import NotificationTaskListController.*
 
-  def onPageLoad(draftLoaded: Boolean): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-
-    val draftId = request.userAnswers.get(DraftIdPage).get
-
-    def render(userName: Option[String], vrn: Option[String], answers: UserAnswers, client: Option[AgentSelectedClient] = None): Future[Result] = {
-      val sections    = userDataService.determineAndUpdateStatus(answers, request.userContext)
-      val sectionLink = determineSectionLink(sections, answers, request.userContext)
-
-      for {
-        vehiclesUploadUrl <- vehiclesUploadOverride(draftId, request.userContext)
-        flagged           <- Future.fromTry(answers.set(NotificationTaskListPage, true))
-        _                 <- sessionRepository.set(flagged)
-      } yield Ok(
-        view(
-          userName,
-          vrn,
-          client,
-          sections,
-          showAddYourAddress(request.userContext, flagged),
-          showAboutThePurchaser(request.userContext, flagged),
-          vehiclesUploadUrl.fold(sectionLink)(url => sectionLink.updated(SectionId.Vehicles, url))
-        )
-      )
-    }
-
-    val loadDraftOrSkip: Future[Either[GetDraftNotificationError, UserAnswers]] =
-      if (draftLoaded) Future.successful(Right(request.userAnswers))
-      else userDataService.retrieveAndStoreDraftNotification(draftId, request.userAnswers, request.userContext)
-
-    loadDraftOrSkip.flatMap {
-      case Left(error) =>
-        logger.warn(s"Failed to retrieve draft notification for draftId ${draftId.value}: $error")
-        Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-
-      case Right(updatedAnswers) =>
-        notificationSummaryService.getSummaryAndStoreDeregisteredStatus(updatedAnswers, request.userContext.selectedClient.map(_.vrn)).flatMap {
-          case Right((org: NotificationSummary.IndividualOrOrganisation, savedAnswers)) =>
-            render(org.traderName, org.vrn, savedAnswers)
-
-          case Right((agent: NotificationSummary.AgentWithoutClient, savedAnswers)) =>
-            render(agent.agentName, None, savedAnswers)
-
-          case Right((agent: NotificationSummary.AgentWithClient, savedAnswers)) if request.userContext.isAgentWithClient =>
-            val clientName = agent.clientTraderName.orElse(request.userContext.selectedClient.flatMap(_.name))
-            render(agent.agentName, None, savedAnswers, Some(AgentSelectedClient(agent.clientVrn, clientName)))
-
-          case Right((other, _)) =>
-            logger.warn(s"Unexpected notification summary shape for the notification task list: $other")
-            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-
-          case Left(error) =>
-            logger.warn(s"Failed to fetch notification summary for the notification task list: $error")
-            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-        }
+  // TODO - will be removed in last PR
+  def onPageLoadCurrentDraft(): Action[AnyContent] = actions.authAndGetData() { implicit request =>
+    request.userAnswers.get(DraftIdPage) match {
+      case Some(draftId) => Redirect(routes.NotificationTaskListController.onPageLoad(draftId))
+      case None          => Redirect(routes.JourneyRecoveryController.onPageLoad())
     }
   }
 
-  private def vehiclesUploadOverride(draftId: models.DraftId, userContext: UserContext)(implicit
+  def onPageLoad(draftId: DraftId, draftLoaded: Boolean): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+
+      def render(userName: Option[String], vrn: Option[String], answers: UserAnswers, client: Option[AgentSelectedClient] = None): Future[Result] = {
+        val sections    = userDataService.determineAndUpdateStatus(answers, request.userContext)
+        val sectionLink = determineSectionLink(sections, answers, request.userContext)
+
+        for {
+          vehiclesUploadUrl <- vehiclesUploadOverride(draftId, request.userContext)
+          flagged           <- Future.fromTry(answers.set(NotificationTaskListPage, true))
+          _                 <- sessionRepository.set(flagged)
+        } yield Ok(
+          view(
+            userName,
+            vrn,
+            client,
+            sections,
+            showAddYourAddress(request.userContext, flagged),
+            showAboutThePurchaser(request.userContext, flagged),
+            vehiclesUploadUrl.fold(sectionLink)(url => sectionLink.updated(SectionId.Vehicles, url))
+          )
+        )
+      }
+
+      val loadDraftOrSkip: Future[Either[GetDraftNotificationError, UserAnswers]] =
+        if (draftLoaded) Future.successful(Right(request.userAnswers))
+        else userDataService.retrieveAndStoreDraftNotification(draftId, request.userAnswers, request.userContext)
+
+      loadDraftOrSkip.flatMap {
+        case Left(error) =>
+          logger.warn(s"Failed to retrieve draft notification for draftId ${draftId.value}: $error")
+          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+
+        case Right(updatedAnswers) =>
+          notificationSummaryService.getSummaryAndStoreDeregisteredStatus(updatedAnswers, request.userContext.selectedClient.map(_.vrn)).flatMap {
+            case Right((org: NotificationSummary.IndividualOrOrganisation, savedAnswers)) =>
+              render(org.traderName, org.vrn, savedAnswers)
+
+            case Right((agent: NotificationSummary.AgentWithoutClient, savedAnswers)) =>
+              render(agent.agentName, None, savedAnswers)
+
+            case Right((agent: NotificationSummary.AgentWithClient, savedAnswers)) if request.userContext.isAgentWithClient =>
+              val clientName = agent.clientTraderName.orElse(request.userContext.selectedClient.flatMap(_.name))
+              render(agent.agentName, None, savedAnswers, Some(AgentSelectedClient(agent.clientVrn, clientName)))
+
+            case Right((other, _)) =>
+              logger.warn(s"Unexpected notification summary shape for the notification task list: $other")
+              Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+
+            case Left(error) =>
+              logger.warn(s"Failed to fetch notification summary for the notification task list: $error")
+              Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+          }
+      }
+    }
+
+  private def vehiclesUploadOverride(draftId: DraftId, userContext: UserContext)(implicit
     hc: HeaderCarrier
   ): Future[Option[String]] =
     if (userContext.isVatRegisteredOrganisation || userContext.isAgent)
@@ -187,7 +194,7 @@ object NotificationTaskListController {
     if (answers.get(VehicleFromEuPage).contains(false) && (userContext.isVatRegisteredOrganisation || userContext.isAgent))
       vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(NormalMode).url
     else
-      vehicledetails.routes.AddVehicleDetailsController.onPageLoad(NormalMode).url
+      vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
 
   private def notifierDetailsStartLink(userContext: UserContext, answers: UserAnswers): String =
     userContext.userType match {

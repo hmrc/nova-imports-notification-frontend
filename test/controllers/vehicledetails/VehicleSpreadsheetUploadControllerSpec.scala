@@ -383,7 +383,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, removeRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(models.NormalMode).url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
         verify(connector).deleteFileUpload(org.mockito.ArgumentMatchers.eq(draftId))(using any[HeaderCarrier])
       }
     }
@@ -411,7 +411,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, removeRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(models.NormalMode).url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
       }
     }
 

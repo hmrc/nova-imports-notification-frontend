@@ -18,7 +18,7 @@ GET         /there-is-a-problem                                                 
 GET         /check-answers/initial-questions                                                                                    controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onPageLoad()
 POST        /check-answers/initial-questions                                                                                    controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onSubmit()
 
-GET         /create-vehicle-notification                                                                                        controllers.NotificationTaskListController.onPageLoad(draftLoaded: Boolean ?= false)
+GET         /notification/:draftId/create-vehicle-notification                                                                  controllers.NotificationTaskListController.onPageLoad(draftId: DraftId, draftLoaded: Boolean ?= false)
 
 GET         /account/sign-out-survey                                                                                            controllers.auth.AuthController.signOut()
 GET         /account/sign-out                                                                                                   controllers.auth.AuthController.signOutNoSurvey()
@@ -147,10 +147,9 @@ POST        /vehicles-brought-from-outside-uk-or-eu                             
 GET         /vehicles-brought-from-outside-uk-or-eu/change                                                                      controllers.vehicledetails.AddImportVehicleDetailsController.onPageLoad(mode: Mode = CheckMode)
 POST        /vehicles-brought-from-outside-uk-or-eu/change                                                                      controllers.vehicledetails.AddImportVehicleDetailsController.onSubmit(mode: Mode = CheckMode)
 
-GET         /vehicles-brought-from-eu                                                                                           controllers.vehicledetails.AddVehicleDetailsController.onPageLoad(mode: Mode = NormalMode)
-POST        /vehicles-brought-from-eu                                                                                           controllers.vehicledetails.AddVehicleDetailsController.onSubmit(mode: Mode = NormalMode)
-GET         /vehicles-brought-from-eu/change                                                                                    controllers.vehicledetails.AddVehicleDetailsController.onPageLoad(mode: Mode = CheckMode)
-POST        /vehicles-brought-from-eu/change                                                                                    controllers.vehicledetails.AddVehicleDetailsController.onSubmit(mode: Mode = CheckMode)
+# AVD1.0 - AVD13.0 - Add vehicle details
+GET         /vehicles-brought-from-eu                                                                                           controllers.vehicledetails.AddVehicleDetailsController.onPageLoad(page: Int ?= 1)
+POST        /vehicles-brought-from-eu                                                                                           controllers.vehicledetails.AddVehicleDetailsController.onSubmit()
 
 GET         /upload-vehicle-spreadsheet                                                                                         controllers.vehicledetails.UploadVehicleSpreadsheetController.onPageLoad(restart: Boolean ?= false)
 
@@ -227,11 +226,6 @@ GET         /supplier/:supplierNumber/supplier-address-changed/change-address   
 GET         /supplier/:supplierNumber/confirm-supplier-details                                                                  controllers.supplierdetails.SupplierDetailsCheckYourAnswersController.onPageLoad(supplierNumber: SupplierNumber)
 POST        /supplier/:supplierNumber/confirm-supplier-details                                                                  controllers.supplierdetails.SupplierDetailsCheckYourAnswersController.onSubmit(supplierNumber: SupplierNumber)
 GET         /supplier/:supplierNumber/confirm-supplier-details/change-address                                                   controllers.supplierdetails.SupplierDetailsCheckYourAnswersController.onChangeAddress(supplierNumber: SupplierNumber)
-
-# TODO: DELETE these AVD13.0 placeholder routes when AVD13.0 is built into the AVD1.0 screen
-GET         /vehicles-brought-from-eu-avd13-placeholder                                                                         controllers.vehicledetails.VehiclesBroughtFromEuAvd13PlaceholderController.onPageLoad()
-POST        /vehicles-brought-from-eu-avd13-placeholder                                                                         controllers.vehicledetails.VehiclesBroughtFromEuAvd13PlaceholderController.onSubmit()
-POST        /vehicles-brought-from-eu-avd13-placeholder/:supplierNumber/delete                                                  controllers.vehicledetails.VehiclesBroughtFromEuAvd13PlaceholderController.onDelete(supplierNumber: SupplierNumber)
 
 GET         /import/:importNumber/import-entry-number                                                                           controllers.vehicledetails.ImportEntryNumberController.onPageLoad(importNumber: ImportNumber, mode: Mode = NormalMode)
 POST        /import/:importNumber/import-entry-number                                                                           controllers.vehicledetails.ImportEntryNumberController.onSubmit(importNumber: ImportNumber, mode: Mode = NormalMode)
@@ -596,3 +590,6 @@ POST        /supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-additional-
 
 GET         /import/:importNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                     controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber)
 POST        /import/:importNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                     controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber)
+
+############### will be removed after last PR - DTR-10516
+GET         /create-vehicle-notification                                                                                        controllers.NotificationTaskListController.onPageLoadCurrentDraft()

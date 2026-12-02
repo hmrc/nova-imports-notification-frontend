@@ -76,6 +76,10 @@ final case class UserAnswers(
 
 object UserAnswers {
 
+  def draftRecordId(userId: String, draftId: DraftId): String = s"$userId$draftRecordSeparator${draftId.value}"
+
+  val draftRecordSeparator: String = "::draft::"
+
   val VehicleSupplierNumberKey = "supplierNumber"
 
   val VehicleImportNumberKey = "importNumber"

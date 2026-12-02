@@ -65,7 +65,7 @@
                     ButtonViewModel(messages("spreadsheetErrors.uploadButton"))
                         .asLink(controllers.vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url)
                 )
-                <a class="govuk-link" href="@controllers.routes.NotificationTaskListController.onPageLoad().url">@messages("spreadsheetErrors.returnLink")</a>
+                <a class="govuk-link" href="@controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url">@messages("spreadsheetErrors.returnLink")</a>
             </div>
         </div>
     </div>

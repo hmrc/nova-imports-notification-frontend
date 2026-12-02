@@ -37,7 +37,7 @@ class DownloadClientListController @Inject() (
     extends BaseController
     with Logging {
 
-  def download(): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+  def download(): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
     connector
       .getClientList(ClientListQuery())
       .map {

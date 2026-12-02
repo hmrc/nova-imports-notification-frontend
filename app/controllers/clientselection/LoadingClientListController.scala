@@ -41,7 +41,7 @@ class LoadingClientListController @Inject() (
     extends BaseController
     with Logging {
 
-  def onPageLoad(interval: Option[Int], attempt: Int): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+  def onPageLoad(interval: Option[Int], attempt: Int): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
     val attempts         = math.max(0, attempt)

@@ -70,7 +70,7 @@ class InitialQuestionsCheckYourAnswersController @Inject() (
           case Left(_)                                        => Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
           case Right(CreateDraftResponse(draftId, versionId)) =>
             for {
-              answersWithDraft   <- sessionRepository.setPage(request.userAnswers, DraftIdPage, DraftId(draftId))
+              answersWithDraft   <- sessionRepository.startDraft(request.userId, request.userAnswers, request.userAnswers, DraftId(draftId))
               answersWithVersion <- sessionRepository.setPage(answersWithDraft, DraftVersionIdPage, versionId)
               result             <- updateIntroductionSection(request, DraftId(draftId), answersWithVersion, backendConnector, sessionRepository)
             } yield result
@@ -85,9 +85,9 @@ object InitialQuestionsCheckYourAnswersController {
 
   def nextPage(userContext: UserContext): play.api.mvc.Call =
     userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad()
-      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad()
-      case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoad()
+      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoadCurrentDraft()
+      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoadCurrentDraft()
+      case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoadCurrentDraft()
     }
 
   def guardPredicate(request: DataRequest[?]): Boolean =

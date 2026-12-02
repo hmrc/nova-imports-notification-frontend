@@ -60,7 +60,7 @@ object AddressJourneyBinding {
     sectionId = "notifier-address",
     payload = address => Json.toJson(NotifierAddress.fromAddress(address)).as[JsObject],
     guard = !_.userContext.isAgent,
-    onComplete = request => routes.NotificationTaskListController.onPageLoad(),
+    onComplete = request => routes.NotificationTaskListController.onPageLoadCurrentDraft(),
     addressChangedPage = routes.AddressChangedController.onPageLoad(),
     addressChangedSubmit = routes.AddressChangedController.onSubmit(),
     changeAddressLink = routes.AddressChangedController.onChangeAddress(),
@@ -113,7 +113,7 @@ object AddressJourneyBinding {
           IsDraftIdDefined(request.userAnswers) &&
           request.userAnswers.get(NotifyingAsPurchaserPage).contains(PurchaserOrOnBehalf.OnBehalfOfPurchaser)
       },
-    onComplete = request => routes.NotificationTaskListController.onPageLoad(),
+    onComplete = request => routes.NotificationTaskListController.onPageLoadCurrentDraft(),
     addressChangedPage = routes.AddressChangedController.purchaserOnPageLoad(),
     addressChangedSubmit = routes.AddressChangedController.purchaserOnSubmit(),
     changeAddressLink = routes.AddressChangedController.purchaserOnChangeAddress(),

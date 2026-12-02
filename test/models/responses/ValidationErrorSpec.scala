@@ -40,6 +40,11 @@ class ValidationErrorSpec extends AnyFreeSpec with Matchers {
       ValidationError("cabType[0]", "error").label mustBe "Cab type"
     }
 
+    "must label seriesModel and versionDerivative errors as Series model and Version derivative" in {
+      ValidationError("seriesModel[0]", "error").label mustBe "Series model"
+      ValidationError("versionDerivative[0]", "error").label mustBe "Version derivative"
+    }
+
     "must label a spreadsheetType error as Spreadsheet type" in {
       ValidationError("spreadsheetType", "error").label mustBe "Spreadsheet type"
     }

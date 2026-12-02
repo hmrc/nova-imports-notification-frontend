@@ -28,12 +28,26 @@ class DataRetrievalActionImpl @Inject() (
 )(implicit val executionContext: ExecutionContext)
     extends DataRetrievalAction {
 
+  // TODO - will be removed in last PR
   override protected def transform[A](request: IdentifierRequest[A]): Future[OptionalDataRequest[A]] = {
 
-    sessionRepository.get(request.userId).map {
+    sessionRepository.getCurrent(request.userId).map {
       OptionalDataRequest(request.request, request.userId, request.affinityGroup, request.enrolments, _)
     }
   }
 }
 
 trait DataRetrievalAction extends ActionTransformer[IdentifierRequest, OptionalDataRequest]
+
+class UserRecordRetrievalActionImpl @Inject() (
+  val sessionRepository: SessionRepository
+)(implicit val executionContext: ExecutionContext)
+    extends UserRecordRetrievalAction {
+
+  override protected def transform[A](request: IdentifierRequest[A]): Future[OptionalDataRequest[A]] =
+    sessionRepository.get(request.userId).map {
+      OptionalDataRequest(request.request, request.userId, request.affinityGroup, request.enrolments, _)
+    }
+}
+
+trait UserRecordRetrievalAction extends ActionTransformer[IdentifierRequest, OptionalDataRequest]

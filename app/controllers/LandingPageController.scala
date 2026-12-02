@@ -46,7 +46,7 @@ class LandingPageController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad(): Action[AnyContent] = actions.authAndGetOptionalData().async { implicit request =>
+  def onPageLoad(): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
     val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
@@ -111,7 +111,7 @@ class LandingPageController @Inject() (
     }
   }
 
-  def deselectClient: Action[AnyContent] = actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+  def deselectClient: Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
     request.userAnswers match {
       case Some(answers) =>
         for {

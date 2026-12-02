@@ -69,7 +69,7 @@ class UploadSpreadsheetErrorQuarantineViewSpec extends SpecBase with Matchers wi
 
     "must render the link back to the notification task list" in {
       html must include(msgs("uploadSpreadsheetErrorQuarantine.link"))
-      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad().url}"""")
+      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url}"""")
     }
   }
 }

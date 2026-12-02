@@ -30,7 +30,8 @@ final case class DraftNotification(
   createdDate: String,
   lastUpdatedDate: Option[String],
   sections: Map[String, DraftNotificationSection],
-  versionId: Option[Long] = None
+  versionId: Option[Long] = None,
+  clientVrn: Option[String] = None
 )
 
 object DraftNotification {

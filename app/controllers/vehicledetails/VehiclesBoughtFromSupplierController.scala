@@ -78,8 +78,7 @@ class VehiclesBoughtFromSupplierController @Inject() (
                 }
               } else {
                 // AVD12 No answered
-                // TODO: Update to AVD13.0 when built
-                Future.successful(Redirect(controllers.routes.LandingPageController.onPageLoad()))
+                Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad()))
               }
           )
       }

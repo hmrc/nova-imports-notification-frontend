@@ -22,8 +22,8 @@ import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.{ClearedUserAnswers, PurchaserName}
-import models.{DraftId, UserAnswers, UserContext}
-import pages.{DraftIdPage, DraftVersionIdPage}
+import models.{AgentSelectedClient, DraftId, UserAnswers, UserContext}
+import pages.{AgentSelectedClientPage, DraftVersionIdPage}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
@@ -35,6 +35,7 @@ import views.html.ViewSavedNotificationsView
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
+import scala.util.{Success, Try}
 
 class ViewSavedNotificationsController @Inject() (
   val controllerComponents: MessagesControllerComponents,
@@ -49,7 +50,7 @@ class ViewSavedNotificationsController @Inject() (
     with Logging {
 
   def onPageLoad(page: Int): Action[AnyContent] =
-    actions.authAndGetOptionalData().async { implicit request =>
+    actions.authAndGetOptionalUserData().async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val answers     = request.userAnswers.getOrElse(UserAnswers(request.userId))
@@ -86,23 +87,26 @@ class ViewSavedNotificationsController @Inject() (
     }
 
   def onContinue(draftId: String): Action[AnyContent] =
-    actions.authAndGetOptionalData().async { implicit request =>
+    actions.authAndGetOptionalUserData().async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
       val ctx     = UserContext.from(request.affinityGroup, request.enrolments, answers)
+      val id      = DraftId(draftId)
 
-      // clears the session, keeps the selected client for an agent with a client, writes the chosen draftId
-      val retrieved = for {
-        answersWithDraftId <- Future.fromTry(ClearedUserAnswers(request.userId, answers, ctx).flatMap(_.set(DraftIdPage, DraftId(draftId))))
-        _                  <- sessionRepository.set(answersWithDraftId)
-        retrievedDraft     <- userDataService.retrieveAndStoreDraftNotification(DraftId(draftId), answersWithDraftId, ctx)
-      } yield retrievedDraft
-
-      retrieved
+      connector
+        .getDraftNotification(id)
         .flatMap {
-          case Right(retrievedAnswers) => storeVersionIdAndRedirect(DraftId(draftId), retrievedAnswers)
-          case Left(error)             =>
+          case Right(draft) =>
+            for {
+              cleared      <- Future.fromTry(ClearedUserAnswers(request.userId, answers, ctx))
+              draftAnswers <- Future.fromTry(ViewSavedNotificationsController.withDraftClient(cleared, draft.clientVrn))
+              draftRecord  <- sessionRepository.startDraft(request.userId, cleared, draftAnswers, id)
+              draftCtx = UserContext.from(request.affinityGroup, request.enrolments, draftRecord)
+              stored <- userDataService.storeDraftNotification(draft, draftRecord, draftCtx)
+              _      <- draft.versionId.fold(Future.successful(stored))(sessionRepository.setPage(stored, DraftVersionIdPage, _))
+            } yield Redirect(controllers.routes.NotificationTaskListController.onPageLoad(id, draftLoaded = true))
+          case Left(error) =>
             logger.warn(s"failed to load saved notification $draftId: $error")
             Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
         }
@@ -112,15 +116,15 @@ class ViewSavedNotificationsController @Inject() (
         }
     }
 
-  private def storeVersionIdAndRedirect(draftId: DraftId, answers: UserAnswers)(implicit hc: HeaderCarrier): Future[Result] =
-    connector.getDraftNotification(draftId).flatMap {
-      case Right(draft) =>
-        draft.versionId
-          .fold(Future.successful(answers))(sessionRepository.setPage(answers, DraftVersionIdPage, _))
-          .map(_ => Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftLoaded = true)))
-      case Left(error) =>
-        logger.warn(s"failed to load the versionId for saved notification ${draftId.value}: $error")
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+}
+
+object ViewSavedNotificationsController {
+
+  def withDraftClient(answers: UserAnswers, draftClientVrn: Option[String]): Try[UserAnswers] =
+    draftClientVrn match {
+      case Some(vrn) if answers.get(AgentSelectedClientPage).exists(_.vrn == vrn) => Success(answers)
+      case Some(vrn)                                                              => answers.set(AgentSelectedClientPage, AgentSelectedClient(vrn))
+      case None                                                                   => answers.remove(AgentSelectedClientPage)
     }
 
 }
