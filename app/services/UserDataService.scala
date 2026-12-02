@@ -48,6 +48,11 @@ trait UserDataService {
     hc: HeaderCarrier
   ): Future[Either[GetDraftNotificationError, UserAnswers]]
 
+  // Same as retrieveAndStoreDraftNotification, for a caller that has already fetched the draft will maybe refactor in last PR
+  def storeDraftNotification(draft: DraftNotification, userAnswers: UserAnswers, userContext: UserContext)(implicit
+    hc: HeaderCarrier
+  ): Future[UserAnswers]
+
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus]
 }
 
@@ -62,27 +67,29 @@ class UserDataServiceImpl @Inject() (
     hc: HeaderCarrier
   ): Future[Either[GetDraftNotificationError, UserAnswers]] =
     backendConnector.getDraftNotification(draftId).flatMap {
-      case Left(e) =>
-        Future.successful(Left(e))
-
-      case Right(draft) =>
-        // TODO: update NumberOfVehiclesPage from the SupplierVehicleMultipleVins/ImportVehicleMultipleVins
-        for {
-          u0 <- storeIntroductionPages(draft, userAnswers, repository)
-          u1 <- storeInitialQuestionsPages(draft, u0, repository, userContext)
-          u2 <- storeNotifierDetailsPages(draft, u1, repository)
-          u3 <- storeNotifierAddressPages(draft, u2, repository)
-          u4 <- storePurchaserDetailsPages(draft, u3, repository)
-          u5 <- storePurchaserAddressPages(draft, u4, repository)
-          u6 <- storeSupplierSelfSupplyPages(draft, u5, repository, userContext)
-          u7 <- storeSupplierDetailsPages(draft, u6, repository)
-          u8 <- u7.get(BusinessOrPrivatePage)
-                  .fold(Future.successful(u7))(businessOrPrivate => repository.setPage(u7, BusinessOrPrivatePage, businessOrPrivate))
-          u9  <- storeVehiclesSectionStatusPage(draft, u8, repository)
-          u10 <- repository.setPage(u9, NotifierDetailsSavedPage, draft.sections.get(SectionId.NotifierDetails).flatMap(_.data).isDefined)
-          u11 <- storeVehicleAdditionalInformationPages(draft, u10, repository)
-        } yield Right(u11)
+      case Left(e)      => Future.successful(Left(e))
+      case Right(draft) => storeDraftNotification(draft, userAnswers, userContext).map(Right(_))
     }
+
+  def storeDraftNotification(draft: DraftNotification, userAnswers: UserAnswers, userContext: UserContext)(implicit
+    hc: HeaderCarrier
+  ): Future[UserAnswers] =
+    // TODO: update NumberOfVehiclesPage from the SupplierVehicleMultipleVins/ImportVehicleMultipleVins
+    for {
+      u0 <- storeIntroductionPages(draft, userAnswers, repository)
+      u1 <- storeInitialQuestionsPages(draft, u0, repository, userContext)
+      u2 <- storeNotifierDetailsPages(draft, u1, repository)
+      u3 <- storeNotifierAddressPages(draft, u2, repository)
+      u4 <- storePurchaserDetailsPages(draft, u3, repository)
+      u5 <- storePurchaserAddressPages(draft, u4, repository)
+      u6 <- storeSupplierSelfSupplyPages(draft, u5, repository, userContext)
+      u7 <- storeSupplierDetailsPages(draft, u6, repository)
+      u8 <- u7.get(BusinessOrPrivatePage)
+              .fold(Future.successful(u7))(businessOrPrivate => repository.setPage(u7, BusinessOrPrivatePage, businessOrPrivate))
+      u9  <- storeVehiclesSectionStatusPage(draft, u8, repository)
+      u10 <- repository.setPage(u9, NotifierDetailsSavedPage, draft.sections.get(SectionId.NotifierDetails).flatMap(_.data).isDefined)
+      u11 <- storeVehicleAdditionalInformationPages(draft, u10, repository)
+    } yield u11
 
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus] =
     userContext.userType match {

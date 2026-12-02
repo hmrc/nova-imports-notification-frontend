@@ -138,7 +138,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
         verify(connector, never).deleteDraftNotification(eqTo(DraftId("DRAFT-001")), any())(using any[HeaderCarrier])
       }
     }

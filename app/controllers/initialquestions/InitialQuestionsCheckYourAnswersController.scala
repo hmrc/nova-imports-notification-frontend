@@ -85,9 +85,9 @@ object InitialQuestionsCheckYourAnswersController {
 
   def nextPage(userContext: UserContext): play.api.mvc.Call =
     userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad()
-      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad()
-      case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoad()
+      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoadCurrentDraft()
+      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoadCurrentDraft()
+      case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoadCurrentDraft()
     }
 
   def guardPredicate(request: DataRequest[?]): Boolean =

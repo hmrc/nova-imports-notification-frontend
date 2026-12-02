@@ -24,7 +24,7 @@ import controllers.routes
 import models.{AgentSelectedClient, DraftId, DraftNotification, DraftNotificationSummary, DraftNotifications, NotificationSummary, UserAnswers, UserContext}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{never, verify, when}
+import org.mockito.Mockito.{never, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
@@ -92,13 +92,13 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
   private val savedDraft = DraftNotification("12345", "2026-09-26", None, Map.empty, versionId = Some(7L), clientVrn = Some("700011916"))
 
   private def continueApplication(
-    loaded: Either[GetDraftNotificationError, UserAnswers],
+    stored: Future[UserAnswers],
     sessionRepository: SessionRepository,
     draft: DraftNotification = savedDraft
   ): Application = {
     val userDataService = mock[UserDataService]
-    when(userDataService.retrieveAndStoreDraftNotification(any[DraftId], any[UserAnswers], any[UserContext])(using any[HeaderCarrier]))
-      .thenReturn(Future.successful(loaded))
+    when(userDataService.storeDraftNotification(any[DraftNotification], any[UserAnswers], any[UserContext])(using any[HeaderCarrier]))
+      .thenReturn(stored)
     when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
     when(sessionRepository.startDraft(any[String], any[UserAnswers], any[UserAnswers], any[DraftId]))
       .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](2).copy(id = "draft-record")))
@@ -246,7 +246,7 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
 
       "must start draft 12345 with a cleared session that keeps the client, and redirect to the NTL" in {
         val sessionRepository  = mock[SessionRepository]
-        given app: Application = continueApplication(Right(clientAnswers), sessionRepository)
+        given app: Application = continueApplication(Future.successful(clientAnswers), sessionRepository)
 
         running(app) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
@@ -254,7 +254,7 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(draftLoaded = true).url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(DraftId("12345"), draftLoaded = true).url
 
           val userRecord   = ArgumentCaptor.forClass(classOf[UserAnswers])
           val draftAnswers = ArgumentCaptor.forClass(classOf[UserAnswers])
@@ -267,7 +267,8 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
 
       "must open a draft created for another client as that client, leaving the selected client on the user's record" in {
         val sessionRepository  = mock[SessionRepository]
-        given app: Application = continueApplication(Right(clientAnswers), sessionRepository, savedDraft.copy(clientVrn = Some("111111111")))
+        given app: Application =
+          continueApplication(Future.successful(clientAnswers), sessionRepository, savedDraft.copy(clientVrn = Some("111111111")))
 
         running(app) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
@@ -284,7 +285,7 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
 
       "must open a draft created without a client without one, even when a client is selected" in {
         val sessionRepository  = mock[SessionRepository]
-        given app: Application = continueApplication(Right(clientAnswers), sessionRepository, savedDraft.copy(clientVrn = None))
+        given app: Application = continueApplication(Future.successful(clientAnswers), sessionRepository, savedDraft.copy(clientVrn = None))
 
         running(app) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
@@ -312,9 +313,23 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
+      "must fetch the draft only once" in {
+        val sessionRepository  = mock[SessionRepository]
+        given app: Application = continueApplication(Future.successful(clientAnswers), sessionRepository)
+
+        running(app) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
+
+          status(route(app, request).value) mustEqual SEE_OTHER
+          verify(app.injector.instanceOf[NovaImportsBackendConnector], times(1)).getDraftNotification(eqTo(DraftId("12345")))(using
+            any[HeaderCarrier]
+          )
+        }
+      }
+
       "must write versionId 7 from the draft to DraftVersionIdPage" in {
         val sessionRepository  = mock[SessionRepository]
-        given app: Application = continueApplication(Right(clientAnswers), sessionRepository)
+        given app: Application = continueApplication(Future.successful(clientAnswers), sessionRepository)
 
         running(app) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
@@ -324,8 +339,8 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must redirect to JourneyRecovery when the draft fails to load" in {
-        given app: Application = continueApplication(Left(GetDraftNotificationError.Forbidden), mock[SessionRepository])
+      "must redirect to JourneyRecovery when the draft can't be stored in the session" in {
+        given app: Application = continueApplication(Future.failed(new RuntimeException("mongo error")), mock[SessionRepository])
 
         running(app) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
@@ -340,7 +355,7 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
         when(sessionRepository.startDraft(any[String], any[UserAnswers], any[UserAnswers], any[DraftId]))
           .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](2)))
         val userDataService = mock[UserDataService]
-        when(userDataService.retrieveAndStoreDraftNotification(any[DraftId], any[UserAnswers], any[UserContext])(using any[HeaderCarrier]))
+        when(userDataService.storeDraftNotification(any[DraftNotification], any[UserAnswers], any[UserContext])(using any[HeaderCarrier]))
           .thenReturn(Future.failed(new java.net.ConnectException("Connection refused")))
         val connector = mock[NovaImportsBackendConnector]
         when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(savedDraft)))

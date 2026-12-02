@@ -18,7 +18,7 @@ GET         /there-is-a-problem                                                 
 GET         /check-answers/initial-questions                                                                                    controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onPageLoad()
 POST        /check-answers/initial-questions                                                                                    controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onSubmit()
 
-GET         /create-vehicle-notification                                                                                        controllers.NotificationTaskListController.onPageLoad(draftLoaded: Boolean ?= false)
+GET         /notification/:draftId/create-vehicle-notification                                                                  controllers.NotificationTaskListController.onPageLoad(draftId: DraftId, draftLoaded: Boolean ?= false)
 
 GET         /account/sign-out-survey                                                                                            controllers.auth.AuthController.signOut()
 GET         /account/sign-out                                                                                                   controllers.auth.AuthController.signOutNoSurvey()
@@ -590,3 +590,6 @@ POST        /supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-additional-
 
 GET         /import/:importNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                     controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber)
 POST        /import/:importNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                     controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber)
+
+############### will be removed after last PR - DTR-10516
+GET         /create-vehicle-notification                                                                                        controllers.NotificationTaskListController.onPageLoadCurrentDraft()

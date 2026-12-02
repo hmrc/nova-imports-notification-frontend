@@ -208,7 +208,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
 
         verify(sessionRepository, never).set(any())
       }

@@ -45,7 +45,7 @@ class YourAddressCheckYourAnswersController @Inject() (
   }
 
   def onSubmit: Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { _ =>
-    Redirect(routes.NotificationTaskListController.onPageLoad())
+    Redirect(routes.NotificationTaskListController.onPageLoadCurrentDraft())
   }
 }
 

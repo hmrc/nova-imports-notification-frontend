@@ -39,3 +39,15 @@ class FakeUserRecordRetrievalAction(dataToReturn: Option[UserAnswers]) extends U
   override protected implicit val executionContext: ExecutionContext =
     scala.concurrent.ExecutionContext.Implicits.global
 }
+
+// In tests the draft named in the URL is always the supplied answers
+class FakeDraftDataRetrieval(dataToReturn: Option[UserAnswers]) extends DraftDataRetrieval {
+
+  override def apply(draftId: models.DraftId): play.api.mvc.ActionRefiner[IdentifierRequest, OptionalDataRequest] =
+    new play.api.mvc.ActionRefiner[IdentifierRequest, OptionalDataRequest] {
+      override protected def executionContext: ExecutionContext = scala.concurrent.ExecutionContext.Implicits.global
+
+      override protected def refine[A](request: IdentifierRequest[A]): Future[Either[play.api.mvc.Result, OptionalDataRequest[A]]] =
+        Future.successful(Right(OptionalDataRequest(request.request, request.userId, request.affinityGroup, request.enrolments, dataToReturn)))
+    }
+}
