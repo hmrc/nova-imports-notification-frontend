@@ -24,7 +24,7 @@ import controllers.routes
 import models.{AgentSelectedClient, DraftId, DraftNotification, DraftNotificationSummary, DraftNotifications, NotificationSummary, UserAnswers, UserContext}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
@@ -84,24 +84,28 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
         .overrides(
           bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeAgentIdentifierAction],
           bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(answers))),
+          bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(answers))),
           bind[NovaImportsBackendConnector].toInstance(connector)
         )
     ).build()
 
-  private val savedDraft = DraftNotification("12345", "2026-09-26", None, Map.empty, versionId = Some(7L))
+  private val savedDraft = DraftNotification("12345", "2026-09-26", None, Map.empty, versionId = Some(7L), clientVrn = Some("700011916"))
 
   private def continueApplication(
     loaded: Either[GetDraftNotificationError, UserAnswers],
-    sessionRepository: SessionRepository
+    sessionRepository: SessionRepository,
+    draft: DraftNotification = savedDraft
   ): Application = {
     val userDataService = mock[UserDataService]
     when(userDataService.retrieveAndStoreDraftNotification(any[DraftId], any[UserAnswers], any[UserContext])(using any[HeaderCarrier]))
       .thenReturn(Future.successful(loaded))
     when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+    when(sessionRepository.startDraft(any[String], any[UserAnswers], any[UserAnswers], any[DraftId]))
+      .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](2).copy(id = "draft-record")))
     when(sessionRepository.setPage(any(), eqTo(DraftVersionIdPage), any())(any())).thenReturn(Future.successful(clientAnswers))
 
     val connector = mock[NovaImportsBackendConnector]
-    when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(savedDraft)))
+    when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(draft)))
 
     agentWithClientApplication(
       connector,
@@ -240,7 +244,7 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
 
     "onContinue" - {
 
-      "must clear the session, keep the client, write draftId 12345 and redirect to the NTL" in {
+      "must start draft 12345 with a cleared session that keeps the client, and redirect to the NTL" in {
         val sessionRepository  = mock[SessionRepository]
         given app: Application = continueApplication(Right(clientAnswers), sessionRepository)
 
@@ -252,11 +256,59 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(draftLoaded = true).url
 
-          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
-          verify(sessionRepository).set(captor.capture())
-          captor.getValue.data.keys mustEqual Set(AgentSelectedClientPage.toString, DraftIdPage.toString)
-          captor.getValue.get(DraftIdPage).value mustEqual DraftId("12345")
-          captor.getValue.get(AgentSelectedClientPage).value.vrn mustEqual "700011916"
+          val userRecord   = ArgumentCaptor.forClass(classOf[UserAnswers])
+          val draftAnswers = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(sessionRepository).startDraft(any[String], userRecord.capture(), draftAnswers.capture(), eqTo(DraftId("12345")))
+          userRecord.getValue.data.keys mustEqual Set(AgentSelectedClientPage.toString)
+          draftAnswers.getValue.data.keys mustEqual Set(AgentSelectedClientPage.toString)
+          draftAnswers.getValue.get(AgentSelectedClientPage).value mustEqual AgentSelectedClient("700011916", Some("Client Co"))
+        }
+      }
+
+      "must open a draft created for another client as that client, leaving the selected client on the user's record" in {
+        val sessionRepository  = mock[SessionRepository]
+        given app: Application = continueApplication(Right(clientAnswers), sessionRepository, savedDraft.copy(clientVrn = Some("111111111")))
+
+        running(app) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
+
+          status(route(app, request).value) mustEqual SEE_OTHER
+
+          val userRecord   = ArgumentCaptor.forClass(classOf[UserAnswers])
+          val draftAnswers = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(sessionRepository).startDraft(any[String], userRecord.capture(), draftAnswers.capture(), eqTo(DraftId("12345")))
+          userRecord.getValue.get(AgentSelectedClientPage).value.vrn mustEqual "700011916"
+          draftAnswers.getValue.get(AgentSelectedClientPage).value mustEqual AgentSelectedClient("111111111")
+        }
+      }
+
+      "must open a draft created without a client without one, even when a client is selected" in {
+        val sessionRepository  = mock[SessionRepository]
+        given app: Application = continueApplication(Right(clientAnswers), sessionRepository, savedDraft.copy(clientVrn = None))
+
+        running(app) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
+
+          status(route(app, request).value) mustEqual SEE_OTHER
+
+          val draftAnswers = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(sessionRepository).startDraft(any[String], any[UserAnswers], draftAnswers.capture(), eqTo(DraftId("12345")))
+          draftAnswers.getValue.get(AgentSelectedClientPage) mustBe None
+        }
+      }
+
+      "must redirect to JourneyRecovery without touching the session when the backend refuses the draft" in {
+        val sessionRepository = mock[SessionRepository]
+        val connector         = mock[NovaImportsBackendConnector]
+        when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier]))
+          .thenReturn(Future.successful(Left(GetDraftNotificationError.Forbidden)))
+        given app: Application = agentWithClientApplication(connector, _.overrides(bind[SessionRepository].toInstance(sessionRepository)))
+
+        running(app) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
+
+          redirectLocation(route(app, request).value).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+          verify(sessionRepository, never()).startDraft(any[String], any[UserAnswers], any[UserAnswers], any[DraftId])
         }
       }
 
@@ -285,11 +337,15 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to JourneyRecovery when the draft load throws" in {
         val sessionRepository = mock[SessionRepository]
         when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
+        when(sessionRepository.startDraft(any[String], any[UserAnswers], any[UserAnswers], any[DraftId]))
+          .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](2)))
         val userDataService = mock[UserDataService]
         when(userDataService.retrieveAndStoreDraftNotification(any[DraftId], any[UserAnswers], any[UserContext])(using any[HeaderCarrier]))
           .thenReturn(Future.failed(new java.net.ConnectException("Connection refused")))
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(savedDraft)))
         given app: Application = agentWithClientApplication(
-          mock[NovaImportsBackendConnector],
+          connector,
           _.overrides(bind[SessionRepository].toInstance(sessionRepository), bind[UserDataService].toInstance(userDataService))
         )
 

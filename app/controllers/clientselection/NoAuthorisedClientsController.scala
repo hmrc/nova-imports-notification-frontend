@@ -30,7 +30,7 @@ class NoAuthorisedClientsController @Inject() (
   appConfig: FrontendAppConfig
 ) extends BaseController {
 
-  def onPageLoad: Action[AnyContent] = actions.novaAgentAuthAndGetData() { implicit request =>
+  def onPageLoad: Action[AnyContent] = actions.novaAgentAuthAndGetUserData() { implicit request =>
     Ok(view(appConfig.hmrcOnlineAccountAuthorisationUrl, appConfig.onlineAgentAuthorisationUrl))
   }
 }

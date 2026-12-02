@@ -46,7 +46,7 @@ class ViewClientsController @Inject() (
   private val form = formProvider()
 
   def onPageLoad(searchBy: Option[String], search: Option[String], page: Int): Action[AnyContent] =
-    actions.novaAgentAuthAndGetOptionalData().async { implicit request =>
+    actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val criteria    = ClientSearch.from(searchBy, search)
@@ -68,7 +68,7 @@ class ViewClientsController @Inject() (
       }
     }
 
-  def onSubmit(): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalData() { implicit request =>
+  def onSubmit(): Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData() { implicit request =>
     form
       .bindFromRequest()
       .fold(

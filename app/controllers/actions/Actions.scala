@@ -29,6 +29,7 @@ class Actions @Inject() (
   @Named("novaAgent") identifyNovaAgent: IdentifierAction,
   @Named("ogd") identifyOgd: IdentifierAction,
   getData: DataRetrievalAction,
+  getUserData: UserRecordRetrievalAction,
   requireData: DataRequiredAction,
   guard: GuardAction
 ) {
@@ -36,6 +37,22 @@ class Actions @Inject() (
     actionBuilder
       .andThen(identify)
       .andThen(getData)
+
+  def authAndGetOptionalUserData(): ActionBuilder[OptionalDataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identify)
+      .andThen(getUserData)
+
+  def novaAgentAuthAndGetOptionalUserData(): ActionBuilder[OptionalDataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identifyNovaAgent)
+      .andThen(getUserData)
+
+  def novaAgentAuthAndGetUserData(): ActionBuilder[DataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identifyNovaAgent)
+      .andThen(getUserData)
+      .andThen(requireData)
 
   def authAndGetData(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder

@@ -41,7 +41,7 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
     "for an authenticated user, must clear user answers and redirect to sign out (exit survey)" in {
 
       val mockSessionRepository = mock[SessionRepository]
-      when(mockSessionRepository.clear(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.clearAll(any())) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(None)
@@ -63,7 +63,7 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual expectedRedirectUrl
-        verify(mockSessionRepository, times(1)).clear(eqTo(userAnswersId))
+        verify(mockSessionRepository, times(1)).clearAll(eqTo(userAnswersId))
       }
     }
 
@@ -91,7 +91,7 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual expectedRedirectUrl
-        verify(mockSessionRepository, never).clear(any())
+        verify(mockSessionRepository, never).clearAll(any())
       }
     }
   }
@@ -101,7 +101,7 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
     "for an authenticated user, must clear user answers and redirect to sign out (SignedOut)" in {
 
       val mockSessionRepository = mock[SessionRepository]
-      when(mockSessionRepository.clear(any())) thenReturn Future.successful(true)
+      when(mockSessionRepository.clearAll(any())) thenReturn Future.successful(true)
 
       val application =
         applicationBuilder(None)
@@ -123,7 +123,7 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual expectedRedirectUrl
-        verify(mockSessionRepository, times(1)).clear(eqTo(userAnswersId))
+        verify(mockSessionRepository, times(1)).clearAll(eqTo(userAnswersId))
       }
     }
 
@@ -151,7 +151,7 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual expectedRedirectUrl
-        verify(mockSessionRepository, never).clear(any())
+        verify(mockSessionRepository, never).clearAll(any())
       }
     }
   }

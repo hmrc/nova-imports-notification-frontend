@@ -42,11 +42,11 @@ class BeforeYouContinueController @Inject() (
 )(implicit ec: ExecutionContext)
     extends BaseController {
 
-  def onPageLoad: Action[AnyContent] = actions.authAndGetOptionalData().async { implicit request =>
+  def onPageLoad: Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
     renderPage(isAmendment = false)
   }
 
-  def onPageLoadAmend: Action[AnyContent] = actions.authAndGetOptionalData().async { implicit request =>
+  def onPageLoadAmend: Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
     renderPage(isAmendment = true)
   }
 
@@ -61,11 +61,11 @@ class BeforeYouContinueController @Inject() (
     }
   }
 
-  def onSubmit(): Action[AnyContent] = actions.authAndGetOptionalData().async { implicit request =>
+  def onSubmit(): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
     submit(isAmendment = false)
   }
 
-  def onSubmitAmend(): Action[AnyContent] = actions.authAndGetOptionalData().async { implicit request =>
+  def onSubmitAmend(): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
     submit(isAmendment = true)
   }
 

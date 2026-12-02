@@ -48,7 +48,7 @@ class AuthController @Inject() (
     val redirect                   = Redirect(config.signOutUrl, Map("continue" -> Seq(continueUrl)))
     authorised()
       .retrieve(Retrievals.internalId) {
-        case Some(internalId) => sessionRepository.clear(internalId).map(_ => redirect)
+        case Some(internalId) => sessionRepository.clearAll(internalId).map(_ => redirect)
         case None             => Future.successful(redirect)
       }
       .recover { case _: AuthorisationException => redirect }
