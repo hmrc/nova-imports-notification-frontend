@@ -26,7 +26,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage}
+import pages.{AgentSelectedClientPage, DraftIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
 import play.api.Application
 import play.api.inject.bind
@@ -101,7 +101,6 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
     when(sessionRepository.set(any[UserAnswers])).thenReturn(Future.successful(true))
     when(sessionRepository.startDraft(any[String], any[UserAnswers], any[UserAnswers], any[DraftId]))
       .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](2).copy(id = "draft-record")))
-    when(sessionRepository.setPage(any(), eqTo(DraftVersionIdPage), any())(any())).thenReturn(Future.successful(clientAnswers))
 
     val connector = mock[NovaImportsBackendConnector]
     when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(draft)))
@@ -323,18 +322,6 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
           verify(app.injector.instanceOf[NovaImportsBackendConnector], times(1)).getDraftNotification(eqTo(DraftId("12345")))(using
             any[HeaderCarrier]
           )
-        }
-      }
-
-      "must write versionId 7 from the draft to DraftVersionIdPage" in {
-        val sessionRepository  = mock[SessionRepository]
-        given app: Application = continueApplication(Future.successful(clientAnswers), sessionRepository)
-
-        running(app) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
-
-          status(route(app, request).value) mustEqual SEE_OTHER
-          verify(sessionRepository).setPage(any(), eqTo(DraftVersionIdPage), eqTo(7L))(any())
         }
       }
 
