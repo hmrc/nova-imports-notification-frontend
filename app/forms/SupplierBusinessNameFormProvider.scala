@@ -36,5 +36,5 @@ class SupplierBusinessNameFormProvider @Inject() extends Mappings {
 
 object SupplierBusinessNameFormProvider {
   val MaxLength: Int                    = 160
-  val SupplierBusinessNameRegex: String = """^[A-Za-z0-9.()/&'\-\"!%*_+:@<>?=; ]{1,160}$"""
+  val SupplierBusinessNameRegex: String = """^[A-Za-z0-9,.()/&'\-\"!%*_+:@<>?=; ]{1,160}$"""
 }
