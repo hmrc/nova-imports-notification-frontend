@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.notifierdetails.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.notifierdetails.NameDetailsPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -28,7 +28,7 @@ import viewmodels.implicits.*
 
 object AddYourNameSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(NameDetailsPage).map { name =>
 
       val value = Seq(name.title, name.firstName, name.lastName)
@@ -39,7 +39,7 @@ object AddYourNameSummary {
         key = "addYourName.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.AddYourNameController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.AddYourNameController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("addYourName.change.hidden"))
         )
       )

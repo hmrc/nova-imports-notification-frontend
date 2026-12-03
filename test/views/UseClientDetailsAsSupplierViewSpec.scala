@@ -64,7 +64,7 @@ class UseClientDetailsAsSupplierViewSpec extends SpecBase with Matchers with Bef
   val form         = formProvider()
 
   private def render(details: SummaryList = clientDetails): String =
-    view(form, SupplierNumber(1), NormalMode, details, vatNotice728Url)(request, msgs).toString
+    view(testDraftId, form, SupplierNumber(1), NormalMode, details, vatNotice728Url)(request, msgs).toString
 
   "UseClientDetailsAsSupplierView" - {
 
@@ -134,13 +134,13 @@ class UseClientDetailsAsSupplierViewSpec extends SpecBase with Matchers with Bef
 
     "must post to the submit route" in {
       render() must include(
-        controllers.supplierdetails.routes.UseClientDetailsAsSupplierController.onSubmit(SupplierNumber(1), NormalMode).url
+        controllers.supplierdetails.routes.UseClientDetailsAsSupplierController.onSubmit(testDraftId, SupplierNumber(1), NormalMode).url
       )
     }
 
     "must render the error summary when nothing is selected" in {
       val boundForm = form.bind(Map.empty[String, String])
-      val html      = view(boundForm, SupplierNumber(1), NormalMode, clientDetails, vatNotice728Url)(request, msgs).toString
+      val html      = view(testDraftId, boundForm, SupplierNumber(1), NormalMode, clientDetails, vatNotice728Url)(request, msgs).toString
 
       html must include("govuk-error-summary")
       html must include(msgs("useClientDetailsAsSupplier.error.required"))

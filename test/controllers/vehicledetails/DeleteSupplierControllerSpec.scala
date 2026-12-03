@@ -51,8 +51,8 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
   val importNumber   = ImportNumber(1)
   val vehicleNumber  = VehicleNumber(2)
 
-  lazy val deleteSupplierRoute = vehicledetails.routes.DeleteSupplierController.onPageLoad(supplierNumber).url
-  lazy val supplierListRoute   = vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
+  lazy val deleteSupplierRoute = vehicledetails.routes.DeleteSupplierController.onPageLoad(testDraftId, supplierNumber).url
+  lazy val supplierListRoute   = vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
 
   private val supplierDetails = Seq(
     "deleteSupplier.inset.supplierName" -> "Mr FirstName LastName",
@@ -66,7 +66,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
 
   val supplierAnswers: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(DraftVersionIdPage, 3L)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
@@ -85,7 +85,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
 
   val deletedAnswers: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(DraftVersionIdPage, 3L)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("deleted" -> true)))
@@ -114,7 +114,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(answers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(answers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(repository)
       )
@@ -142,7 +142,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           form,
           supplierDetails,
-          vehicledetails.routes.DeleteSupplierController.onSubmit(supplierNumber)
+          vehicledetails.routes.DeleteSupplierController.onSubmit(testDraftId, supplierNumber)
         )(request, messages(app)).toString
       }
     }
@@ -184,7 +184,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual supplierListRoute
         verify(connector).deleteDraftSections(
-          eqTo(DraftId("DRAFT-001")),
+          eqTo(testDraftId),
           eqTo(
             Seq(
               "supplier/1/vehicle/1/type",
@@ -286,7 +286,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised if the supplier number in the URL is not one of the user's suppliers" in {
       mustBeUnauthorised(
         application(classOf[FakeIdentifierAction], Some(supplierAnswers)),
-        vehicledetails.routes.DeleteSupplierController.onPageLoad(SupplierNumber(2)).url
+        vehicledetails.routes.DeleteSupplierController.onPageLoad(testDraftId, SupplierNumber(2)).url
       )
     }
 
@@ -313,7 +313,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           form,
           expectedSupplierDetails,
-          vehicledetails.routes.DeleteSupplierController.onSubmit(supplierNumber)
+          vehicledetails.routes.DeleteSupplierController.onSubmit(testDraftId, supplierNumber)
         )(request, messages(app)).toString
       }
     }
@@ -337,7 +337,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           form,
           expectedSupplierDetails,
-          vehicledetails.routes.DeleteSupplierController.onSubmit(supplierNumber)
+          vehicledetails.routes.DeleteSupplierController.onSubmit(testDraftId, supplierNumber)
         )(request, messages(app)).toString
       }
     }
@@ -361,7 +361,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           form,
           expectedSupplierDetails,
-          vehicledetails.routes.DeleteSupplierController.onSubmit(supplierNumber)
+          vehicledetails.routes.DeleteSupplierController.onSubmit(testDraftId, supplierNumber)
         )(request, messages(app)).toString
       }
     }
@@ -379,7 +379,7 @@ class DeleteSupplierControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual supplierListRoute
         verify(failedToRemoveConnector).deleteDraftSections(
-          eqTo(DraftId("DRAFT-001")),
+          eqTo(testDraftId),
           eqTo(
             Seq(
               "supplier/1/vehicle/1/type",

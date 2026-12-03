@@ -42,7 +42,7 @@ class UploadSpreadsheetErrorRejectedViewSpec extends SpecBase with Matchers with
     super.afterAll()
   }
 
-  lazy val html: String = view(vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true)).toString
+  lazy val html: String = view(testDraftId, vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true)).toString
 
   "UploadSpreadsheetErrorRejectedView" - {
 
@@ -64,12 +64,12 @@ class UploadSpreadsheetErrorRejectedViewSpec extends SpecBase with Matchers with
 
     "must render the button as a link back to UVS1.0" in {
       html must include(msgs("uploadSpreadsheetErrorRejected.buttonLabel"))
-      html must include(s"""href="${vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url}"""")
+      html must include(s"""href="${vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true).url}"""")
     }
 
     "must render the link back to the notification task list" in {
       html must include(msgs("uploadSpreadsheetErrorRejected.link"))
-      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url}"""")
+      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad(testDraftId).url}"""")
     }
   }
 }

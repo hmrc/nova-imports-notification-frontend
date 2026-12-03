@@ -59,52 +59,52 @@ class PurchaserDetailsCheckYourAnswersViewSpec extends SpecBase with Matchers wi
   "PurchaserDetailsCheckYourAnswersView" - {
 
     "must render the correct heading" in {
-      val html: String = view(userContext, individualAnswers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, individualAnswers)(request, msgs).toString
 
       html must include(msgs("purchaserDetailsCheckYourAnswers.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(userContext, individualAnswers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, individualAnswers)(request, msgs).toString
 
       html must include(msgs("purchaserDetailsCheckYourAnswers.title"))
     }
 
     "must render the caption" in {
-      val html: String = view(userContext, individualAnswers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, individualAnswers)(request, msgs).toString
 
       html must include(msgs("purchaserDetailsCheckYourAnswers.caption"))
       html must include("govuk-caption-l")
     }
 
     "must render the purchaser name row for an individual purchaser" in {
-      val html: String = view(userContext, individualAnswers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, individualAnswers)(request, msgs).toString
 
       html must include(msgs("purchaserName.checkYourAnswersLabel"))
       html must (include("Mr") and include("John") and include("Smith"))
     }
 
     "must render the purchaser business name row for a business purchaser" in {
-      val html: String = view(userContext, businessAnswers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, businessAnswers)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessName.checkYourAnswersLabel"))
       html must include("Acme Trading Ltd")
     }
 
     "must render the save and continue button" in {
-      val html: String = view(userContext, individualAnswers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, individualAnswers)(request, msgs).toString
 
       html must include(msgs("site.saveAndContinue"))
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(userContext, individualAnswers, request, msgs).toString
+      val html: String = view.render(testDraftId, userContext, individualAnswers, request, msgs).toString
 
       html must include(msgs("purchaserDetailsCheckYourAnswers.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(userContext, individualAnswers)(request, msgs).toString
+      val html: String = view.f(testDraftId, userContext, individualAnswers)(request, msgs).toString
 
       html must include(msgs("purchaserDetailsCheckYourAnswers.heading"))
     }

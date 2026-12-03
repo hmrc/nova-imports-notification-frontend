@@ -50,7 +50,7 @@ class NotificationReferenceViewSpec extends SpecBase with Matchers with BeforeAn
   val form: Form[String] = new NotificationReferenceFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.NotificationReferenceController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.NotificationReferenceController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

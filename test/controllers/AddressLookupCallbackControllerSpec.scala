@@ -47,9 +47,9 @@ import scala.concurrent.Future
 class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
 
   private val journeyId         = "abc-123"
-  private val draftId           = DraftId("DRAFT-001")
-  private lazy val callbackOk   = routes.AddressLookupCallbackController.callback(Some(journeyId)).url
-  private lazy val callbackNoId = routes.AddressLookupCallbackController.callback(None).url
+  private val draftId           = testDraftId
+  private lazy val callbackOk   = routes.AddressLookupCallbackController.callback(testDraftId, Some(journeyId)).url
+  private lazy val callbackNoId = routes.AddressLookupCallbackController.callback(testDraftId, None).url
 
   private val cleanAddress = Address(
     lines = Seq("12 High Street", "Reading"),
@@ -122,7 +122,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val result = route(app, FakeRequest(GET, callbackOk)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
         val answers = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(answers.capture())
@@ -147,7 +147,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val result = route(app, FakeRequest(GET, callbackOk)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.AddressChangedController.onPageLoad().url
+        redirectLocation(result).value mustEqual routes.AddressChangedController.onPageLoad(testDraftId).url
 
         val answers = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(answers.capture())
@@ -230,7 +230,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
 
     val supplierNumber = SupplierNumber(1)
 
-    lazy val supplierCallbackOk = routes.AddressLookupCallbackController.supplierCallback(supplierNumber, Some(journeyId)).url
+    lazy val supplierCallbackOk = routes.AddressLookupCallbackController.supplierCallback(testDraftId, supplierNumber, Some(journeyId)).url
 
     val supplierAnswers: UserAnswers =
       emptyUserAnswers
@@ -290,7 +290,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val result = route(app, FakeRequest(GET, supplierCallbackOk)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.AddressChangedController.supplierOnPageLoad(supplierNumber).url
+        redirectLocation(result).value mustEqual routes.AddressChangedController.supplierOnPageLoad(testDraftId, supplierNumber).url
       }
     }
 
@@ -309,7 +309,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
       val app = applicationWith(userAnswers = Some(supplierAnswers), sessionRepository = stubSessionRepository(supplierAnswers))
 
       running(app) {
-        val route9 = routes.AddressLookupCallbackController.supplierCallback(SupplierNumber(9), Some(journeyId)).url
+        val route9 = routes.AddressLookupCallbackController.supplierCallback(testDraftId, SupplierNumber(9), Some(journeyId)).url
         val result = route(app, FakeRequest(GET, route9)).value
 
         status(result) mustEqual SEE_OTHER
@@ -332,7 +332,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
 
   "AddressLookupCallbackController, returning from a purchaser journey" - {
 
-    lazy val purchaserCallbackOk = routes.AddressLookupCallbackController.purchaserCallback(Some(journeyId)).url
+    lazy val purchaserCallbackOk = routes.AddressLookupCallbackController.purchaserCallback(testDraftId, Some(journeyId)).url
 
     val purchaserAnswers: UserAnswers =
       emptyUserAnswers
@@ -387,7 +387,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val result = route(app, FakeRequest(GET, purchaserCallbackOk)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.AddressChangedController.purchaserOnPageLoad().url
+        redirectLocation(result).value mustEqual routes.AddressChangedController.purchaserOnPageLoad(testDraftId).url
       }
     }
 

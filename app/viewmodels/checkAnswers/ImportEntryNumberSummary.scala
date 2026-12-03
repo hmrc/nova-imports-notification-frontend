@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.vehicledetails.routes
-import models.{CheckMode, ImportNumber, UserAnswers}
+import models.{CheckMode, DraftId, ImportNumber, UserAnswers}
 import pages.sections.vehicledetails.ImportEntryNumberPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.Aliases.Text
@@ -27,13 +27,13 @@ import viewmodels.implicits.*
 
 object ImportEntryNumberSummary {
 
-  def row(answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(ImportEntryNumberPage(importNumber)).map { importEntryNumber =>
       SummaryListRowViewModel(
         key = "importEntryNumber.checkYourAnswersLabel",
         value = ValueViewModel(Text(importEntryNumber)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.ImportEntryNumberController.onPageLoad(importNumber, CheckMode).url)
+          ActionItemViewModel("site.change", routes.ImportEntryNumberController.onPageLoad(draftId, importNumber, CheckMode).url)
             .withVisuallyHiddenText(messages("importEntryNumber.change.hidden"))
         )
       )

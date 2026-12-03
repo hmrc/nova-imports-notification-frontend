@@ -45,15 +45,16 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
   val formProvider = new AdditionalVehicleFormProvider()
   val form         = formProvider()
 
-  val pageUrl = (pageNumber: Int) => controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber).url
+  val pageUrl = (pageNumber: Int) =>
+    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
 
   lazy val vehiclesBoughtFromSupplierRoute: String =
-    vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber).url
+    vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber).url
 
   private def vehicleFor(supplier: Int, invoiceNumber: String): JsObject =
     Json.obj("supplierNumber" -> supplier, "details" -> Json.obj("purchaseInvoiceNumber" -> invoiceNumber))
@@ -91,7 +92,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
+          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
             request,
             messages(application)
           ).toString
@@ -107,7 +108,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, VehicleNumber(1), NormalMode).url
+          vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(1), NormalMode).url
       }
     }
 
@@ -174,7 +175,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       val application = applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build()
 
       running(application) {
-        val otherSupplierRoute = vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(2)).url
+        val otherSupplierRoute = vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(2)).url
 
         val result = route(application, FakeRequest(GET, otherSupplierRoute)).value
 
@@ -237,7 +238,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, VehicleNumber(2), NormalMode).url
+          vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(2), NormalMode).url
       }
     }
 
@@ -251,7 +252,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
         val result = route(application, FakeRequest(POST, vehiclesBoughtFromSupplierRoute).withFormUrlEncodedBody("value" -> "false")).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
       }
     }
 
@@ -280,7 +281,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, VehicleNumber(3), NormalMode).url
+          vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(3), NormalMode).url
       }
     }
 

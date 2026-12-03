@@ -18,7 +18,7 @@ package controllers.vehicledetails
 
 import base.SpecBase
 import com.google.inject.name.Names
-import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DataRetrievalAction, FakeAgentNoEnrolmentsIdentifierAction, FakeDataRetrievalAction, FakeIdentifierAction, FakeOrganisationIdentifierAction, IdentifierAction}
+import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DraftDataRetrieval, FakeAgentNoEnrolmentsIdentifierAction, FakeDraftDataRetrieval, FakeIdentifierAction, FakeOrganisationIdentifierAction, IdentifierAction}
 import controllers.{routes, vehicledetails}
 import forms.NoPurchaseInvoiceReasonFormProvider
 import models.{DraftId, NormalMode, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
@@ -55,10 +55,10 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
   val answer = "The supplier did not issue an invoice"
 
   lazy val noPurchaseInvoiceReasonRoute =
-    vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(supplierNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -83,7 +83,7 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -111,12 +111,12 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
 
   "NoPurchaseInvoiceReasonController" - {
 
-    "must be served from /supplier/1/vehicle/1/no-purchase-invoice-reason" in {
+    "must be served from /notification/:draftId/supplier/1/vehicle/1/no-purchase-invoice-reason" in {
 
       val application = applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build()
 
       running(application) {
-        noPurchaseInvoiceReasonRoute mustEqual "/nova-imports/supplier/1/vehicle/1/no-purchase-invoice-reason"
+        noPurchaseInvoiceReasonRoute mustEqual "/nova-imports/notification/12345/supplier/1/vehicle/1/no-purchase-invoice-reason"
       }
     }
 
@@ -132,7 +132,7 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[NoPurchaseInvoiceReasonView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -153,7 +153,7 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[NoPurchaseInvoiceReasonView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(answer), supplierNumber, vehicleNumber, NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(answer), supplierNumber, vehicleNumber, NormalMode)(
           request,
           messages(application)
         ).toString
@@ -334,7 +334,10 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(GET, vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
+          )
 
         val result = route(application, request).value
 
@@ -349,7 +352,10 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(GET, vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode).url
+          )
 
         val result = route(application, request).value
 
@@ -400,7 +406,10 @@ class NoPurchaseInvoiceReasonControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(POST, vehicledetails.routes.NoPurchaseInvoiceReasonController.onSubmit(SupplierNumber(2), VehicleNumber(3), NormalMode).url)
+          FakeRequest(
+            POST,
+            vehicledetails.routes.NoPurchaseInvoiceReasonController.onSubmit(testDraftId, SupplierNumber(2), VehicleNumber(3), NormalMode).url
+          )
             .withFormUrlEncodedBody(("value", answer))
 
         val result = route(application, request).value

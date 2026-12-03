@@ -19,7 +19,7 @@ package controllers
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.{NotifierAddress, PurchaserAddress, SupplierAddress}
 import models.requests.DataRequest
-import models.{Address, AddressJourney, BusinessOrPrivateIndividual, CheckMode, NormalMode, PurchaserOrOnBehalf, SupplierNumber}
+import models.{Address, AddressJourney, BusinessOrPrivateIndividual, CheckMode, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber}
 import pages.QuestionPage
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
 import pages.sections.notifieraddress.{AddressJourneyIdPage, AddressPage}
@@ -48,28 +48,28 @@ final case class AddressJourneyBinding(
 
 object AddressJourneyBinding {
 
-  def apply(journey: AddressJourney, supplierService: SupplierService): AddressJourneyBinding = journey match {
-    case AddressJourney.Notifier         => notifier
-    case AddressJourney.Supplier(number) => supplier(number, supplierService)
-    case AddressJourney.Purchaser        => purchaser
+  def apply(draftId: DraftId, journey: AddressJourney, supplierService: SupplierService): AddressJourneyBinding = journey match {
+    case AddressJourney.Notifier         => notifier(draftId)
+    case AddressJourney.Supplier(number) => supplier(draftId, number, supplierService)
+    case AddressJourney.Purchaser        => purchaser(draftId)
   }
 
-  private val notifier: AddressJourneyBinding = AddressJourneyBinding(
+  private def notifier(draftId: DraftId): AddressJourneyBinding = AddressJourneyBinding(
     addressPage = AddressPage,
     journeyIdPage = AddressJourneyIdPage,
     sectionId = "notifier-address",
     payload = address => Json.toJson(NotifierAddress.fromAddress(address)).as[JsObject],
     guard = !_.userContext.isAgent,
-    onComplete = request => routes.NotificationTaskListController.onPageLoadCurrentDraft(),
-    addressChangedPage = routes.AddressChangedController.onPageLoad(),
-    addressChangedSubmit = routes.AddressChangedController.onSubmit(),
-    changeAddressLink = routes.AddressChangedController.onChangeAddress(),
-    restartAt = _ => notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode),
+    onComplete = request => routes.NotificationTaskListController.onPageLoad(draftId),
+    addressChangedPage = routes.AddressChangedController.onPageLoad(draftId),
+    addressChangedSubmit = routes.AddressChangedController.onSubmit(draftId),
+    changeAddressLink = routes.AddressChangedController.onChangeAddress(draftId),
+    restartAt = _ => notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(draftId, NormalMode),
     messageKeyPrefix = "addressChanged",
     saveAddressToFormP = true
   )
 
-  private def supplier(number: SupplierNumber, supplierService: SupplierService): AddressJourneyBinding = AddressJourneyBinding(
+  private def supplier(draftId: DraftId, number: SupplierNumber, supplierService: SupplierService): AddressJourneyBinding = AddressJourneyBinding(
     addressPage = SupplierAddressPage(number),
     journeyIdPage = SupplierAddressJourneyIdPage(number),
     sectionId = s"supplier/${number.value}/details",
@@ -81,27 +81,27 @@ object AddressJourneyBinding {
         supplierService.numberHasValues(request.userAnswers, number),
     onComplete = request =>
       if (request.userAnswers.get(IsSupplierVatRegisteredPage(number)).isDefined) {
-        supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(number)
+        supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, number)
       } else {
-        supplierdetails.routes.IsSupplierVatRegisteredController.onPageLoad(number, NormalMode)
+        supplierdetails.routes.IsSupplierVatRegisteredController.onPageLoad(draftId, number, NormalMode)
       },
-    addressChangedPage = routes.AddressChangedController.supplierOnPageLoad(number),
-    addressChangedSubmit = routes.AddressChangedController.supplierOnSubmit(number),
-    changeAddressLink = routes.AddressChangedController.supplierOnChangeAddress(number),
-    restartAt = request => supplierAlfRestart(number, request),
+    addressChangedPage = routes.AddressChangedController.supplierOnPageLoad(draftId, number),
+    addressChangedSubmit = routes.AddressChangedController.supplierOnSubmit(draftId, number),
+    changeAddressLink = routes.AddressChangedController.supplierOnChangeAddress(draftId, number),
+    restartAt = request => supplierAlfRestart(draftId, number, request),
     messageKeyPrefix = "supplierAddressChanged",
     saveAddressToFormP = false
   )
 
-  def supplierAlfRestart(number: SupplierNumber, request: DataRequest[?]): Call =
+  def supplierAlfRestart(draftId: DraftId, number: SupplierNumber, request: DataRequest[?]): Call =
     request.userAnswers.get(SupplierBusinessOrIndividualPage(number)) match {
       case Some(BusinessOrPrivateIndividual.Business) =>
-        supplierdetails.routes.SupplierBusinessNameController.onPageLoad(number, CheckMode)
+        supplierdetails.routes.SupplierBusinessNameController.onPageLoad(draftId, number, CheckMode)
       case _ =>
-        supplierdetails.routes.SupplierNameController.onPageLoad(number, CheckMode)
+        supplierdetails.routes.SupplierNameController.onPageLoad(draftId, number, CheckMode)
     }
 
-  private val purchaser: AddressJourneyBinding = AddressJourneyBinding(
+  private def purchaser(draftId: DraftId): AddressJourneyBinding = AddressJourneyBinding(
     addressPage = PurchaserAddressPage,
     journeyIdPage = PurchaserAddressJourneyIdPage,
     sectionId = "purchaser-address",
@@ -113,11 +113,11 @@ object AddressJourneyBinding {
           IsDraftIdDefined(request.userAnswers) &&
           request.userAnswers.get(NotifyingAsPurchaserPage).contains(PurchaserOrOnBehalf.OnBehalfOfPurchaser)
       },
-    onComplete = request => routes.NotificationTaskListController.onPageLoadCurrentDraft(),
-    addressChangedPage = routes.AddressChangedController.purchaserOnPageLoad(),
-    addressChangedSubmit = routes.AddressChangedController.purchaserOnSubmit(),
-    changeAddressLink = routes.AddressChangedController.purchaserOnChangeAddress(),
-    restartAt = _ => purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode),
+    onComplete = request => routes.NotificationTaskListController.onPageLoad(draftId),
+    addressChangedPage = routes.AddressChangedController.purchaserOnPageLoad(draftId),
+    addressChangedSubmit = routes.AddressChangedController.purchaserOnSubmit(draftId),
+    changeAddressLink = routes.AddressChangedController.purchaserOnChangeAddress(draftId),
+    restartAt = _ => purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(draftId, NormalMode),
     messageKeyPrefix = "purchaserAddressChanged",
     saveAddressToFormP = true
   )

@@ -34,19 +34,21 @@ class SupplierVatRegistrationNumberSummarySpec extends SpecBase {
       val userAnswers =
         UserAnswers(userAnswersId).set(SupplierVatRegistrationNumberPage(SupplierNumber(1)), VatNumberDetails("FR", "12312312311")).success.value
 
-      val result = SupplierVatRegistrationNumberSummary.row(userAnswers, SupplierNumber(1)).value
+      val result = SupplierVatRegistrationNumberSummary.row(testDraftId, userAnswers, SupplierNumber(1)).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierVatRegistrationDetails.checkYourAnswersLabel"))
       value                              must (include("France") and include("12312312311") and include("<br>"))
-      result.actions.value.items.head.href mustBe routes.SupplierVatRegistrationDetailsController.onPageLoad(SupplierNumber(1), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.SupplierVatRegistrationDetailsController
+        .onPageLoad(testDraftId, SupplierNumber(1), CheckMode)
+        .url
     }
 
     "must return None when the answer is not present" in {
 
       val userAnswers = UserAnswers(userAnswersId)
 
-      SupplierVatRegistrationNumberSummary.row(userAnswers, SupplierNumber(1)) mustBe None
+      SupplierVatRegistrationNumberSummary.row(testDraftId, userAnswers, SupplierNumber(1)) mustBe None
     }
   }
 }

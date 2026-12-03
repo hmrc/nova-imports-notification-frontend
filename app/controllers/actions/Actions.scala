@@ -28,7 +28,6 @@ class Actions @Inject() (
   @Named("vatTrader") identifyVatTrader: IdentifierAction,
   @Named("novaAgent") identifyNovaAgent: IdentifierAction,
   @Named("ogd") identifyOgd: IdentifierAction,
-  getData: DataRetrievalAction,
   getUserData: UserRecordRetrievalAction,
   getDraftData: DraftDataRetrieval,
   requireData: DataRequiredAction,
@@ -37,7 +36,7 @@ class Actions @Inject() (
   def authAndGetOptionalData(): ActionBuilder[OptionalDataRequest, AnyContent] =
     actionBuilder
       .andThen(identify)
-      .andThen(getData)
+      .andThen(getUserData)
 
   def authAndGetOptionalUserData(): ActionBuilder[OptionalDataRequest, AnyContent] =
     actionBuilder
@@ -64,46 +63,53 @@ class Actions @Inject() (
   def authAndGetDraftDataWithUserTypeGuard(draftId: DraftId, predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
     authAndGetDraftData(draftId).andThen(guard.forUserTypeAndAnswers(predicate))
 
+  def vatTraderAuthAndGetDraftDataWithUserTypeGuard(draftId: DraftId, predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identifyVatTrader)
+      .andThen(getDraftData(draftId))
+      .andThen(requireData)
+      .andThen(guard.forUserTypeAndAnswers(predicate))
+
   def authAndGetData(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identify)
-      .andThen(getData)
+      .andThen(getUserData)
       .andThen(requireData)
 
   def vatTraderAuthAndGetData(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyVatTrader)
-      .andThen(getData)
+      .andThen(getUserData)
       .andThen(requireData)
 
   def ogdAuthAndGetData(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyOgd)
-      .andThen(getData)
+      .andThen(getUserData)
       .andThen(requireData)
 
   def novaAgentAuthAndGetOptionalData(): ActionBuilder[OptionalDataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyNovaAgent)
-      .andThen(getData)
+      .andThen(getUserData)
 
   def novaAgentAuthAndGetData(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyNovaAgent)
-      .andThen(getData)
+      .andThen(getUserData)
       .andThen(requireData)
 
   def novaAgentAuthAndGetDataRequiringClient(): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyNovaAgent)
-      .andThen(getData)
+      .andThen(getUserData)
       .andThen(requireData)
       .andThen(guard.forUserContext(UserContext.agentMustHaveClient))
 
   def novaAgentAuthAndGetDataRequiringClient(onClientMissing: Call): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyNovaAgent)
-      .andThen(getData)
+      .andThen(getUserData)
       .andThen(requireData)
       .andThen(guard.forUserContext(UserContext.agentMustHaveClient, onClientMissing))
 

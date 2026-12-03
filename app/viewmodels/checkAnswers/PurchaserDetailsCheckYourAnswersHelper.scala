@@ -16,21 +16,21 @@
 
 package viewmodels.checkAnswers
 
-import models.{UserAnswers, UserContext}
+import models.{DraftId, UserAnswers, UserContext}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
 import viewmodels.govuk.summarylist.*
 
 object PurchaserDetailsCheckYourAnswersHelper {
 
-  def buildSummaryList(userContext: UserContext, answers: UserAnswers)(implicit messages: Messages): SummaryList =
-    SummaryListViewModel(rows = buildRows(answers))
+  def buildSummaryList(draftId: DraftId, userContext: UserContext, answers: UserAnswers)(implicit messages: Messages): SummaryList =
+    SummaryListViewModel(rows = buildRows(draftId, answers))
 
   // The purchaser is either a private individual (name) or a business (business name), never both,
   // so exactly one of these rows is present after `.flatten`.
-  private def buildRows(answers: UserAnswers)(implicit messages: Messages) =
+  private def buildRows(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages) =
     Seq(
-      PurchaserNameSummary.row(answers),
-      PurchaserBusinessNameSummary.row(answers)
+      PurchaserNameSummary.row(draftId, answers),
+      PurchaserBusinessNameSummary.row(draftId, answers)
     ).flatten
 }

@@ -20,7 +20,7 @@ import com.google.inject.Inject
 import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
-import models.{NormalMode, NovaUserType}
+import models.{DraftId, NormalMode, NovaUserType}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.NotificationTaskListPage
@@ -43,16 +43,18 @@ class AboutYourDetailsController @Inject() (
   private val guardPredicate: DataRequest[?] => Boolean = request =>
     IsDraftIdDefined(request.userAnswers) && request.userAnswers.get(NotificationTaskListPage).isDefined
 
-  def onPageLoad: Action[AnyContent] = actions.vatTraderAuthAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view())
-  }
+  def onPageLoad(draftId: DraftId): Action[AnyContent] =
+    actions.vatTraderAuthAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+      Ok(view(draftId))
+    }
 
-  def onSubmit: Action[AnyContent] = actions.vatTraderAuthAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    for {
-      updatedAnswers <- Future.fromTry(request.userAnswers.set(AboutYourDetailsPage, true))
-      _              <- sessionRepository.set(updatedAnswers)
-    } yield Redirect(
-      navigator.nextPage(AboutYourDetailsPage, NormalMode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
-    )
-  }
+  def onSubmit(draftId: DraftId): Action[AnyContent] =
+    actions.vatTraderAuthAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      for {
+        updatedAnswers <- Future.fromTry(request.userAnswers.set(AboutYourDetailsPage, true))
+        _              <- sessionRepository.set(updatedAnswers)
+      } yield Redirect(
+        navigator.nextPage(AboutYourDetailsPage, NormalMode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
+      )
+    }
 }

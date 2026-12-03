@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.notifieraddress.routes
-import models.UserAnswers
+import models.{DraftId, UserAnswers}
 import pages.sections.notifieraddress.AddressPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -29,7 +29,7 @@ import viewmodels.implicits.*
 
 object AddressSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(AddressPage).map { address =>
 
       val value = AddressDisplay.lines(address).map(line => HtmlFormat.escape(line).body).mkString("<br>")
@@ -38,7 +38,7 @@ object AddressSummary {
         key = "yourAddressCheckYourAnswers.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.YourAddressCheckYourAnswersController.onChangeAddress().url)
+          ActionItemViewModel("site.change", routes.YourAddressCheckYourAnswersController.onChangeAddress(draftId).url)
             .withVisuallyHiddenText(messages("yourAddressCheckYourAnswers.change.hidden"))
         )
       )

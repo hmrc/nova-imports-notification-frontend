@@ -44,10 +44,10 @@ import scala.concurrent.Future
 
 class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onSubmitRoute   = vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onSubmit().url
-  private lazy val onPageLoadRoute = vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad().url
+  private lazy val onSubmitRoute   = vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onSubmit(testDraftId).url
+  private lazy val onPageLoadRoute = vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(testDraftId).url
 
-  private val draftId    = DraftId("DRAFT-001")
+  private val draftId    = testDraftId
   private val versionId  = 5L
   private val newVersion = 6L
 
@@ -758,7 +758,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(sessionRepository)
       )
@@ -847,7 +847,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         verify(connector, never).replaceVehicleSections(any[DraftId], any[Map[String, JsObject]], any[Long])(using any[HeaderCarrier])
       }
@@ -865,7 +865,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         sections.keySet mustEqual Set(
@@ -1022,7 +1022,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         sections.keySet mustEqual Set(
@@ -1087,7 +1087,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         sections.keySet mustEqual Set(
@@ -1242,7 +1242,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1272,7 +1272,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1340,7 +1340,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1370,7 +1370,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1440,7 +1440,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1473,7 +1473,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1546,7 +1546,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1573,7 +1573,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1640,7 +1640,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1670,7 +1670,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
         val sections = captureSections(connector)
         verify(sessionRepository).setPage(eqTo(answers), eqTo(DraftVersionIdPage), eqTo(newVersion))(using any())
@@ -1956,7 +1956,7 @@ class CheckVehicleSpreadsheetDetailsControllerSpec extends SpecBase with Mockito
         val result = route(application, FakeRequest(POST, onSubmitRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(testDraftId).url
         verify(connector, never).replaceVehicleSections(any[DraftId], any[Map[String, JsObject]], any[Long])(using any[HeaderCarrier])
       }
     }

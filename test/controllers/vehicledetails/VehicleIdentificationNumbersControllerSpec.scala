@@ -56,11 +56,12 @@ class VehicleIdentificationNumbersControllerSpec extends SpecBase with MockitoSu
   val importNumber   = ImportNumber(1)
   val vehicleNumber  = VehicleNumber(1)
 
-  lazy val supplierRoute = vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber).url
-  lazy val importRoute   = vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(importNumber, vehicleNumber).url
+  lazy val supplierRoute =
+    vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber).url
+  lazy val importRoute = vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(testDraftId, importNumber, vehicleNumber).url
 
-  lazy val supplierSubmit = vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnSubmit(supplierNumber, vehicleNumber)
-  lazy val importSubmit   = vehicledetails.routes.VehicleIdentificationNumbersController.importOnSubmit(importNumber, vehicleNumber)
+  lazy val supplierSubmit = vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber)
+  lazy val importSubmit   = vehicledetails.routes.VehicleIdentificationNumbersController.importOnSubmit(testDraftId, importNumber, vehicleNumber)
 
   private def withVehicleDetails(answers: UserAnswers): UserAnswers =
     answers
@@ -70,7 +71,7 @@ class VehicleIdentificationNumbersControllerSpec extends SpecBase with MockitoSu
 
   val supplierAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AmendSubmittedNotificationPage, false)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
@@ -79,7 +80,7 @@ class VehicleIdentificationNumbersControllerSpec extends SpecBase with MockitoSu
 
   val importAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AmendSubmittedNotificationPage, false)
       .unsafeSet(VehicleFromEuPage, false)
       .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123-456789A")))
@@ -94,7 +95,7 @@ class VehicleIdentificationNumbersControllerSpec extends SpecBase with MockitoSu
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def applicationWithMockRepository(builder: GuiceApplicationBuilder): (Application, SessionRepository) = {
@@ -293,7 +294,10 @@ class VehicleIdentificationNumbersControllerSpec extends SpecBase with MockitoSu
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers in session" in {
         mustBeUnauthorised(
           applicationFor(classOf[FakeVatTraderIdentifierAction], Some(supplierAnswers)).build(),
-          FakeRequest(GET, vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber).url
+          )
         )
       }
 
@@ -437,7 +441,10 @@ class VehicleIdentificationNumbersControllerSpec extends SpecBase with MockitoSu
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         mustBeUnauthorised(
           applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers)).build(),
-          FakeRequest(GET, vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(ImportNumber(2), vehicleNumber).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber).url
+          )
         )
       }
 

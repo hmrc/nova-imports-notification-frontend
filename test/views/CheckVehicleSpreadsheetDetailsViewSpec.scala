@@ -48,10 +48,10 @@ class CheckVehicleSpreadsheetDetailsViewSpec extends SpecBase with Matchers with
 
   private val vehicle = VehicleSummary(itemNumber = Some(1), vin = Some("1ABCD2EO3FGI45678"), make = Some("Volkswagen"), model = Some("Golf"))
 
-  private def urlForPage(page: Int): String = vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(page).url
+  private def urlForPage(page: Int): String = vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(testDraftId, page).url
 
   private def htmlFor(vehicles: Seq[VehicleSummary], page: Int = 1): String =
-    view(Pager.page(vehicles, page), urlForPage).toString
+    view(testDraftId, Pager.page(vehicles, page), urlForPage).toString
 
   "CheckVehicleSpreadsheetDetailsView" - {
 
@@ -113,7 +113,10 @@ class CheckVehicleSpreadsheetDetailsViewSpec extends SpecBase with Matchers with
 
     "must render the download notification summary link" in {
       html must include(
-        govukLink(vehicledetails.routes.DownloadSpreadsheetDataController.download().url, msgs("checkVehicleSpreadsheetDetails.downloadLink"))
+        govukLink(
+          vehicledetails.routes.DownloadSpreadsheetDataController.download(testDraftId).url,
+          msgs("checkVehicleSpreadsheetDetails.downloadLink")
+        )
       )
     }
 
@@ -124,7 +127,7 @@ class CheckVehicleSpreadsheetDetailsViewSpec extends SpecBase with Matchers with
     "must render the save and continue button as a real submit button inside the form, not a link" in {
       val doc  = Jsoup.parse(html)
       val form = doc.select("form").first()
-      form.attr("action") mustEqual vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onSubmit().url
+      form.attr("action") mustEqual vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onSubmit(testDraftId).url
 
       val saveAndContinue = form.select("button").asScala.find(_.text == msgs("checkVehicleSpreadsheetDetails.saveAndContinue")).value
       saveAndContinue.tagName mustEqual "button"
@@ -138,7 +141,7 @@ class CheckVehicleSpreadsheetDetailsViewSpec extends SpecBase with Matchers with
     "must link the update spreadsheet link to UVS5.1" in {
       val link = Jsoup.parse(html).select("a.govuk-link").asScala.find(_.text == msgs("checkVehicleSpreadsheetDetails.updateSpreadsheetLink")).value
 
-      link.attr("href") mustEqual vehicledetails.routes.UpdateVehicleSpreadsheetController.onPageLoad().url
+      link.attr("href") mustEqual vehicledetails.routes.UpdateVehicleSpreadsheetController.onPageLoad(testDraftId).url
     }
 
     "must not render pagination when there is only one page of vehicles" in {

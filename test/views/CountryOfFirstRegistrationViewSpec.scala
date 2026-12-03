@@ -54,9 +54,9 @@ class CountryOfFirstRegistrationViewSpec extends SpecBase with Matchers with Bef
   val form: Form[String] = new CountryOfFirstRegistrationFormProvider()(countries)
 
   val supplierSubmitCall: Call =
-    vehicledetails.routes.CountryOfFirstRegistrationController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.CountryOfFirstRegistrationController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
   val importSubmitCall: Call =
-    vehicledetails.routes.CountryOfFirstRegistrationController.importOnSubmit(ImportNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.CountryOfFirstRegistrationController.importOnSubmit(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
   private def render(form: Form[String] = form, submitCall: Call = supplierSubmitCall, countries: List[Country] = countries): String =
     view(countries, form, submitCall)(request, msgs).toString

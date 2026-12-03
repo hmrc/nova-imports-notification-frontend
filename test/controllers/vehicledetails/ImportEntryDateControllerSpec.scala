@@ -18,7 +18,7 @@ package controllers.vehicledetails
 
 import base.SpecBase
 import com.google.inject.name.Names
-import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DataRetrievalAction, FakeDataRetrievalAction, FakeOrganisationIdentifierAction, IdentifierAction}
+import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DraftDataRetrieval, FakeDraftDataRetrieval, FakeOrganisationIdentifierAction, IdentifierAction}
 import controllers.{routes, vehicledetails}
 import forms.ImportEntryDateFormProvider
 import models.{DraftId, ImportNumber, NormalMode, UserAnswers}
@@ -55,13 +55,13 @@ class ImportEntryDateControllerSpec extends SpecBase with MockitoSugar {
   val answer: LocalDate = LocalDate.of(2026, 3, 27)
 
   lazy val importEntryDateRoute =
-    vehicledetails.routes.ImportEntryDateController.onPageLoad(importNumber, NormalMode).url
+    vehicledetails.routes.ImportEntryDateController.onPageLoad(testDraftId, importNumber, NormalMode).url
 
   lazy val importTwoRoute =
-    vehicledetails.routes.ImportEntryDateController.onPageLoad(ImportNumber(2), NormalMode).url
+    vehicledetails.routes.ImportEntryDateController.onPageLoad(testDraftId, ImportNumber(2), NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, false)
@@ -82,7 +82,7 @@ class ImportEntryDateControllerSpec extends SpecBase with MockitoSugar {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswersWithGuardData)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswersWithGuardData)))
       )
       .build()
 
@@ -112,7 +112,7 @@ class ImportEntryDateControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ImportEntryDateView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(formFor(application), importNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, formFor(application), importNumber, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -130,7 +130,7 @@ class ImportEntryDateControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ImportEntryDateView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(formFor(application).fill(answer), importNumber, NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, formFor(application).fill(answer), importNumber, NormalMode)(
           request,
           messages(application)
         ).toString

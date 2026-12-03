@@ -177,7 +177,7 @@ trait NovaImportsBackendConnector {
 
   def getEuMemberStates()(implicit hc: HeaderCarrier): Future[Either[GetEuMemberStatesError, EuMemberStates]]
 
-  def createUploadTracking(draftId: DraftId, isAmendment: Option[Boolean])(implicit
+  def createUploadTracking(draftId: DraftId, isAmendment: Option[Boolean], successRedirect: String, errorRedirect: String)(implicit
     hc: HeaderCarrier
   ): Future[Either[CreateUploadTrackingError, CreateUploadTrackingResponse]]
 
@@ -430,11 +430,18 @@ class NovaImportsBackendConnectorImpl @Inject() (
       }
   }
 
-  override def createUploadTracking(draftId: DraftId, isAmendment: Option[Boolean])(implicit
+  override def createUploadTracking(draftId: DraftId, isAmendment: Option[Boolean], successRedirect: String, errorRedirect: String)(implicit
     hc: HeaderCarrier
-  ): Future[Either[CreateUploadTrackingError, CreateUploadTrackingResponse]] =
+  ): Future[Either[CreateUploadTrackingError, CreateUploadTrackingResponse]] = {
+    val encodedSuccessRedirect = java.net.URLEncoder.encode(successRedirect, "UTF-8")
+    val encodedErrorRedirect   = java.net.URLEncoder.encode(errorRedirect, "UTF-8")
+
     httpClient
-      .post(url"${serviceUrl(s"/draft-notifications/${draftId.value}/create-upload-tracking?isAmendment=${isAmendment.getOrElse(false)}")}")
+      .post(
+        url"${serviceUrl(
+            s"/draft-notifications/${draftId.value}/create-upload-tracking?isAmendment=${isAmendment.getOrElse(false)}&successRedirect=$encodedSuccessRedirect&errorRedirect=$encodedErrorRedirect"
+          )}"
+      )
       .execute[HttpResponse]
       .map { response =>
         response.status match {
@@ -448,6 +455,7 @@ class NovaImportsBackendConnectorImpl @Inject() (
           case s   => Left(CreateUploadTrackingError.UpstreamError(s, response.body))
         }
       }
+  }
 
   override def getUploadResult(draftId: DraftId)(implicit hc: HeaderCarrier): Future[Either[GetUploadResultError, UploadResultResponse]] = {
     import GetUploadResultError.*

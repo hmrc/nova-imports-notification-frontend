@@ -57,11 +57,11 @@ class MileageControllerSpec extends SpecBase with MockitoSugar {
 
   val answer = Mileage(MILES, "1234")
 
-  lazy val supplierRoute = vehicledetails.routes.MileageController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
-  lazy val importRoute   = vehicledetails.routes.MileageController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+  lazy val supplierRoute = vehicledetails.routes.MileageController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
+  lazy val importRoute   = vehicledetails.routes.MileageController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
-  lazy val supplierSubmit = vehicledetails.routes.MileageController.supplierOnSubmit(supplierNumber, vehicleNumber, NormalMode)
-  lazy val importSubmit   = vehicledetails.routes.MileageController.importOnSubmit(importNumber, vehicleNumber, NormalMode)
+  lazy val supplierSubmit = vehicledetails.routes.MileageController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, NormalMode)
+  lazy val importSubmit   = vehicledetails.routes.MileageController.importOnSubmit(testDraftId, importNumber, vehicleNumber, NormalMode)
 
   private def withVehicleDetails(answers: UserAnswers): UserAnswers =
     answers
@@ -73,7 +73,7 @@ class MileageControllerSpec extends SpecBase with MockitoSugar {
 
   val supplierAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
       .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("bringingVehicleNI" -> true))))
@@ -81,7 +81,7 @@ class MileageControllerSpec extends SpecBase with MockitoSugar {
 
   val importAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(VehicleFromEuPage, false)
       .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123-456789A")))
       .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("bringingVehicleNI" -> true))))
@@ -96,7 +96,7 @@ class MileageControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -259,7 +259,7 @@ class MileageControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
         mustBeUnauthorised(
           applicationBuilder(userAnswers = Some(supplierAnswers)).build(),
-          vehicledetails.routes.MileageController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.MileageController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
         )
       }
 
@@ -379,7 +379,7 @@ class MileageControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         mustBeUnauthorised(
           applicationBuilderWithVatTrader(userAnswers = Some(importAnswers)).build(),
-          vehicledetails.routes.MileageController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.MileageController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
         )
       }
 

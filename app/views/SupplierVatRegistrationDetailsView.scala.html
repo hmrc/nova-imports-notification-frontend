@@ -30,7 +30,7 @@
     autocompleteJavascript: HmrcAccessibleAutocompleteJavascript
 )
 
-@(euCountries: Seq[Country], form: Form[?], supplierNumber: SupplierNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, euCountries: Seq[Country], form: Form[?], supplierNumber: SupplierNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
 
 @layout(
     pageTitle = title(form, messages("supplierVatRegistrationDetails.title")),
@@ -46,7 +46,7 @@
     <p class="govuk-body">@messages("supplierVatRegistrationDetails.paragraph.1")</p>
 
 
-    @formHelper(action = supplierdetails.routes.SupplierVatRegistrationDetailsController.onSubmit(supplierNumber, mode)) {
+    @formHelper(action = supplierdetails.routes.SupplierVatRegistrationDetailsController.onSubmit(draftId, supplierNumber, mode)) {
 
         @govukSelect(
             Select(

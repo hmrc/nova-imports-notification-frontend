@@ -47,7 +47,7 @@ class VehicleDatesViewSpec extends SpecBase with Matchers with BeforeAndAfterAll
   val form         = formProvider()
 
   private def render(): String =
-    view(form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
+    view(testDraftId, form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
 
   "VehicleDatesView" - {
 
@@ -119,7 +119,7 @@ class VehicleDatesViewSpec extends SpecBase with Matchers with BeforeAndAfterAll
 
     "must render the error summary when the form has errors" in {
       val boundForm = form.bind(Map.empty[String, String])
-      val html      = view(boundForm, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
+      val html      = view(testDraftId, boundForm, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("vehicleDates.error.required"))
       html must include("#value_0")

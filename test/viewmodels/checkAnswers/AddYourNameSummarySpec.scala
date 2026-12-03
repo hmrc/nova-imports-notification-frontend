@@ -33,16 +33,16 @@ class AddYourNameSummarySpec extends SpecBase {
     "must return a summary for the name parts on a separate line stacked and a single change link" in {
       val userAnswers = UserAnswers(userAnswersId).set(NameDetailsPage, NameDetails("Mr", "John", "Smith")).success.value
 
-      val result = AddYourNameSummary.row(userAnswers).value
+      val result = AddYourNameSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("addYourName.checkYourAnswersLabel"))
       value                              must (include("Mr") and include("John") and include("Smith") and include("<br>"))
-      result.actions.value.items.head.href mustBe routes.AddYourNameController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.AddYourNameController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return None when the answer is not present" in {
-      AddYourNameSummary.row(UserAnswers(userAnswersId)) mustBe None
+      AddYourNameSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

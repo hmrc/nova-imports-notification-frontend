@@ -35,11 +35,11 @@ class SupplierVatRegisteredSummarySpec extends SpecBase {
       val userAnswers =
         UserAnswers(userAnswersId).unsafeSet(IsSupplierVatRegisteredPage(SupplierNumber(2)), true)
 
-      val result = SupplierVatRegisteredSummary.row(userAnswers, SupplierNumber(2)).value
+      val result = SupplierVatRegisteredSummary.row(testDraftId, userAnswers, SupplierNumber(2)).value
 
       result.key.content.asHtml.toString   must include(msgs("isSupplierVatRegistered.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("site.yes"))
-      result.actions.value.items.head.href mustBe routes.IsSupplierVatRegisteredController.onPageLoad(SupplierNumber(2), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.IsSupplierVatRegisteredController.onPageLoad(testDraftId, SupplierNumber(2), CheckMode).url
     }
 
     "must return a summary row with the correct value when the answer is No" in {
@@ -48,18 +48,18 @@ class SupplierVatRegisteredSummarySpec extends SpecBase {
         UserAnswers(userAnswersId)
           .unsafeSet(IsSupplierVatRegisteredPage(SupplierNumber(4)), false)
 
-      val result = SupplierVatRegisteredSummary.row(userAnswers, SupplierNumber(4)).value
+      val result = SupplierVatRegisteredSummary.row(testDraftId, userAnswers, SupplierNumber(4)).value
 
       result.key.content.asHtml.toString   must include(msgs("isSupplierVatRegistered.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("site.no"))
-      result.actions.value.items.head.href mustBe routes.IsSupplierVatRegisteredController.onPageLoad(SupplierNumber(4), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.IsSupplierVatRegisteredController.onPageLoad(testDraftId, SupplierNumber(4), CheckMode).url
     }
 
     "must return None when the answer is not present" in {
 
       val userAnswers = UserAnswers(userAnswersId)
 
-      SupplierVatRegisteredSummary.row(userAnswers, SupplierNumber(1)) mustBe None
+      SupplierVatRegisteredSummary.row(testDraftId, userAnswers, SupplierNumber(1)) mustBe None
     }
   }
 }

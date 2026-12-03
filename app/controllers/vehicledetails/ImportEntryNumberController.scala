@@ -22,7 +22,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.ImportEntryNumberController.*
 import forms.ImportEntryNumberFormProvider
 import models.requests.DataRequest
-import models.{ImportNumber, Mode, NovaUserType}
+import models.{DraftId, ImportNumber, Mode, NovaUserType}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.ImportEntryNumberPage
@@ -48,17 +48,17 @@ class ImportEntryNumberController @Inject() (
 
   val form: Form[String] = formProvider()
 
-  def onPageLoad(importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)) { implicit request =>
-      Ok(view(form.withDefault(request.userAnswers.get(ImportEntryNumberPage(importNumber))), importNumber, mode))
+  def onPageLoad(draftId: DraftId, importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(ImportEntryNumberPage(importNumber))), importNumber, mode))
     }
 
-  def onSubmit(importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, importNumber, mode))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, importNumber, mode))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(ImportEntryNumberPage(importNumber), value))

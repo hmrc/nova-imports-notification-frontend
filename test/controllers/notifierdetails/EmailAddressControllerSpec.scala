@@ -43,12 +43,12 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
 
   val formProvider                 = new EmailAddressFormProvider()
   val form                         = formProvider()
-  lazy val emailAddressRoute       = notifierdetails.routes.EmailAddressController.onPageLoad(NormalMode).url
-  lazy val emailAddressChangeRoute = notifierdetails.routes.EmailAddressController.onPageLoad(CheckMode).url
+  lazy val emailAddressRoute       = notifierdetails.routes.EmailAddressController.onPageLoad(testDraftId, NormalMode).url
+  lazy val emailAddressChangeRoute = notifierdetails.routes.EmailAddressController.onPageLoad(testDraftId, CheckMode).url
   val validEmail                   = "name@example.com"
 
   val requiredAnswers: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(PhoneNumberPage, ContactNumbers(Some("07000000000"), None))
@@ -56,7 +56,7 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
     .value
 
   val cyaCompleteAnswers: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
@@ -86,7 +86,7 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[EmailAddressView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -104,7 +104,7 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(validEmail), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(validEmail), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -179,7 +179,7 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -200,7 +200,7 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -220,12 +220,12 @@ class EmailAddressControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised when PhoneNumberPage is not set" in {
-      val answers     = emptyUserAnswers.set(DraftIdPage, DraftId("DRAFT-001")).success.value
+      val answers     = emptyUserAnswers.set(DraftIdPage, testDraftId).success.value
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {

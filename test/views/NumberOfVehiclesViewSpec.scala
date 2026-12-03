@@ -50,7 +50,7 @@ class NumberOfVehiclesViewSpec extends SpecBase with Matchers with BeforeAndAfte
   val form: Form[NumberOfVehicles] = new NumberOfVehiclesFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.NumberOfVehiclesController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.NumberOfVehiclesController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Land Rover Discovery 4</strong>")
 

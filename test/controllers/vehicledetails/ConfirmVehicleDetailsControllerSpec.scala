@@ -48,11 +48,11 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
   private val i = ImportNumber(1)
   private val v = VehicleNumber(1)
 
-  private lazy val supplierRoute = vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnPageLoad(s, v).url
-  private lazy val importRoute   = vehicledetails.routes.ConfirmVehicleDetailsController.importOnPageLoad(i, v).url
+  private lazy val supplierRoute = vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnPageLoad(testDraftId, s, v).url
+  private lazy val importRoute   = vehicledetails.routes.ConfirmVehicleDetailsController.importOnPageLoad(testDraftId, i, v).url
 
   private val supplierBase: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(DraftVersionIdPage, 3L)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
@@ -75,7 +75,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
     .unsafeSet(TotalAmountPaidPage(v), "45000")
 
   private val importComplete: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(DraftVersionIdPage, 3L)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
@@ -113,7 +113,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(answers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(answers)))
       )
       .build()
 
@@ -133,7 +133,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
   private def capturedBody(connector: NovaImportsBackendConnector, sectionId: String): JsObject = {
     val captor = ArgumentCaptor.forClass(classOf[JsObject])
-    verify(connector).updateDraftSection(eqTo(DraftId("DRAFT-001")), eqTo(sectionId), captor.capture())(any[HeaderCarrier])
+    verify(connector).updateDraftSection(eqTo(testDraftId), eqTo(sectionId), captor.capture())(any[HeaderCarrier])
     captor.getValue
   }
 
@@ -151,7 +151,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           body must include(messages(app)("confirmVehicleDetails.heading"))
           body must include(messages(app)("site.confirmDetails"))
-          body must include(s"""action="${vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnSubmit(s, v).url}"""")
+          body must include(s"""action="${vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnSubmit(testDraftId, s, v).url}"""")
         }
       }
 
@@ -165,8 +165,8 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           body must include("Euro (EUR)")
           body must include(messages(app)("confirmVehicleDetails.vehicleType.label"))
           body must include(messages(app)("addVehicleType.radio.car"))
-          body must include(vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(s, v, CheckMode).url)
-          body must include(vehicledetails.routes.AddVehicleTypeController.supplierOnPageLoad(s, v, CheckMode).url)
+          body must include(vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url)
+          body must include(vehicledetails.routes.AddVehicleTypeController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url)
         }
       }
 
@@ -198,7 +198,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised when the vehicle does not belong to the supplier" in {
         mustBeUnauthorised(
           application(Some(invoiceOnly)),
-          vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnPageLoad(SupplierNumber(2), v).url
+          vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnPageLoad(testDraftId, SupplierNumber(2), v).url
         )
       }
 
@@ -244,7 +244,9 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, FakeRequest(GET, importRoute)).value
 
           status(result) mustEqual OK
-          contentAsString(result) must include(s"""action="${vehicledetails.routes.ConfirmVehicleDetailsController.importOnSubmit(i, v).url}"""")
+          contentAsString(result) must include(
+            s"""action="${vehicledetails.routes.ConfirmVehicleDetailsController.importOnSubmit(testDraftId, i, v).url}""""
+          )
         }
       }
 
@@ -255,7 +257,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val body = contentAsString(route(app, FakeRequest(GET, importRoute)).value)
 
           body must include(messages(app)("addVehicleType.radio.hcv"))
-          body must include(vehicledetails.routes.AddVehicleTypeController.importOnPageLoad(i, v, CheckMode).url)
+          body must include(vehicledetails.routes.AddVehicleTypeController.importOnPageLoad(testDraftId, i, v, CheckMode).url)
           body must not include messages(app)("confirmVehicleDetails.currency.label")
         }
       }
@@ -267,7 +269,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised when the vehicle does not belong to the import" in {
         mustBeUnauthorised(
           application(Some(importComplete)),
-          vehicledetails.routes.ConfirmVehicleDetailsController.importOnPageLoad(ImportNumber(2), v).url
+          vehicledetails.routes.ConfirmVehicleDetailsController.importOnPageLoad(testDraftId, ImportNumber(2), v).url
         )
       }
 
@@ -320,7 +322,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsCarController
-            .supplierOnPageLoad(s, v, NormalMode)
+            .supplierOnPageLoad(testDraftId, s, v, NormalMode)
             .url
 
           capturedBody(connector, "supplier/1/vehicle/1/type") mustEqual Json.obj(
@@ -490,7 +492,7 @@ class ConfirmVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            vehicledetails.routes.AddVehicleDetailsHeavyCommercialController.importOnPageLoad(i, v, NormalMode).url
+            vehicledetails.routes.AddVehicleDetailsHeavyCommercialController.importOnPageLoad(testDraftId, i, v, NormalMode).url
 
           capturedBody(connector, "import/1/vehicle/1/type") mustEqual Json.obj(
             "vehicleType"                -> "HCV",

@@ -51,18 +51,18 @@ class AddImportVehicleDetailsViewSpec extends SpecBase with Matchers with Before
   "AddImportVehicleDetailsView" - {
 
     "must render the correct page title" in {
-      view(form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("addImportVehicleDetails.title"))
+      view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("addImportVehicleDetails.title"))
     }
 
     "must render the caption and heading" in {
-      val html = view(form, NormalMode, spreadsheetUrl)(request, msgs).toString
+      val html = view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString
       html must include("govuk-caption-l")
       html must include(msgs("addImportVehicleDetails.caption"))
       html must include(msgs("addImportVehicleDetails.heading"))
     }
 
     "must render the intro paragraph, both bullet points and the 100-vehicles paragraph" in {
-      val html = view(form, NormalMode, spreadsheetUrl)(request, msgs).toString
+      val html = view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString
       html must include(msgs("addImportVehicleDetails.paragraph.1"))
       html must include(msgs("addImportVehicleDetails.bullet.1"))
       html must include(msgs("addImportVehicleDetails.bullet.2"))
@@ -70,11 +70,11 @@ class AddImportVehicleDetailsViewSpec extends SpecBase with Matchers with Before
     }
 
     "must render the method question heading" in {
-      view(form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("addImportVehicleDetails.method.heading"))
+      view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("addImportVehicleDetails.method.heading"))
     }
 
     "must render both radio options with their hints" in {
-      val html = view(form, NormalMode, spreadsheetUrl)(request, msgs).toString
+      val html = view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString
       html must include(msgs("addImportVehicleDetails.radio.byImportEntryNumber"))
       html must include(msgs("addImportVehicleDetails.radio.byImportEntryNumber.hint"))
       html must include(msgs("addImportVehicleDetails.radio.bySpreadsheet"))
@@ -82,35 +82,35 @@ class AddImportVehicleDetailsViewSpec extends SpecBase with Matchers with Before
     }
 
     "must render the inset text with the find-spreadsheet link opening in a new tab" in {
-      val html = view(form, NormalMode, spreadsheetUrl)(request, msgs).toString
+      val html = view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString
       html must include(msgs("addImportVehicleDetails.inset.findSpreadsheet.linkText"))
       html must include(spreadsheetUrl)
       html must include("(opens in new tab)")
     }
 
     "must render the Continue button" in {
-      view(form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("site.continue"))
+      view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("site.continue"))
     }
 
     "must post to the submit URL" in {
-      view(form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(
-        s"""action="${controllers.vehicledetails.routes.AddImportVehicleDetailsController.onSubmit(NormalMode).url}""""
+      view(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(
+        s"""action="${controllers.vehicledetails.routes.AddImportVehicleDetailsController.onSubmit(testDraftId, NormalMode).url}""""
       )
     }
 
     "must render the error summary and required error when the form has errors" in {
       val boundForm = form.bind(Map("value" -> ""))
-      val html      = view(boundForm, NormalMode, spreadsheetUrl)(request, msgs).toString
+      val html      = view(testDraftId, boundForm, NormalMode, spreadsheetUrl)(request, msgs).toString
       html must include(msgs("error.summary.title"))
       html must include(msgs("addImportVehicleDetails.error.required"))
     }
 
     "must render the same content via the render method" in {
-      view.render(form, NormalMode, spreadsheetUrl, request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
+      view.render(testDraftId, form, NormalMode, spreadsheetUrl, request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
     }
 
     "must render the same content via the f method" in {
-      view.f(form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
+      view.f(testDraftId, form, NormalMode, spreadsheetUrl)(request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
     }
 
     "must return itself via the ref method" in {

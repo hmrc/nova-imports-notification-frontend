@@ -55,8 +55,8 @@ class UseClientDetailsAsSupplierControllerSpec extends SpecBase with MockitoSuga
 
   val supplierNumber = SupplierNumber(1)
 
-  lazy val pageLoadRoute = supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(supplierNumber, NormalMode).url
-  lazy val submitRoute   = supplierdetails.routes.UseClientDetailsAsSupplierController.onSubmit(supplierNumber, NormalMode).url
+  lazy val pageLoadRoute = supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(testDraftId, supplierNumber, NormalMode).url
+  lazy val submitRoute   = supplierdetails.routes.UseClientDetailsAsSupplierController.onSubmit(testDraftId, supplierNumber, NormalMode).url
 
   private val selectedClient = AgentSelectedClient("100000001", Some("ABC Ltd"))
 
@@ -80,7 +80,7 @@ class UseClientDetailsAsSupplierControllerSpec extends SpecBase with MockitoSuga
 
   private val answersSatisfyingGuard: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -98,7 +98,7 @@ class UseClientDetailsAsSupplierControllerSpec extends SpecBase with MockitoSuga
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
 
@@ -111,6 +111,7 @@ class UseClientDetailsAsSupplierControllerSpec extends SpecBase with MockitoSuga
     val appConfig = application.injector.instanceOf[FrontendAppConfig]
 
     view(
+      testDraftId,
       boundForm,
       supplierNumber,
       mode,
@@ -152,7 +153,7 @@ class UseClientDetailsAsSupplierControllerSpec extends SpecBase with MockitoSuga
 
       running(application) {
         implicit val request: play.api.test.FakeRequest[play.api.mvc.AnyContentAsEmpty.type] =
-          FakeRequest(GET, supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(supplierNumber, CheckMode).url)
+          FakeRequest(GET, supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(testDraftId, supplierNumber, CheckMode).url)
 
         val result = route(application, request).value
 
@@ -248,7 +249,7 @@ class UseClientDetailsAsSupplierControllerSpec extends SpecBase with MockitoSuga
     "must redirect to Unauthorised for a GET if the supplier number is not one of the user's suppliers" in {
       assertUnauthorised(
         Some(answersSatisfyingGuard),
-        supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url
+        supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(2), NormalMode).url
       )
     }
 

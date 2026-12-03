@@ -124,7 +124,7 @@ class NoAuthorisedClientsControllerSpec extends SpecBase {
             bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
             bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[UnauthorisedIdentifierAction],
             bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-            bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(emptyUserAnswers)))
+            bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(emptyUserAnswers)))
           )
           .build()
 

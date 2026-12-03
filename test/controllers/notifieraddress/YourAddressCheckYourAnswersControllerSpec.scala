@@ -35,9 +35,9 @@ import scala.concurrent.Future
 
 class YourAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onPageLoadRoute: String      = notifieraddress.routes.YourAddressCheckYourAnswersController.onPageLoad().url
-  private lazy val onSubmitRoute: String        = notifieraddress.routes.YourAddressCheckYourAnswersController.onSubmit().url
-  private lazy val onChangeAddressRoute: String = notifieraddress.routes.YourAddressCheckYourAnswersController.onChangeAddress().url
+  private lazy val onPageLoadRoute: String      = notifieraddress.routes.YourAddressCheckYourAnswersController.onPageLoad(testDraftId).url
+  private lazy val onSubmitRoute: String        = notifieraddress.routes.YourAddressCheckYourAnswersController.onSubmit(testDraftId).url
+  private lazy val onChangeAddressRoute: String = notifieraddress.routes.YourAddressCheckYourAnswersController.onChangeAddress(testDraftId).url
 
   private val address = Address(
     lines = Seq("12 High Street", "Reading"),
@@ -48,7 +48,7 @@ class YourAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
   private val answersWithAddress: UserAnswers =
     emptyUserAnswers
       .unsafeSet(AddressPage, address)
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
 
   private def stubSessionRepository(): SessionRepository = {
     val m = mock[SessionRepository]
@@ -73,7 +73,7 @@ class YourAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
         val view    = application.injector.instanceOf[YourAddressCheckYourAnswersView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(answersWithAddress)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, answersWithAddress)(request, messages(application)).toString
       }
     }
 
@@ -90,7 +90,7 @@ class YourAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
     }
 
     "must redirect to Unauthorised for a GET when the address has not been saved yet" in {
-      val application = applicationWith(userAnswers = Some(emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))))
+      val application = applicationWith(userAnswers = Some(emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)))
 
       running(application) {
         val request = FakeRequest(GET, onPageLoadRoute)
@@ -122,7 +122,7 @@ class YourAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
         verify(sessionRepository, never).set(any())
       }
@@ -139,7 +139,7 @@ class YourAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode).url
+        redirectLocation(result).value mustEqual notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url
 
         verifyNoInteractions(sessionRepository)
       }

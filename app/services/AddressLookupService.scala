@@ -322,10 +322,10 @@ class AddressLookupService @Inject() (
     case AddressJourney.Purchaser   => notifierAllowedCountryCodes
   }
 
-  def initJourney(journey: AddressJourney, ukMode: Boolean, supplierCountryCodes: Seq[String] = Seq.empty)(implicit
+  def initJourney(draftId: models.DraftId, journey: AddressJourney, ukMode: Boolean, supplierCountryCodes: Seq[String] = Seq.empty)(implicit
     hc: HeaderCarrier
   ): Future[Either[AddressLookupError, String]] = {
-    val callbackUrl = appConfig.addressLookupCallbackUrl(journey)
+    val callbackUrl = appConfig.addressLookupCallbackUrl(draftId, journey)
     val config      = if (ukMode) ukJourneyConfig(journey, callbackUrl) else nonUkJourneyConfig(journey, callbackUrl, supplierCountryCodes)
     connector.initJourney(config)
   }

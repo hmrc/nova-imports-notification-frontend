@@ -33,15 +33,15 @@ class EmailAddressSummarySpec extends SpecBase {
     "must return a summary row with the correct email value" in {
       val userAnswers = UserAnswers(userAnswersId).set(EmailAddressPage, "name@example.com").success.value
 
-      val result = EmailAddressSummary.row(userAnswers).value
+      val result = EmailAddressSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("emailAddress.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include("name@example.com")
-      result.actions.value.items.head.href mustBe routes.EmailAddressController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.EmailAddressController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return None when the answer is not present" in {
-      EmailAddressSummary.row(UserAnswers(userAnswersId)) mustBe None
+      EmailAddressSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

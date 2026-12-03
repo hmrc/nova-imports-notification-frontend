@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.TotalValueOfOptionsFormProvider
 import models.requests.DataRequest
-import models.{Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.TotalValueOfOptionsPage
@@ -51,19 +51,20 @@ class TotalValueOfOptionsController @Inject() (
 
   val form: Form[String] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(TotalValueOfOptionsPage(vehicleNumber))),
-          VehicleDetailsInset(request.userAnswers, vehicleNumber),
-          routes.TotalValueOfOptionsController.onSubmit(supplierNumber, vehicleNumber, mode)
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(
+          view(
+            form.withDefault(request.userAnswers.get(TotalValueOfOptionsPage(vehicleNumber))),
+            VehicleDetailsInset(request.userAnswers, vehicleNumber),
+            routes.TotalValueOfOptionsController.onSubmit(draftId, supplierNumber, vehicleNumber, mode)
+          )
         )
-      )
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
       implicit request =>
         val page = TotalValueOfOptionsPage(vehicleNumber)
         form
@@ -75,7 +76,7 @@ class TotalValueOfOptionsController @Inject() (
                   view(
                     formWithErrors,
                     VehicleDetailsInset(request.userAnswers, vehicleNumber),
-                    routes.TotalValueOfOptionsController.onSubmit(supplierNumber, vehicleNumber, mode)
+                    routes.TotalValueOfOptionsController.onSubmit(draftId, supplierNumber, vehicleNumber, mode)
                   )
                 )
               ),

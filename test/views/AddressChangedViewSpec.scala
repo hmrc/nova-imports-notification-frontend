@@ -69,16 +69,16 @@ class AddressChangedViewSpec extends SpecBase with Matchers with BeforeAndAfterA
     view(
       address,
       "addressChanged",
-      routes.AddressChangedController.onChangeAddress(),
-      routes.AddressChangedController.onSubmit()
+      routes.AddressChangedController.onChangeAddress(testDraftId),
+      routes.AddressChangedController.onSubmit(testDraftId)
     )(request, msgs).toString
 
   private def supplierHtml(address: Address) =
     view(
       address,
       "supplierAddressChanged",
-      routes.AddressChangedController.supplierOnChangeAddress(supplierNumber),
-      routes.AddressChangedController.supplierOnSubmit(supplierNumber)
+      routes.AddressChangedController.supplierOnChangeAddress(testDraftId, supplierNumber),
+      routes.AddressChangedController.supplierOnSubmit(testDraftId, supplierNumber)
     )(request, msgs).toString
 
   "AddressChangedView" - {
@@ -103,16 +103,16 @@ class AddressChangedViewSpec extends SpecBase with Matchers with BeforeAndAfterA
       val html = notifierHtml(ukAddress)
       html must include(msgs("addressChanged.heading"))
       html must include(msgs("addressChanged.saveAndContinue"))
-      html must include(routes.AddressChangedController.onChangeAddress().url)
-      html must include(routes.AddressChangedController.onSubmit().url)
+      html must include(routes.AddressChangedController.onChangeAddress(testDraftId).url)
+      html must include(routes.AddressChangedController.onSubmit(testDraftId).url)
     }
 
     "must render the supplier copy and routes when given the supplier key prefix" in {
       val html = supplierHtml(ukAddress)
       html must include(msgs("supplierAddressChanged.heading"))
       html must include(msgs("supplierAddressChanged.saveAndContinue"))
-      html must include(routes.AddressChangedController.supplierOnChangeAddress(supplierNumber).url)
-      html must include(routes.AddressChangedController.supplierOnSubmit(supplierNumber).url)
+      html must include(routes.AddressChangedController.supplierOnChangeAddress(testDraftId, supplierNumber).url)
+      html must include(routes.AddressChangedController.supplierOnSubmit(testDraftId, supplierNumber).url)
     }
 
     "must use Confirm address as the supplier button, not Save and continue" in {

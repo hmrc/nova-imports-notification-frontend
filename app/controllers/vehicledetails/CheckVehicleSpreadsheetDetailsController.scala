@@ -50,19 +50,19 @@ class CheckVehicleSpreadsheetDetailsController @Inject() (
 
   import CheckVehicleSpreadsheetDetailsController.*
 
-  def onPageLoad(page: Int): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
+  def onPageLoad(draftId: DraftId, page: Int): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       connector.getUploadResult(request.userAnswers.get(DraftIdPage).get).map {
         case Right(result) if result.fileStatus == "VALIDATED" =>
-          Ok(view(Pager.page(result.vehicles, page), p => routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(p).url))
-        case Right(result) if result.fileStatus == "VALIDATION_FAILED" => Redirect(routes.CheckVehicleSpreadsheetErrorsController.onPageLoad())
-        case Right(_)                                                  => Redirect(routes.VehicleSpreadsheetUploadController.onPageLoad())
+          Ok(view(draftId, Pager.page(result.vehicles, page), p => routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(draftId, p).url))
+        case Right(result) if result.fileStatus == "VALIDATION_FAILED" => Redirect(routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(draftId))
+        case Right(_)                                                  => Redirect(routes.VehicleSpreadsheetUploadController.onPageLoad(draftId))
         case Left(error)                                               =>
           (error, request.userAnswers.get(SavedVehicleSpreadsheetSummaryPage)) match {
             case (GetUploadResultError.NotFound, Some(saved)) =>
-              Ok(view(Pager.page(saved, page), p => routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(p).url))
+              Ok(view(draftId, Pager.page(saved, page), p => routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(draftId, p).url))
             case _ =>
               logger.warn(s"Could not retrieve the vehicle spreadsheet details: $error")
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
@@ -70,8 +70,8 @@ class CheckVehicleSpreadsheetDetailsController @Inject() (
       }
     }
 
-  def onSubmit(): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
+  def onSubmit(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val draftId     = request.userAnswers.get(DraftIdPage).get
@@ -139,11 +139,11 @@ class CheckVehicleSpreadsheetDetailsController @Inject() (
               )
               failureRecovery
             case Right(result) if result.fileStatus == "VALIDATION_FAILED" =>
-              Future.successful(Redirect(routes.CheckVehicleSpreadsheetErrorsController.onPageLoad()))
+              Future.successful(Redirect(routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(draftId)))
             case Right(_) =>
-              Future.successful(Redirect(routes.VehicleSpreadsheetUploadController.onPageLoad()))
+              Future.successful(Redirect(routes.VehicleSpreadsheetUploadController.onPageLoad(draftId)))
             case Left(GetUploadResultError.NotFound) if request.userAnswers.get(SavedVehicleSpreadsheetSummaryPage).isDefined =>
-              Future.successful(Redirect(routes.UploadSuccessfulController.onPageLoad()))
+              Future.successful(Redirect(routes.UploadSuccessfulController.onPageLoad(draftId)))
             case Left(error) =>
               logger.warn(s"Could not retrieve the vehicle spreadsheet details to save for draftId ${draftId.value}: $error")
               failureRecovery
@@ -164,7 +164,7 @@ class CheckVehicleSpreadsheetDetailsController @Inject() (
                  case Right(_)    => ()
                  case Left(error) => logger.warn(s"Could not delete the vehicle spreadsheet upload after saving for draftId ${draftId.value}: $error")
                }
-        } yield Redirect(routes.UploadSuccessfulController.onPageLoad())
+        } yield Redirect(routes.UploadSuccessfulController.onPageLoad(draftId))
       case Left(error) =>
         logger.warn(s"Failed to save the vehicle spreadsheet sections for draftId ${draftId.value}: $error")
         Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))

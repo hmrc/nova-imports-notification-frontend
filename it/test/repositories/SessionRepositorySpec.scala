@@ -170,67 +170,15 @@ class SessionRepositorySpec
     }
   }
 
-  ".getCurrent" - {
-
-    "must return the user's own record when they are not on a draft" in {
-
-      repository.set(UserAnswers("user-1", Json.obj("answer" -> "pre-draft"))).futureValue
-
-      val current = repository.getCurrent("user-1").futureValue.value
-
-      current.id mustEqual "user-1"
-    }
-
-    "must return the record of the draft the user is on" in {
-
-      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
-
-      val current = repository.getCurrent("user-1").futureValue.value
-
-      current.id mustEqual "user-1::draft::111"
-      (current.data \ "answer").as[String] mustEqual "draft 1"
-    }
+  ".startDraft for two drafts" - {
 
     "must keep two drafts' answers apart" in {
 
       repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
       repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 2")), DraftId("222")).futureValue
 
-      (repository.getCurrent("user-1").futureValue.value.data \ "answer").as[String] mustEqual "draft 2"
-      (repository.get("user-1::draft::111").futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
-    }
-
-    "must move a session saved before drafts had their own records into the draft's record" in {
-
-      val legacy = UserAnswers("user-1", Json.obj("answer" -> "legacy")).set(DraftIdPage, DraftId("111")).get
-      repository.set(legacy).futureValue
-
-      val current = repository.getCurrent("user-1").futureValue.value
-
-      current.id mustEqual "user-1::draft::111"
-      (current.data \ "answer").as[String] mustEqual "legacy"
-      repository.get("user-1::draft::111").futureValue mustBe defined
-    }
-
-    "must return None when the user has no record" in {
-
-      repository.getCurrent("nobody").futureValue mustBe None
-    }
-  }
-
-  ".makeCurrent" - {
-
-    "must point the user's record at the draft, keeping the rest of the record" in {
-
-      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("selected" -> "client A")), UserAnswers("user-1"), DraftId("111")).futureValue
-      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("selected" -> "client A")), UserAnswers("user-1"), DraftId("222")).futureValue
-
-      repository.makeCurrent("user-1", DraftId("111")).futureValue
-
-      val userRecord = repository.get("user-1").futureValue.value
-      userRecord.get(DraftIdPage).value mustEqual DraftId("111")
-      (userRecord.data \ "selected").as[String] mustEqual "client A"
-      repository.getCurrent("user-1").futureValue.value.id mustEqual "user-1::draft::111"
+      (repository.getDraft("user-1", DraftId("111")).futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
+      (repository.getDraft("user-1", DraftId("222")).futureValue.value.data \ "answer").as[String] mustEqual "draft 2"
     }
   }
 
@@ -261,6 +209,23 @@ class SessionRepositorySpec
       repository.get("user-1::draft::222").futureValue mustBe None
       repository.get("user-10").futureValue mustBe defined
       repository.get("user-10::draft::333").futureValue mustBe defined
+    }
+  }
+
+  ".keepAliveAll" - {
+
+    "must update lastUpdated on the user's record and all their draft records, and no one else's" in {
+
+      val old = Instant.ofEpochSecond(1)
+      insert(UserAnswers("user-1", lastUpdated = old)).futureValue
+      insert(UserAnswers("user-1::draft::111", lastUpdated = old)).futureValue
+      insert(UserAnswers("user-10::draft::333", lastUpdated = old)).futureValue
+
+      repository.keepAliveAll("user-1").futureValue mustEqual true
+
+      find(Filters.equal("_id", "user-1")).futureValue.head.lastUpdated mustEqual instant
+      find(Filters.equal("_id", "user-1::draft::111")).futureValue.head.lastUpdated mustEqual instant
+      find(Filters.equal("_id", "user-10::draft::333")).futureValue.head.lastUpdated mustEqual old
     }
   }
 

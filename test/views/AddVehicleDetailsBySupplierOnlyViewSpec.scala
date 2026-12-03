@@ -42,7 +42,7 @@ class AddVehicleDetailsBySupplierOnlyViewSpec extends SpecBase with Matchers wit
     super.afterAll()
   }
 
-  private def render(): String = view().toString
+  private def render(): String = view(testDraftId).toString
 
   "AddVehicleDetailsBySupplierOnlyView" - {
 
@@ -71,7 +71,7 @@ class AddVehicleDetailsBySupplierOnlyViewSpec extends SpecBase with Matchers wit
     "must post the form back to this page" in {
       val html = render()
 
-      html must include(s"""action="${routes.AddVehicleDetailsController.onSubmit().url}"""")
+      html must include(s"""action="${routes.AddVehicleDetailsController.onSubmit(testDraftId).url}"""")
     }
 
     "must set the page title" in {

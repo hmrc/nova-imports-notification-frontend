@@ -48,7 +48,8 @@ class AddVehicleDetailsLightCommercialViewSpec extends SpecBase with Matchers wi
   val form: Form[LightCommercialVehicleDetails] = formProvider()
 
   def submitCall: Call =
-    controllers.vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.AddVehicleDetailsLightCommercialController
+      .supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   "AddVehicleDetailsLightCommercialViewSpec" - {
 

@@ -59,33 +59,33 @@ class YourDetailsCheckYourAnswersViewSpec extends SpecBase with Matchers with Be
   "YourDetailsCheckYourAnswersView" - {
 
     "must render the correct heading" in {
-      val html: String = view(userContext, answers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, answers)(request, msgs).toString
 
       html must include(msgs("yourDetailsCheckYourAnswers.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(userContext, answers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, answers)(request, msgs).toString
 
       html must include(msgs("yourDetailsCheckYourAnswers.title"))
       html must include("<title>Check your answers - your details - Notification of Vehicle Arrivals - GOV.UK</title>")
     }
 
     "must render the caption" in {
-      val html: String = view(userContext, answers)(request, msgs).toString
+      val html: String = view(testDraftId, userContext, answers)(request, msgs).toString
 
       html must include(msgs("yourDetailsCheckYourAnswers.caption"))
       html must include("govuk-caption-l")
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(userContext, answers, request, msgs).toString
+      val html: String = view.render(testDraftId, userContext, answers, request, msgs).toString
 
       html must include(msgs("yourDetailsCheckYourAnswers.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(userContext, answers)(request, msgs).toString
+      val html: String = view.f(testDraftId, userContext, answers)(request, msgs).toString
 
       html must include(msgs("yourDetailsCheckYourAnswers.heading"))
     }

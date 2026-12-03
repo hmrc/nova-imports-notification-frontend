@@ -21,7 +21,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.{BaseController, supplierdetails}
 import forms.IsSupplierVatRegisteredFormProvider
 import models.requests.DataRequest
-import models.{CheckMode, Mode, SupplierNumber, UserAnswers}
+import models.{CheckMode, DraftId, Mode, SupplierNumber, UserAnswers}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.{IsSupplierVatRegisteredPage, SupplierVatRegistrationNumberPage}
 import play.api.data.Form
@@ -48,17 +48,17 @@ class IsSupplierVatRegisteredController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)) { implicit request =>
-      Ok(view(form.withDefault(request.userAnswers.get(IsSupplierVatRegisteredPage(supplierNumber))), supplierNumber, mode))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(IsSupplierVatRegisteredPage(supplierNumber))), supplierNumber, mode))
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, supplierNumber, mode))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, supplierNumber, mode))),
           value =>
             for {
               updatedAnswers  <- Future.fromTry(saveSessionDataOnAnswerChange(value, request.userAnswers, supplierNumber, mode))
@@ -68,10 +68,10 @@ class IsSupplierVatRegisteredController @Inject() (
               value match {
                 case true =>
                   supplierdetails.routes.SupplierVatRegistrationDetailsController
-                    .onPageLoad(supplierNumber, mode)
+                    .onPageLoad(draftId, supplierNumber, mode)
                 case false =>
                   supplierdetails.routes.SupplierDetailsCheckYourAnswersController
-                    .onPageLoad(supplierNumber)
+                    .onPageLoad(draftId, supplierNumber)
               }
             )
         )

@@ -44,17 +44,17 @@ class VehicleSpreadsheetUploadViewSpec extends SpecBase with Matchers with Befor
     super.afterAll()
   }
 
-  private val removeUrl              = routes.AddVehicleDetailsController.onPageLoad()
-  private val statusUrl              = routes.VehicleSpreadsheetUploadController.status().url
+  private val removeUrl              = routes.AddVehicleDetailsController.onPageLoad(testDraftId)
+  private val statusUrl              = routes.VehicleSpreadsheetUploadController.status(testDraftId).url
   private val refreshIntervalSeconds = 3
   private val maxPollSeconds         = 120
-  private val cancelUrl              = routes.UploadVehicleSpreadsheetController.onPageLoad().url
-  private val problemUploadingUrl    = routes.UploadSpreadsheetErrorUnknownController.onPageLoad().url
+  private val cancelUrl              = routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId).url
+  private val problemUploadingUrl    = routes.UploadSpreadsheetErrorUnknownController.onPageLoad(testDraftId).url
 
-  private val continueUrl = routes.CheckVehicleSpreadsheetDetailsController.onPageLoad()
+  private val continueUrl = routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(testDraftId)
 
   private def htmlFor(isFinal: Boolean, fileName: Option[String] = None, continueUrl: Option[play.api.mvc.Call] = None): String =
-    view(isFinal, fileName, removeUrl, statusUrl, refreshIntervalSeconds, maxPollSeconds, continueUrl).toString
+    view(testDraftId, isFinal, fileName, removeUrl, statusUrl, refreshIntervalSeconds, maxPollSeconds, continueUrl).toString
 
   "VehicleSpreadsheetUploadView" - {
 
@@ -124,7 +124,7 @@ class VehicleSpreadsheetUploadViewSpec extends SpecBase with Matchers with Befor
 
       html must include(s"""id="refreshLink"""")
       html must include(msgs("vehicleSpreadsheetUpload.refreshPageLink"))
-      html must include(routes.VehicleSpreadsheetUploadController.onPageLoad().url)
+      html must include(routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId).url)
       html must include("refreshLink.remove()")
 
       html.indexOf(s"""id="refreshLink"""") must be < html.indexOf("refreshLink.remove()")

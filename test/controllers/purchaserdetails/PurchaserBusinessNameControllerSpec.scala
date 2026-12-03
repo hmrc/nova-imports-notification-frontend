@@ -43,12 +43,12 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
 
   val formProvider                          = new PurchaserBusinessNameFormProvider()
   val form                                  = formProvider()
-  lazy val purchaserBusinessNameRoute       = purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(NormalMode).url
-  lazy val purchaserBusinessNameChangeRoute = purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(CheckMode).url
+  lazy val purchaserBusinessNameRoute       = purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(testDraftId, NormalMode).url
+  lazy val purchaserBusinessNameChangeRoute = purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(testDraftId, CheckMode).url
   val validName                             = "Acme Trading Co Ltd"
 
   val requiredAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
     .unsafeSet(PurchaserBusinessOrIndividualPage, PurchaserBusinessOrIndividual.NonVatRegisteredBusiness)
 
@@ -66,7 +66,7 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[PurchaserBusinessNameView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -84,7 +84,7 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(validName), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(validName), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -159,7 +159,7 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -180,7 +180,7 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -200,13 +200,13 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised for a GET when the purchaser is not on behalf of a purchaser" in {
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
@@ -222,7 +222,7 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
 
     "must redirect to Unauthorised for a GET when the purchaser is not a non-VAT registered business" in {
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
@@ -254,7 +254,7 @@ class PurchaserBusinessNameControllerSpec extends SpecBase with MockitoSugar {
 
     "must redirect to Unauthorised for a POST when the breadcrumb is missing" in {
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 

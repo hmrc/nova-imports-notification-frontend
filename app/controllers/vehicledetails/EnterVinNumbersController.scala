@@ -55,39 +55,41 @@ class EnterVinNumbersController @Inject() (
 
   val form: Form[String] = formProvider()
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
+        handlePageLoad(vehicleNumber, routes.EnterVinNumbersController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode))
+      }
+
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
-        handlePageLoad(vehicleNumber, routes.EnterVinNumbersController.supplierOnSubmit(supplierNumber, vehicleNumber, mode))
+        handlePageLoad(vehicleNumber, routes.EnterVinNumbersController.importOnSubmit(draftId, importNumber, vehicleNumber, mode))
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
-      implicit request =>
-        handlePageLoad(vehicleNumber, routes.EnterVinNumbersController.importOnSubmit(importNumber, vehicleNumber, mode))
-    }
-
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           vehicleNumber,
-          routes.EnterVinNumbersController.supplierOnSubmit(supplierNumber, vehicleNumber, mode),
+          routes.EnterVinNumbersController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode),
           journey = "supplier",
           groupNumber = supplierNumber.value,
-          nextPage = nextPageFor(mode, routes.CheckVinNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber, page = 1))
+          nextPage = nextPageFor(mode, routes.CheckVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, page = 1))
         )
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handleSubmit(
           vehicleNumber,
-          routes.EnterVinNumbersController.importOnSubmit(importNumber, vehicleNumber, mode),
+          routes.EnterVinNumbersController.importOnSubmit(draftId, importNumber, vehicleNumber, mode),
           journey = "import",
           groupNumber = importNumber.value,
-          nextPage = nextPageFor(mode, routes.CheckVinNumbersController.importOnPageLoad(importNumber, vehicleNumber, page = 1))
+          nextPage = nextPageFor(mode, routes.CheckVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, page = 1))
         )
     }
 

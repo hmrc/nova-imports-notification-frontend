@@ -56,7 +56,7 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
   private val v          = VehicleNumber(1)
   private val countries  = Seq(Country("FR", "France"))
   private val currencies = Seq(Currency("BGN", "Bulgarian lev"))
-  private val submit     = routes.ConfirmVehicleDetailsController.supplierOnSubmit(s, v)
+  private val submit     = routes.ConfirmVehicleDetailsController.supplierOnSubmit(testDraftId, s, v)
 
   private val bothDates: UserAnswers = emptyUserAnswers
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
@@ -72,7 +72,7 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
     .unsafeSet(AddVehicleTypePage(v), AddVehicleType.Car)
 
   private def supplierDoc(answers: UserAnswers): Document =
-    Jsoup.parse(view(ConfirmVehicleDetailsHelper.supplierSummaryList(answers, s, v, countries, currencies), submit).toString)
+    Jsoup.parse(view(ConfirmVehicleDetailsHelper.supplierSummaryList(testDraftId, answers, s, v, countries, currencies), submit).toString)
 
   private val importAnswers: UserAnswers = emptyUserAnswers
     .unsafeSet(DateOfFirstRegistrationKnownPage(v), true)
@@ -83,8 +83,8 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
   private def importDocFor(answers: UserAnswers): Document =
     Jsoup.parse(
       view(
-        ConfirmVehicleDetailsHelper.importSummaryList(answers, i, v, countries),
-        routes.ConfirmVehicleDetailsController.importOnSubmit(i, v)
+        ConfirmVehicleDetailsHelper.importSummaryList(testDraftId, answers, i, v, countries),
+        routes.ConfirmVehicleDetailsController.importOnSubmit(testDraftId, i, v)
       ).toString
     )
 
@@ -174,15 +174,15 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
 
     "must render each Change link in check mode with its visually hidden text" in {
       val expected = Seq(
-        "vehicleDates"               -> routes.VehicleDatesController.onPageLoad(s, v, CheckMode),
-        "dateOfFirstRegistration"    -> routes.DateOfFirstRegistrationController.supplierOnPageLoad(s, v, CheckMode),
-        "countryOfFirstRegistration" -> routes.CountryOfFirstRegistrationController.supplierOnPageLoad(s, v, CheckMode),
-        "dateOfAvailability"         -> routes.DateOfAvailabilityController.onPageLoad(s, v, CheckMode),
-        "purchaseInvoiceDate"        -> routes.PurchaseInvoiceDateController.onPageLoad(s, v, CheckMode),
-        "purchaseInvoiceNumber"      -> routes.PurchaseInvoiceNumberController.onPageLoad(s, v, CheckMode),
-        "totalAmountPaid"            -> routes.TotalAmountPaidController.onPageLoadSupplier(s, v, CheckMode),
-        "currency"                   -> routes.PaymentCurrencyController.supplierOnPageLoad(s, v, CheckMode),
-        "vehicleType"                -> routes.AddVehicleTypeController.supplierOnPageLoad(s, v, CheckMode)
+        "vehicleDates"               -> routes.VehicleDatesController.onPageLoad(testDraftId, s, v, CheckMode),
+        "dateOfFirstRegistration"    -> routes.DateOfFirstRegistrationController.supplierOnPageLoad(testDraftId, s, v, CheckMode),
+        "countryOfFirstRegistration" -> routes.CountryOfFirstRegistrationController.supplierOnPageLoad(testDraftId, s, v, CheckMode),
+        "dateOfAvailability"         -> routes.DateOfAvailabilityController.onPageLoad(testDraftId, s, v, CheckMode),
+        "purchaseInvoiceDate"        -> routes.PurchaseInvoiceDateController.onPageLoad(testDraftId, s, v, CheckMode),
+        "purchaseInvoiceNumber"      -> routes.PurchaseInvoiceNumberController.onPageLoad(testDraftId, s, v, CheckMode),
+        "totalAmountPaid"            -> routes.TotalAmountPaidController.onPageLoadSupplier(testDraftId, s, v, CheckMode),
+        "currency"                   -> routes.PaymentCurrencyController.supplierOnPageLoad(testDraftId, s, v, CheckMode),
+        "vehicleType"                -> routes.AddVehicleTypeController.supplierOnPageLoad(testDraftId, s, v, CheckMode)
       )
 
       expected.foreach { case (field, call) =>
@@ -221,7 +221,7 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
         label("vehicleType")
       )
       changeLinkFor(availabilityDoc, label("noPurchaseInvoiceReason")).attr("href") mustEqual
-        routes.NoPurchaseInvoiceReasonController.onPageLoad(s, v, CheckMode).url
+        routes.NoPurchaseInvoiceReasonController.onPageLoad(testDraftId, s, v, CheckMode).url
     }
 
     "must show the first registration and purchase invoice rows, without the date of availability or reason, when those two dates are selected" in {
@@ -275,15 +275,15 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
       )
       valueFor(importDoc, label("dateOfFirstRegistrationKnown")) mustEqual msgs("site.yes")
       changeLinkFor(importDoc, label("dateOfFirstRegistrationKnown")).attr("href") mustEqual
-        routes.DateOfFirstRegistrationKnownController.onPageLoad(i, v, CheckMode).url
+        routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, i, v, CheckMode).url
       changeLinkFor(importDoc, label("dateOfFirstRegistrationKnown")).select(".govuk-visually-hidden").text mustEqual
         msgs("confirmVehicleDetails.dateOfFirstRegistrationKnown.change.hidden")
       changeLinkFor(importDoc, label("dateOfFirstRegistration")).attr("href") mustEqual
-        routes.DateOfFirstRegistrationController.importOnPageLoad(i, v, CheckMode).url
+        routes.DateOfFirstRegistrationController.importOnPageLoad(testDraftId, i, v, CheckMode).url
       changeLinkFor(importDoc, label("countryOfFirstRegistration")).attr("href") mustEqual
-        routes.CountryOfFirstRegistrationController.importOnPageLoad(i, v, CheckMode).url
+        routes.CountryOfFirstRegistrationController.importOnPageLoad(testDraftId, i, v, CheckMode).url
       changeLinkFor(importDoc, label("vehicleType")).attr("href") mustEqual
-        routes.AddVehicleTypeController.importOnPageLoad(i, v, CheckMode).url
+        routes.AddVehicleTypeController.importOnPageLoad(testDraftId, i, v, CheckMode).url
     }
 
     "must hide the date and country of first registration for an import vehicle when the date of first registration is not known" in {
@@ -294,7 +294,7 @@ class ConfirmVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAn
     }
 
     "must render the same content via the render and f methods" in {
-      val list = ConfirmVehicleDetailsHelper.supplierSummaryList(bothDates, s, v, countries, currencies)
+      val list = ConfirmVehicleDetailsHelper.supplierSummaryList(testDraftId, bothDates, s, v, countries, currencies)
 
       view.render(list, submit, request, msgs).toString must include(msgs("confirmVehicleDetails.heading"))
       view.f(list, submit)(request, msgs).toString      must include(msgs("confirmVehicleDetails.heading"))

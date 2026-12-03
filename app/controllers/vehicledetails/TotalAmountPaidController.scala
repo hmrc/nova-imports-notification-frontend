@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.TotalAmountPaidFormProvider
 import models.requests.DataRequest
-import models.{ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{DraftId, ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.TotalAmountPaidPage
@@ -53,35 +53,37 @@ class TotalAmountPaidController @Inject() (
 
   val form: Form[String] = formProvider()
 
-  def onPageLoadSupplier(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def onPageLoadSupplier(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
-        onPageLoad(vehicleNumber, None, routes.TotalAmountPaidController.onSubmitSupplier(supplierNumber, vehicleNumber, mode))
+        onPageLoad(vehicleNumber, None, routes.TotalAmountPaidController.onSubmitSupplier(draftId, supplierNumber, vehicleNumber, mode))
     }
 
-  def onPageLoadImport(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      onPageLoad(
-        vehicleNumber,
-        VehicleDetailsInset(request.userAnswers, vehicleNumber),
-        routes.TotalAmountPaidController.onSubmitImport(importNumber, vehicleNumber, mode)
-      )
-    }
-
-  def onSubmitSupplier(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def onPageLoadImport(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
-        onSubmit(vehicleNumber, mode, None, routes.TotalAmountPaidController.onSubmitSupplier(supplierNumber, vehicleNumber, mode))
+        onPageLoad(
+          vehicleNumber,
+          VehicleDetailsInset(request.userAnswers, vehicleNumber),
+          routes.TotalAmountPaidController.onSubmitImport(draftId, importNumber, vehicleNumber, mode)
+        )
     }
 
-  def onSubmitImport(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def onSubmitSupplier(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
+        onSubmit(vehicleNumber, mode, None, routes.TotalAmountPaidController.onSubmitSupplier(draftId, supplierNumber, vehicleNumber, mode))
+      }
+
+  def onSubmitImport(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         onSubmit(
           vehicleNumber,
           mode,
           VehicleDetailsInset(request.userAnswers, vehicleNumber),
-          routes.TotalAmountPaidController.onSubmitImport(importNumber, vehicleNumber, mode)
+          routes.TotalAmountPaidController.onSubmitImport(draftId, importNumber, vehicleNumber, mode)
         )
     }
 

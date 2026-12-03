@@ -25,7 +25,7 @@ import models.AddImportVehicleDetails.ByImportEntryNumber
 import models.requests.DataRequest
 
 import javax.inject.Inject
-import models.{AddImportVehicleDetails, Mode, NormalMode, NovaUserType}
+import models.{AddImportVehicleDetails, DraftId, Mode, NormalMode, NovaUserType}
 import navigation.Navigator
 import pages.sections.vehicledetails.AddImportVehicleDetailsPage
 import pages.sections.initialquestions.VehicleFromEuPage
@@ -54,43 +54,45 @@ class AddImportVehicleDetailsController @Inject() (
 
   val form: Form[AddImportVehicleDetails] = formProvider()
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    if (request.userContext.isAgentWithoutClient) {
-      Ok(viewNoSpreadsheet(form.withDefault(Some(ByImportEntryNumber)), mode))
-    } else {
-      Ok(view(form.withDefault(request.userAnswers.get(AddImportVehicleDetailsPage)), mode, appConfig.multipleVehiclesSpreadsheetsUrl))
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+      if (request.userContext.isAgentWithoutClient) {
+        Ok(viewNoSpreadsheet(draftId, form.withDefault(Some(ByImportEntryNumber)), mode))
+      } else {
+        Ok(view(draftId, form.withDefault(request.userAnswers.get(AddImportVehicleDetailsPage)), mode, appConfig.multipleVehiclesSpreadsheetsUrl))
+      }
     }
-  }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    if (request.userContext.isAgentWithoutClient) {
-      addImportAndRedirect()
-    } else {
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, appConfig.multipleVehiclesSpreadsheetsUrl))),
-          {
-            // choosing to add by import entry number sets up a new import collection in the session,
-            // bypasses the Navigator, which cannot allocate the import number
-            case AddImportVehicleDetails.ByImportEntryNumber => addImportAndRedirect()
-            case value                                       =>
-              for {
-                updatedAnswers <- Future.fromTry(request.userAnswers.set(AddImportVehicleDetailsPage, value))
-                _              <- sessionRepository.set(updatedAnswers)
-              } yield Redirect(
-                navigator.nextPage(AddImportVehicleDetailsPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
-              )
-          }
-        )
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      if (request.userContext.isAgentWithoutClient) {
+        addImportAndRedirect(draftId)
+      } else {
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode, appConfig.multipleVehiclesSpreadsheetsUrl))),
+            {
+              // choosing to add by import entry number sets up a new import collection in the session,
+              // bypasses the Navigator, which cannot allocate the import number
+              case AddImportVehicleDetails.ByImportEntryNumber => addImportAndRedirect(draftId)
+              case value                                       =>
+                for {
+                  updatedAnswers <- Future.fromTry(request.userAnswers.set(AddImportVehicleDetailsPage, value))
+                  _              <- sessionRepository.set(updatedAnswers)
+                } yield Redirect(
+                  navigator.nextPage(AddImportVehicleDetailsPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
+                )
+            }
+          )
+      }
     }
-  }
 
-  private def addImportAndRedirect()(implicit request: DataRequest[?]): Future[Result] =
+  private def addImportAndRedirect(draftId: DraftId)(implicit request: DataRequest[?]): Future[Result] =
     for {
       updatedAnswers <- Future.fromTry(request.userAnswers.set(AddImportVehicleDetailsPage, AddImportVehicleDetails.ByImportEntryNumber))
       importNumber   <- importService.add(updatedAnswers)
-    } yield Redirect(routes.ImportEntryNumberController.onPageLoad(importNumber, NormalMode))
+    } yield Redirect(routes.ImportEntryNumberController.onPageLoad(draftId, importNumber, NormalMode))
 }
 
 object AddImportVehicleDetailsController {

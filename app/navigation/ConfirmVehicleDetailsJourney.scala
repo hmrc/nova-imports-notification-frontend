@@ -17,13 +17,13 @@
 package navigation
 
 import controllers.vehicledetails.routes
-import models.{AddVehicleType, CheckMode, ImportNumber, NormalMode, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
+import models.{AddVehicleType, CheckMode, DraftId, ImportNumber, NormalMode, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
 import pages.sections.vehicledetails.*
 import play.api.mvc.Call
 
 object ConfirmVehicleDetailsJourney {
 
-  def supplierFirstUnanswered(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[Call] = {
+  def supplierFirstUnanswered(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[Call] = {
     val dates = answers.get(VehicleDatesPage(supplierNumber, vehicleNumber)).getOrElse(Set.empty)
 
     val firstRegistration = dates.contains(VehicleDates.FirstRegistration)
@@ -34,133 +34,133 @@ object ConfirmVehicleDetailsJourney {
       (
         true,
         dates.nonEmpty && !dates.contains(VehicleDates.NoDates),
-        routes.VehicleDatesController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.VehicleDatesController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         firstRegistration,
         answers.get(DateOfFirstRegistrationPage(vehicleNumber)).isDefined,
-        routes.DateOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.DateOfFirstRegistrationController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         firstRegistration,
         answers.get(CountryOfFirstRegistrationPage(vehicleNumber)).isDefined,
-        routes.CountryOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.CountryOfFirstRegistrationController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         madeAvailable,
         answers.get(DateOfAvailabilityPage(supplierNumber, vehicleNumber)).isDefined,
-        routes.DateOfAvailabilityController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.DateOfAvailabilityController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         invoiceDate,
         answers.get(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber)).isDefined,
-        routes.PurchaseInvoiceDateController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.PurchaseInvoiceDateController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         invoiceDate,
         answers.get(PurchaseInvoiceNumberPage(supplierNumber, vehicleNumber)).isDefined,
-        routes.PurchaseInvoiceNumberController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.PurchaseInvoiceNumberController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         !invoiceDate,
         answers.get(NoPurchaseInvoiceReasonPage(supplierNumber, vehicleNumber)).isDefined,
-        routes.NoPurchaseInvoiceReasonController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.NoPurchaseInvoiceReasonController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         true,
         answers.get(TotalAmountPaidPage(vehicleNumber)).isDefined,
-        routes.TotalAmountPaidController.onPageLoadSupplier(supplierNumber, vehicleNumber, CheckMode)
+        routes.TotalAmountPaidController.onPageLoadSupplier(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         true,
         answers.get(PaymentCurrencyPage(vehicleNumber)).isDefined,
-        routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.PaymentCurrencyController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       ),
       (
         true,
         answers.get(AddVehicleTypePage(vehicleNumber)).isDefined,
-        routes.AddVehicleTypeController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.AddVehicleTypeController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       )
     )
 
     questions.collectFirst { case (required, answered, call) if required && !answered => call }
   }
 
-  def importFirstUnanswered(answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Option[Call] = {
+  def importFirstUnanswered(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Option[Call] = {
     val dateOfFirstRegistrationKnown = answers.get(DateOfFirstRegistrationKnownPage(vehicleNumber))
 
     val questions: Seq[(Boolean, Boolean, Call)] = Seq(
       (
         true,
         dateOfFirstRegistrationKnown.isDefined,
-        routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, vehicleNumber, CheckMode)
+        routes.DateOfFirstRegistrationKnownController.onPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       ),
       (
         dateOfFirstRegistrationKnown.contains(true),
         answers.get(DateOfFirstRegistrationPage(vehicleNumber)).isDefined,
-        routes.DateOfFirstRegistrationController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+        routes.DateOfFirstRegistrationController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       ),
       (
         dateOfFirstRegistrationKnown.contains(true),
         answers.get(CountryOfFirstRegistrationPage(vehicleNumber)).isDefined,
-        routes.CountryOfFirstRegistrationController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+        routes.CountryOfFirstRegistrationController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       ),
       (
         true,
         answers.get(AddVehicleTypePage(vehicleNumber)).isDefined,
-        routes.AddVehicleTypeController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+        routes.AddVehicleTypeController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       )
     )
 
     questions.collectFirst { case (required, answered, call) if required && !answered => call }
   }
 
-  def checkModeRoute(answers: UserAnswers, vehicleNumber: VehicleNumber): Call =
+  def checkModeRoute(draftId: DraftId, answers: UserAnswers, vehicleNumber: VehicleNumber): Call =
     (answers.vehicleSupplierNumber(vehicleNumber), answers.vehicleImportNumber(vehicleNumber)) match {
       case (Some(supplierNumber), _) =>
-        supplierFirstUnanswered(answers, supplierNumber, vehicleNumber)
-          .getOrElse(routes.ConfirmVehicleDetailsController.supplierOnPageLoad(supplierNumber, vehicleNumber))
+        supplierFirstUnanswered(draftId, answers, supplierNumber, vehicleNumber)
+          .getOrElse(routes.ConfirmVehicleDetailsController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber))
       case (None, Some(importNumber)) =>
-        importFirstUnanswered(answers, importNumber, vehicleNumber)
-          .getOrElse(routes.ConfirmVehicleDetailsController.importOnPageLoad(importNumber, vehicleNumber))
+        importFirstUnanswered(draftId, answers, importNumber, vehicleNumber)
+          .getOrElse(routes.ConfirmVehicleDetailsController.importOnPageLoad(draftId, importNumber, vehicleNumber))
       case _ =>
         controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 
-  def confirmedRoute(answers: UserAnswers, vehicleNumber: VehicleNumber): Call =
+  def confirmedRoute(draftId: DraftId, answers: UserAnswers, vehicleNumber: VehicleNumber): Call =
     (
       answers.get(AddVehicleTypePage(vehicleNumber)),
       answers.vehicleSupplierNumber(vehicleNumber),
       answers.vehicleImportNumber(vehicleNumber)
     ) match {
       case (Some(AddVehicleType.Car), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsCarController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsCarController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Car), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsCarController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsCarController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Lcv), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Lcv), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Hcv), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsHeavyCommercialController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsHeavyCommercialController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Hcv), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsHeavyCommercialController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsHeavyCommercialController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.AgriculturalTractor), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.AgriculturalTractor), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Motorcycle), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsMotorcycleController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsMotorcycleController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.Motorcycle), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsMotorcycleController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsMotorcycleController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.MotorCaravan), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsMotorCaravanController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsMotorCaravanController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.MotorCaravan), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsMotorCaravanController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsMotorCaravanController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.ContractorsPlant), Some(supplierNumber), _) =>
-        routes.AddVehicleDetailsContractorsPlantController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsContractorsPlantController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
       case (Some(AddVehicleType.ContractorsPlant), None, Some(importNumber)) =>
-        routes.AddVehicleDetailsContractorsPlantController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+        routes.AddVehicleDetailsContractorsPlantController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
       case _ => controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 }

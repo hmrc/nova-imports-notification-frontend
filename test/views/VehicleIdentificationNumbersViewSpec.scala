@@ -50,7 +50,7 @@ class VehicleIdentificationNumbersViewSpec extends SpecBase with Matchers with B
   val form: Form[VehicleIdentificationNumbersMethod] = new VehicleIdentificationNumbersFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1))
+    controllers.vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1))
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Make Model BodyType</strong>")
 

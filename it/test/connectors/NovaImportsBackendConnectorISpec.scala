@@ -415,44 +415,53 @@ class NovaImportsBackendConnectorISpec
   "createUploadTracking" - {
 
     val draftId = DraftId("DRAFT-001")
-    val url     = s"/nova-imports/draft-notifications/${draftId.value}/create-upload-tracking?isAmendment=false"
+    val successRedirect = "http://localhost:10300/nova-imports/notification/12345/vehicle-spreadsheet-upload"
+    val errorRedirect   = "http://localhost:10300/nova-imports/notification/12345/upload-vehicle-spreadsheet"
+    val path            = s"/nova-imports/draft-notifications/${draftId.value}/create-upload-tracking"
+
+    // Upscan sends the browser back to the redirects, so they must reach the backend unchanged
+    def uploadTrackingRequest =
+      post(urlPathEqualTo(path))
+        .withQueryParam("isAmendment", equalTo("false"))
+        .withQueryParam("successRedirect", equalTo(successRedirect))
+        .withQueryParam("errorRedirect", equalTo(errorRedirect))
 
     "returns NotFound on 404 when there is no draft with that id" in {
       wireMockServer.stubFor(
-        post(urlEqualTo(url))
+        uploadTrackingRequest
           .willReturn(aResponse().withStatus(404).withBody("""{"errorCode":"DRAFT_NOTIFICATION_NOT_FOUND"}"""))
       )
 
-      connector.createUploadTracking(draftId, None).futureValue mustEqual Left(CreateUploadTrackingError.NotFound)
+      connector.createUploadTracking(draftId, None, successRedirect, errorRedirect).futureValue mustEqual Left(CreateUploadTrackingError.NotFound)
     }
 
     "returns Forbidden on 403 when the draft belongs to another user" in {
       wireMockServer.stubFor(
-        post(urlEqualTo(url))
+        uploadTrackingRequest
           .willReturn(aResponse().withStatus(403).withBody("""{"errorCode":"FORBIDDEN"}"""))
       )
 
-      connector.createUploadTracking(draftId, None).futureValue mustEqual Left(CreateUploadTrackingError.Forbidden)
+      connector.createUploadTracking(draftId, None, successRedirect, errorRedirect).futureValue mustEqual Left(CreateUploadTrackingError.Forbidden)
     }
 
     "returns UpstreamError on 502 when upscan-initiate fails" in {
       wireMockServer.stubFor(
-        post(urlEqualTo(url))
+        uploadTrackingRequest
           .willReturn(aResponse().withStatus(502).withBody("upscan unavailable"))
       )
 
-      connector.createUploadTracking(draftId, None).futureValue mustEqual Left(
+      connector.createUploadTracking(draftId, None, successRedirect, errorRedirect).futureValue mustEqual Left(
         CreateUploadTrackingError.UpstreamError(502, "upscan unavailable")
       )
     }
 
     "returns UpstreamError on 201 when the response body cannot be parsed" in {
       wireMockServer.stubFor(
-        post(urlEqualTo(url))
+        uploadTrackingRequest
           .willReturn(aResponse().withStatus(201).withBody("""{"unexpected":"shape"}"""))
       )
 
-      connector.createUploadTracking(draftId, None).futureValue match {
+      connector.createUploadTracking(draftId, None, successRedirect, errorRedirect).futureValue match {
         case Left(CreateUploadTrackingError.UpstreamError(201, message)) =>
           message must startWith("Malformed create upload tracking response")
         case other =>

@@ -24,11 +24,11 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], mode: Mode)(implicit request: Request[_], messages: Messages)
+@(draftId: DraftId, form: Form[_], mode: Mode)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("addImportVehicleDetails.title"))) {
 
-    @formHelper(action = routes.AddImportVehicleDetailsController.onSubmit(mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.AddImportVehicleDetailsController.onSubmit(draftId, mode), Symbol("autoComplete") -> "off") {
 
         <span class="govuk-caption-l">@messages("addImportVehicleDetails.caption")</span>
 

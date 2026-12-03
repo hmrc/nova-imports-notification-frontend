@@ -50,11 +50,11 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
   val importNumber   = ImportNumber(1)
   val vehicleNumber  = VehicleNumber(2)
 
-  lazy val supplierRoute = vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(supplierNumber, vehicleNumber).url
-  lazy val importRoute   = vehicledetails.routes.DeleteVehicleController.importOnPageLoad(importNumber, vehicleNumber).url
+  lazy val supplierRoute = vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber).url
+  lazy val importRoute   = vehicledetails.routes.DeleteVehicleController.importOnPageLoad(testDraftId, importNumber, vehicleNumber).url
 
-  lazy val supplierVehicles = vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber).url
-  lazy val importVehicles   = vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(importNumber).url
+  lazy val supplierVehicles = vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber).url
+  lazy val importVehicles   = vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber).url
 
   private val vehicleDetails = Seq(
     "deleteVehicle.vin"   -> "1ABCD2E03FG456789",
@@ -75,7 +75,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
 
   val supplierAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(DraftVersionIdPage, 3L)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
@@ -84,7 +84,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
 
   val importAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(DraftVersionIdPage, 3L)
       .unsafeSet(VehicleFromEuPage, false)
       .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123-456789A")))
@@ -113,7 +113,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(answers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(answers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(repository)
       )
@@ -143,7 +143,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             form,
             vehicleDetails,
-            vehicledetails.routes.DeleteVehicleController.supplierOnSubmit(supplierNumber, vehicleNumber)
+            vehicledetails.routes.DeleteVehicleController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber)
           )(request, messages(app)).toString
         }
       }
@@ -185,7 +185,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual supplierVehicles
           verify(connector).deleteDraftSections(
-            eqTo(DraftId("DRAFT-001")),
+            eqTo(testDraftId),
             eqTo(Seq("supplier/1/vehicle/2/type", "supplier/1/vehicle/2/details", "supplier/1/vehicle/2/additional-information")),
             eqTo(3L)
           )(any[HeaderCarrier])
@@ -267,7 +267,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised if the supplier number in the URL is not one of the user's suppliers" in {
         mustBeUnauthorised(
           application(classOf[FakeIdentifierAction], Some(supplierAnswers)),
-          vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber).url
+          vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber).url
         )
       }
 
@@ -291,7 +291,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised if the vehicle in the URL is not in the session" in {
         mustBeUnauthorised(
           application(classOf[FakeIdentifierAction], Some(supplierAnswers)),
-          vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(supplierNumber, VehicleNumber(3)).url
+          vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(testDraftId, supplierNumber, VehicleNumber(3)).url
         )
       }
 
@@ -316,7 +316,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             form,
             vehicleDetails,
-            vehicledetails.routes.DeleteVehicleController.importOnSubmit(importNumber, vehicleNumber)
+            vehicledetails.routes.DeleteVehicleController.importOnSubmit(testDraftId, importNumber, vehicleNumber)
           )(request, messages(app)).toString
         }
       }
@@ -345,7 +345,7 @@ class DeleteVehicleControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual importVehicles
           verify(connector).deleteDraftSections(
-            eqTo(DraftId("DRAFT-001")),
+            eqTo(testDraftId),
             eqTo(Seq("import/1/vehicle/2/type", "import/1/vehicle/2/details", "import/1/vehicle/2/additional-information")),
             eqTo(3L)
           )(any[HeaderCarrier])

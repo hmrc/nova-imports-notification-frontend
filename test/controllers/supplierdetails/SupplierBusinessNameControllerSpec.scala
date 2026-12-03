@@ -46,8 +46,10 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new SupplierBusinessNameFormProvider()
   val form         = formProvider()
 
-  lazy val supplierBusinessNameRoute       = supplierdetails.routes.SupplierBusinessNameController.onPageLoad(SupplierNumber(1), NormalMode).url
-  lazy val supplierBusinessNameChangeRoute = supplierdetails.routes.SupplierBusinessNameController.onPageLoad(SupplierNumber(1), CheckMode).url
+  lazy val supplierBusinessNameRoute =
+    supplierdetails.routes.SupplierBusinessNameController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
+  lazy val supplierBusinessNameChangeRoute =
+    supplierdetails.routes.SupplierBusinessNameController.onPageLoad(testDraftId, SupplierNumber(1), CheckMode).url
 
   val validName = "Acme Trading Co Ltd"
 
@@ -60,7 +62,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
     Address(lines = Seq("12 High Street", "Reading"), postcode = Some("RE12 9GC"), country = Country("GB", "United Kingdom"))
 
   private val requiredAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(SupplierBusinessOrIndividualPage(supplierOne), BusinessOrPrivateIndividual.Business)
@@ -75,7 +77,9 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
     val mockBackendConnector  = mock[NovaImportsBackendConnector]
     when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
     when(mockBackendConnector.getEuMemberStates()(any())) thenReturn Future.successful(Right(EuMemberStates(testEuCountries)))
-    when(mockAlfService.initJourney(eqTo(AddressJourney.Supplier(supplierNumber)), eqTo(false), any[Seq[String]])(any[HeaderCarrier]))
+    when(
+      mockAlfService.initJourney(eqTo(testDraftId), eqTo(AddressJourney.Supplier(supplierNumber)), eqTo(false), any[Seq[String]])(any[HeaderCarrier])
+    )
       .thenReturn(Future.successful(Right(journeyUrl)))
 
     val application =
@@ -110,7 +114,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[SupplierBusinessNameView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, SupplierNumber(1), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, SupplierNumber(1), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -127,7 +131,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(validName), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(validName), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -155,7 +159,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
     "must save the supplier's business name and save the SupplierOrBusiness as Business when answer is submitted in CheckMode" in {
 
       val existingAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
       val (application, mockSessionRepository) = applicationWithMockRepository(existingAnswers)
@@ -183,16 +187,18 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
       val mockAlfService                       = application.injector.instanceOf[AddressLookupService]
 
       running(application) {
-        val request = FakeRequest(POST, supplierdetails.routes.SupplierBusinessNameController.onSubmit(supplierOne, CheckMode).url)
+        val request = FakeRequest(POST, supplierdetails.routes.SupplierBusinessNameController.onSubmit(testDraftId, supplierOne, CheckMode).url)
           .withFormUrlEncodedBody(("value", validName))
 
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(supplierOne).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierDetailsCheckYourAnswersController
+          .onPageLoad(testDraftId, supplierOne)
+          .url
 
         savedAnswers(mockSessionRepository).get(SupplierBusinessNamePage(supplierOne)) mustEqual Some(validName)
-        verify(mockAlfService, never()).initJourney(any(), any(), any())(any())
+        verify(mockAlfService, never()).initJourney(eqTo(testDraftId), any(), any(), any())(any())
       }
     }
 
@@ -225,7 +231,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
       val (application, mockSessionRepository) = applicationWithMockRepository(answersForThirdSupplier, supplierThree)
 
       running(application) {
-        val request = FakeRequest(POST, supplierdetails.routes.SupplierBusinessNameController.onSubmit(supplierThree, NormalMode).url)
+        val request = FakeRequest(POST, supplierdetails.routes.SupplierBusinessNameController.onSubmit(testDraftId, supplierThree, NormalMode).url)
           .withFormUrlEncodedBody(("value", validName))
 
         val result = route(application, request).value
@@ -249,7 +255,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(form.bind(Map("value" -> "")), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.bind(Map("value" -> "")), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -270,7 +276,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(form.bind(Map("value" -> tooLong)), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.bind(Map("value" -> tooLong)), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -289,7 +295,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(form.bind(Map("value" -> "Acme#Ltd")), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.bind(Map("value" -> "Acme#Ltd")), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -413,7 +419,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a GET if the supplier type has not been answered" in {
 
       val answersWithoutSupplierType = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
 
@@ -434,7 +440,8 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(requiredAnswers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, supplierdetails.routes.SupplierBusinessNameController.onPageLoad(SupplierNumber(2), NormalMode).url)
+        val request =
+          FakeRequest(GET, supplierdetails.routes.SupplierBusinessNameController.onPageLoad(testDraftId, SupplierNumber(2), NormalMode).url)
 
         val result = route(application, request).value
 
@@ -448,8 +455,9 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(requiredAnswers)).build()
 
       running(application) {
-        val request = FakeRequest(POST, supplierdetails.routes.SupplierBusinessNameController.onSubmit(SupplierNumber(2), NormalMode).url)
-          .withFormUrlEncodedBody(("value", validName))
+        val request =
+          FakeRequest(POST, supplierdetails.routes.SupplierBusinessNameController.onSubmit(testDraftId, SupplierNumber(2), NormalMode).url)
+            .withFormUrlEncodedBody(("value", validName))
 
         val result = route(application, request).value
 
@@ -461,7 +469,7 @@ class SupplierBusinessNameControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a GET if the user has no suppliers" in {
 
       val answersWithoutSuppliers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
 
       val application = applicationBuilder(userAnswers = Some(answersWithoutSuppliers)).build()

@@ -21,7 +21,7 @@ import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import models.requests.DataRequest
-import models.{SupplierNumber, VehicleDates, VehicleNumber}
+import models.{DraftId, SupplierNumber, VehicleDates, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.VehicleDatesPage
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -41,9 +41,10 @@ class NoVehicleDatesController @Inject() (
 
   import NoVehicleDatesController.*
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      Ok(view(appConfig.personalTransportUnitUrl))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(view(appConfig.personalTransportUnitUrl))
     }
 }
 

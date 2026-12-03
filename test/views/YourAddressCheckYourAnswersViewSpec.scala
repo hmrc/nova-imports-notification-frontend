@@ -55,50 +55,50 @@ class YourAddressCheckYourAnswersViewSpec extends SpecBase with Matchers with Be
   "YourAddressCheckYourAnswersView" - {
 
     "must render the correct heading" in {
-      val html: String = view(answers)(request, msgs).toString
+      val html: String = view(testDraftId, answers)(request, msgs).toString
 
       html must include(msgs("yourAddressCheckYourAnswers.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(answers)(request, msgs).toString
+      val html: String = view(testDraftId, answers)(request, msgs).toString
 
       html must include(msgs("yourAddressCheckYourAnswers.title"))
     }
 
     "must render the caption" in {
-      val html: String = view(answers)(request, msgs).toString
+      val html: String = view(testDraftId, answers)(request, msgs).toString
 
       html must include(msgs("yourAddressCheckYourAnswers.caption"))
       html must include("govuk-caption-l")
     }
 
     "must render the address with each line on its own line" in {
-      val html: String = view(answers)(request, msgs).toString
+      val html: String = view(testDraftId, answers)(request, msgs).toString
 
       html must include("12 High Street<br>Reading<br>RE12 9GC")
     }
 
     "must send the change link back to the start of the address journey" in {
-      val html: String = view(answers)(request, msgs).toString
+      val html: String = view(testDraftId, answers)(request, msgs).toString
 
-      html must include(routes.YourAddressCheckYourAnswersController.onChangeAddress().url)
+      html must include(routes.YourAddressCheckYourAnswersController.onChangeAddress(testDraftId).url)
     }
 
     "must render a continue button" in {
-      val html: String = view(answers)(request, msgs).toString
+      val html: String = view(testDraftId, answers)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(answers, request, msgs).toString
+      val html: String = view.render(testDraftId, answers, request, msgs).toString
 
       html must include(msgs("yourAddressCheckYourAnswers.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(answers)(request, msgs).toString
+      val html: String = view.f(testDraftId, answers)(request, msgs).toString
 
       html must include(msgs("yourAddressCheckYourAnswers.heading"))
     }

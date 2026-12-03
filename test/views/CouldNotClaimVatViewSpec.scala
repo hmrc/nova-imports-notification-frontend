@@ -50,7 +50,7 @@ class CouldNotClaimVatViewSpec extends SpecBase with Matchers with BeforeAndAfte
   val form: Form[Boolean] = new CouldNotClaimVatFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.CouldNotClaimVatController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.CouldNotClaimVatController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

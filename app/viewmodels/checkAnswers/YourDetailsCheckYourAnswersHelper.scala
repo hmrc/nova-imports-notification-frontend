@@ -16,21 +16,21 @@
 
 package viewmodels.checkAnswers
 
-import models.{UserAnswers, UserContext}
+import models.{DraftId, UserAnswers, UserContext}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
 import viewmodels.govuk.summarylist.*
 
 object YourDetailsCheckYourAnswersHelper {
 
-  def buildSummaryList(userContext: UserContext, answers: UserAnswers)(implicit messages: Messages): SummaryList =
-    SummaryListViewModel(rows = buildRows(answers))
+  def buildSummaryList(draftId: DraftId, userContext: UserContext, answers: UserAnswers)(implicit messages: Messages): SummaryList =
+    SummaryListViewModel(rows = buildRows(draftId, answers))
 
-  private def buildRows(answers: UserAnswers)(implicit messages: Messages) =
+  private def buildRows(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages) =
     Seq(
-      BusinessNameSummary.row(answers),
-      AddYourNameSummary.row(answers),
-      PhoneNumberSummary.row(answers),
-      EmailAddressSummary.row(answers)
+      BusinessNameSummary.row(draftId, answers),
+      AddYourNameSummary.row(draftId, answers),
+      PhoneNumberSummary.row(draftId, answers),
+      EmailAddressSummary.row(draftId, answers)
     ).flatten
 }

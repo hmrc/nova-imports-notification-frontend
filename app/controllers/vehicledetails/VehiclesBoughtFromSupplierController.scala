@@ -23,7 +23,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.VehiclesBoughtFromSupplierController.*
 import forms.AdditionalVehicleFormProvider
 import models.requests.DataRequest
-import models.{AddVehicleType, NormalMode, NumberOfVehicles, OneMultiVehicle, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
+import models.{AddVehicleType, DraftId, NormalMode, NumberOfVehicles, OneMultiVehicle, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
 import pages.ValidatedVinListPage
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.*
@@ -52,33 +52,33 @@ class VehiclesBoughtFromSupplierController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
-      renderPage(supplierNumber, form).map(Ok(_))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+      renderPage(draftId, supplierNumber, form).map(Ok(_))
     }
 
-  def onSubmit(supplierNumber: SupplierNumber): Action[AnyContent] = {
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] = {
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
 
       if (getVehicleNumbersForSupplier(supplierNumber).isEmpty) {
         // AVD2 Add Vehicle pressed
         vehicleService.addForSupplier(request.userAnswers, supplierNumber).flatMap { vehicleNumber =>
-          Future.successful(Redirect(routes.VehicleDatesController.onPageLoad(supplierNumber, vehicleNumber, NormalMode)))
+          Future.successful(Redirect(routes.VehicleDatesController.onPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)))
         }
       } else {
         form
           .bindFromRequest()
           .fold(
-            formWithErrors => renderPage(supplierNumber, formWithErrors).map(BadRequest(_)),
+            formWithErrors => renderPage(draftId, supplierNumber, formWithErrors).map(BadRequest(_)),
             addAnotherVehicleAns =>
               if (addAnotherVehicleAns) {
                 // AVD12 Yes answered
                 vehicleService.addForSupplier(request.userAnswers, supplierNumber).map { vehicleNumber =>
-                  Redirect(routes.VehicleDatesController.onPageLoad(supplierNumber, vehicleNumber, NormalMode))
+                  Redirect(routes.VehicleDatesController.onPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode))
                 }
               } else {
                 // AVD12 No answered
-                Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad()))
+                Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId)))
               }
           )
       }
@@ -92,7 +92,9 @@ class VehiclesBoughtFromSupplierController @Inject() (
     }
   }
 
-  private def renderPage(supplierNumber: SupplierNumber, formWithErrors: Form[Boolean])(implicit request: DataRequest[?]): Future[Html] = {
+  private def renderPage(draftId: DraftId, supplierNumber: SupplierNumber, formWithErrors: Form[Boolean])(implicit
+    request: DataRequest[?]
+  ): Future[Html] = {
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
     val vehicleNumbers = getVehicleNumbersForSupplier(supplierNumber)
@@ -121,9 +123,10 @@ class VehiclesBoughtFromSupplierController @Inject() (
 
     supplierService.supplierName(request.userAnswers, request.userContext, supplierNumber).map { name =>
       view(
+        draftId,
         formWithErrors,
         Pager.page(vehicleVinSummarySeq, page = 1),
-        pageNumber => routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber).url,
+        pageNumber => routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber).url,
         name,
         supplierNumber,
         appConfig.personalTransportUnitUrl

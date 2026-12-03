@@ -44,7 +44,7 @@ class AddingMultipleVehiclesErrorViewSpec extends SpecBase with Matchers with Be
     super.afterAll()
   }
 
-  val reviewVehiclesUrl: Call = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(1))
+  val reviewVehiclesUrl: Call = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1))
 
   lazy val document: Document = Jsoup.parse(view(reviewVehiclesUrl)(request, msgs).toString)
 

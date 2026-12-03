@@ -39,12 +39,12 @@ class PurchaserAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val result = PurchaserAddressSummary.row(userAnswers).value
+      val result = PurchaserAddressSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("purchaserAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "12 High Street<br>Reading<br>RE12 9GC"
-      result.actions.value.items.head.href mustBe routes.PurchaserAddressCheckYourAnswersController.onChangeAddress().url
+      result.actions.value.items.head.href mustBe routes.PurchaserAddressCheckYourAnswersController.onChangeAddress(testDraftId).url
     }
 
     "must format an overseas address with the postcode at end and then the country name afterwards" in {
@@ -56,7 +56,7 @@ class PurchaserAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val value = PurchaserAddressSummary.row(userAnswers).value.value.content.asHtml.toString
+      val value = PurchaserAddressSummary.row(testDraftId, userAnswers).value.value.content.asHtml.toString
 
       value mustBe "Musterstrasse 12<br>Mitte<br>Berlin<br>10115<br>Germany"
     }
@@ -70,7 +70,7 @@ class PurchaserAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val value = PurchaserAddressSummary.row(userAnswers).value.value.content.asHtml.toString
+      val value = PurchaserAddressSummary.row(testDraftId, userAnswers).value.value.content.asHtml.toString
 
       value mustBe "24 Rue de Rivoli<br>Paris<br>France"
     }
@@ -84,13 +84,13 @@ class PurchaserAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val value = PurchaserAddressSummary.row(userAnswers).value.value.content.asHtml.toString
+      val value = PurchaserAddressSummary.row(testDraftId, userAnswers).value.value.content.asHtml.toString
 
       value mustBe "Some Street<br>Kabul<br>Afghanistan"
     }
 
     "must return None when the answer is not present" in {
-      PurchaserAddressSummary.row(UserAnswers(userAnswersId)) mustBe None
+      PurchaserAddressSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

@@ -23,7 +23,7 @@ import controllers.utils.IsDraftIdDefined
 import models.DraftNotification.SectionId
 import models.requests.DataRequest
 import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, NormalMode, NotificationSummary, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, SectionStatus, UserAnswers, UserContext}
-import pages.{DraftIdPage, NotificationTaskListPage}
+import pages.NotificationTaskListPage
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
@@ -49,21 +49,13 @@ class NotificationTaskListController @Inject() (
 
   import NotificationTaskListController.*
 
-  // TODO - will be removed in last PR
-  def onPageLoadCurrentDraft(): Action[AnyContent] = actions.authAndGetData() { implicit request =>
-    request.userAnswers.get(DraftIdPage) match {
-      case Some(draftId) => Redirect(routes.NotificationTaskListController.onPageLoad(draftId))
-      case None          => Redirect(routes.JourneyRecoveryController.onPageLoad())
-    }
-  }
-
   def onPageLoad(draftId: DraftId, draftLoaded: Boolean): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       def render(userName: Option[String], vrn: Option[String], answers: UserAnswers, client: Option[AgentSelectedClient] = None): Future[Result] = {
         val sections    = userDataService.determineAndUpdateStatus(answers, request.userContext)
-        val sectionLink = determineSectionLink(sections, answers, request.userContext)
+        val sectionLink = determineSectionLink(draftId, sections, answers, request.userContext)
 
         for {
           vehiclesUploadUrl <- vehiclesUploadOverride(draftId, request.userContext)
@@ -71,6 +63,7 @@ class NotificationTaskListController @Inject() (
           _                 <- sessionRepository.set(flagged)
         } yield Ok(
           view(
+            draftId,
             userName,
             vrn,
             client,
@@ -119,7 +112,7 @@ class NotificationTaskListController @Inject() (
   ): Future[Option[String]] =
     if (userContext.isVatRegisteredOrganisation || userContext.isAgent)
       connector.getFileUploadSummary(draftId).map {
-        case Right(summary) if summary.kind == "SPREADSHEET" => Some(vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad().url)
+        case Right(summary) if summary.kind == "SPREADSHEET" => Some(vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(draftId).url)
         case Right(_)                                        => None
         case Left(GetFileUploadSummaryError.NotFound)        => None
         case Left(error)                                     =>
@@ -165,56 +158,63 @@ object NotificationTaskListController {
       case NovaUserType.VatRegisteredOrganisation => false
     }
 
-  def determineSectionLink(sections: Map[String, SectionStatus], userAnswers: UserAnswers, userContext: UserContext): Map[String, String] =
+  def determineSectionLink(
+    draftId: DraftId,
+    sections: Map[String, SectionStatus],
+    userAnswers: UserAnswers,
+    userContext: UserContext
+  ): Map[String, String] =
     sections.flatMap {
       case (section @ SectionId.NotifierDetails, status) =>
-        if (status == SectionStatus.Completed) Map(section -> notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad().url)
-        else Map(section                                   -> notifierDetailsStartLink(userContext, userAnswers))
+        if (status == SectionStatus.Completed) Map(section -> notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(draftId).url)
+        else Map(section                                   -> notifierDetailsStartLink(draftId, userContext, userAnswers))
 
       case (section @ SectionId.NotifierAddress, status) =>
-        if (status == SectionStatus.Completed) Map(section -> notifieraddress.routes.YourAddressCheckYourAnswersController.onPageLoad().url)
-        else Map(section                                   -> notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode).url)
+        if (status == SectionStatus.Completed) Map(section -> notifieraddress.routes.YourAddressCheckYourAnswersController.onPageLoad(draftId).url)
+        else Map(section -> notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(draftId, NormalMode).url)
 
       case (section @ SectionId.PurchaserDetails, status) =>
-        if (status == SectionStatus.Completed) Map(section -> purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad().url)
+        if (status == SectionStatus.Completed)
+          Map(section -> purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad(draftId).url)
         else if (userAnswers.get(PurchaserBusinessOrIndividualPage).contains(PurchaserBusinessOrIndividual.NonVatRegisteredBusiness))
-          Map(section    -> purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(NormalMode).url)
-        else Map(section -> purchaserdetails.routes.PurchaserNameController.onPageLoad(NormalMode).url)
+          Map(section    -> purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(draftId, NormalMode).url)
+        else Map(section -> purchaserdetails.routes.PurchaserNameController.onPageLoad(draftId, NormalMode).url)
 
       case (section @ SectionId.PurchaserAddress, status) =>
-        if (status == SectionStatus.Completed) Map(section -> purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onPageLoad().url)
-        else Map(section                                   -> purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode).url)
+        if (status == SectionStatus.Completed)
+          Map(section    -> purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onPageLoad(draftId).url)
+        else Map(section -> purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(draftId, NormalMode).url)
 
-      case (section @ SectionId.Vehicles, _) => Map(section -> vehiclesStartLink(userContext, userAnswers))
+      case (section @ SectionId.Vehicles, _) => Map(section -> vehiclesStartLink(draftId, userContext, userAnswers))
 
       case _ => Map.empty[String, String]
     }
 
-  private def vehiclesStartLink(userContext: UserContext, answers: UserAnswers): String =
+  private def vehiclesStartLink(draftId: DraftId, userContext: UserContext, answers: UserAnswers): String =
     if (answers.get(VehicleFromEuPage).contains(false) && (userContext.isVatRegisteredOrganisation || userContext.isAgent))
-      vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(NormalMode).url
+      vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode).url
     else
-      vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
+      vehicledetails.routes.AddVehicleDetailsController.onPageLoad(draftId).url
 
-  private def notifierDetailsStartLink(userContext: UserContext, answers: UserAnswers): String =
+  private def notifierDetailsStartLink(draftId: DraftId, userContext: UserContext, answers: UserAnswers): String =
     userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation => notifierdetails.routes.AboutYourDetailsController.onPageLoad().url
+      case NovaUserType.VatRegisteredOrganisation => notifierdetails.routes.AboutYourDetailsController.onPageLoad(draftId).url
       case NovaUserType.Agent                     =>
         if (userContext.isVatAgentWithoutClient)
-          notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
+          notifierdetails.routes.PhoneNumberController.onPageLoad(draftId, NormalMode).url
         else if (userContext.isAgentWithClient)
           if (!userContext.isAgentWithClientNoEnrolments && answers.get(AgentClientVehicleBusinessUsePage).contains(false))
-            notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url
+            notifierdetails.routes.AddYourNameController.onPageLoad(draftId, NormalMode).url
           else
-            notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
+            notifierdetails.routes.PhoneNumberController.onPageLoad(draftId, NormalMode).url
         else if (answers.get(BusinessOrPrivatePage).contains(BusinessOrPrivateIndividual.PrivateIndividual))
-          notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url
+          notifierdetails.routes.AddYourNameController.onPageLoad(draftId, NormalMode).url
         else
-          notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
+          notifierdetails.routes.PhoneNumberController.onPageLoad(draftId, NormalMode).url
       case _ =>
         if (answers.get(BusinessOrPrivatePage).contains(BusinessOrPrivateIndividual.PrivateIndividual))
-          notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url
+          notifierdetails.routes.AddYourNameController.onPageLoad(draftId, NormalMode).url
         else
-          notifierdetails.routes.BusinessNameController.onPageLoad(NormalMode).url
+          notifierdetails.routes.BusinessNameController.onPageLoad(draftId, NormalMode).url
     }
 }

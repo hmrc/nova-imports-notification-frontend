@@ -22,7 +22,7 @@ import controllers.routes
 import controllers.utils.IsDraftIdDefined
 import forms.IsPurchaserAddressInTheUkFormProvider
 import javax.inject.Inject
-import models.{AddressJourney, Mode, PurchaserOrOnBehalf}
+import models.{AddressJourney, DraftId, Mode, PurchaserOrOnBehalf}
 import models.requests.DataRequest
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import pages.sections.purchaseraddress.IsPurchaserAddressInTheUkPage
@@ -58,28 +58,30 @@ class IsPurchaserAddressInTheUkController @Inject() (
         request.userAnswers.get(NotifyingAsPurchaserPage).contains(PurchaserOrOnBehalf.OnBehalfOfPurchaser)
     }
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view(form.withDefault(request.userAnswers.get(IsPurchaserAddressInTheUkPage)), mode))
-  }
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(IsPurchaserAddressInTheUkPage)), mode))
+    }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
-        ukMode =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(IsPurchaserAddressInTheUkPage, ukMode))
-            _              <- sessionRepository.set(updatedAnswers)
-            initResult     <- addressLookupService.initJourney(AddressJourney.Purchaser, ukMode)
-          } yield initResult match {
-            case Right(journeyUrl) =>
-              Redirect(journeyUrl)
-            case Left(error) =>
-              logger.warn(s"Failed to init ALF journey (ukMode=$ukMode): $error")
-              Redirect(routes.JourneyRecoveryController.onPageLoad())
-          }
-      )
-  }
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode))),
+          ukMode =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(IsPurchaserAddressInTheUkPage, ukMode))
+              _              <- sessionRepository.set(updatedAnswers)
+              initResult     <- addressLookupService.initJourney(draftId, AddressJourney.Purchaser, ukMode)
+            } yield initResult match {
+              case Right(journeyUrl) =>
+                Redirect(journeyUrl)
+              case Left(error) =>
+                logger.warn(s"Failed to init ALF journey (ukMode=$ukMode): $error")
+                Redirect(routes.JourneyRecoveryController.onPageLoad())
+            }
+        )
+    }
 }

@@ -59,8 +59,8 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
   val importAnswer = "JPY"
 
   lazy val supplierRoute =
-    vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
-  lazy val importRoute = vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
+  lazy val importRoute = vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   private def withVehicleDetails(answers: UserAnswers): UserAnswers =
     answers
@@ -68,7 +68,7 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
       .unsafeSet(AddVehicleDetailsHeavyCommercialPage(vehicleNumber), AddVehicleDetailsHeavyCommercial("Make", "Model", "HcvType", "CabType"))
 
   val supplierJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("dateRoadUseKnown" -> true))))
@@ -76,7 +76,7 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
   val supplierJourneyAnswersWithVehicleDetails: UserAnswers = withVehicleDetails(supplierJourneyAnswers)
 
   val importJourneyAnswersWithoutVehicleDetails: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("dateRoadUseKnown" -> true))))
@@ -120,10 +120,10 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
       .toString
 
   private def supplierSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.PaymentCurrencyController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+    vehicledetails.routes.PaymentCurrencyController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, mode)
 
   private def importSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.PaymentCurrencyController.importOnSubmit(importNumber, vehicleNumber, mode)
+    vehicledetails.routes.PaymentCurrencyController.importOnSubmit(testDraftId, importNumber, vehicleNumber, mode)
 
   private def applicationWithMockRepository(
     userAnswers: UserAnswers,
@@ -191,7 +191,7 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -250,7 +250,7 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
           val request =
             FakeRequest(
               GET,
-              vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode).url
+              vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode).url
             )
 
           val result = route(application, request).value
@@ -370,14 +370,14 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
         )
       }
 
       "must redirect to Unauthorised for a GET if the vehicle number in the URL is not one of the user's vehicles" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url
+          vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode).url
         )
       }
 
@@ -423,7 +423,10 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
 
         running(application) {
           val request =
-            FakeRequest(GET, vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(importNumber, vehicleNumber, CheckMode).url)
+            FakeRequest(
+              GET,
+              vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, CheckMode).url
+            )
 
           val result = route(application, request).value
 
@@ -513,7 +516,7 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
               bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
               bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
               bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-              bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(importJourneyAnswers)))
+              bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(importJourneyAnswers)))
             )
             .build()
 
@@ -537,7 +540,7 @@ class PaymentCurrencyControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         assertUnauthorisedOnGet(
           Some(importJourneyAnswers),
-          vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url,
+          vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url,
           applicationBuilderWithVatTrader(_)
         )
       }

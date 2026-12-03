@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.vehicledetails.routes
-import models.{CheckMode, ImportNumber, UserAnswers}
+import models.{CheckMode, DraftId, ImportNumber, UserAnswers}
 import pages.sections.vehicledetails.ImportEntryDatePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -30,13 +30,13 @@ object ImportEntryDateSummary {
 
   private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-  def row(answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(ImportEntryDatePage(importNumber)).map { importEntryDate =>
       SummaryListRowViewModel(
         key = "importEntryDate.checkYourAnswersLabel",
         value = ValueViewModel(importEntryDate.format(dateFormat)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.ImportEntryDateController.onPageLoad(importNumber, CheckMode).url)
+          ActionItemViewModel("site.change", routes.ImportEntryDateController.onPageLoad(draftId, importNumber, CheckMode).url)
             .withVisuallyHiddenText(messages("importEntryDate.change.hidden"))
         )
       )

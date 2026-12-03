@@ -45,7 +45,7 @@ class UpdateVehicleSpreadsheetViewSpec extends SpecBase with Matchers with Befor
 
   val form = new UpdateVehicleSpreadsheetFormProvider()()
 
-  private lazy val html: String = view(form)(request, msgs).toString
+  private lazy val html: String = view(testDraftId, form)(request, msgs).toString
 
   "UpdateVehicleSpreadsheetView" - {
 
@@ -90,7 +90,7 @@ class UpdateVehicleSpreadsheetViewSpec extends SpecBase with Matchers with Befor
     }
 
     "must render the error summary and field error when nothing is selected" in {
-      val errorHtml = view(form.bind(Map("value" -> "")))(request, msgs).toString
+      val errorHtml = view(testDraftId, form.bind(Map("value" -> "")))(request, msgs).toString
       val doc       = Jsoup.parse(errorHtml)
 
       doc.select(".govuk-error-summary").text must include(msgs("updateVehicleSpreadsheet.error.required"))
@@ -98,15 +98,17 @@ class UpdateVehicleSpreadsheetViewSpec extends SpecBase with Matchers with Befor
     }
 
     "must post to the UpdateVehicleSpreadsheet submit URL" in {
-      Jsoup.parse(html).select("form").attr("action") mustEqual controllers.vehicledetails.routes.UpdateVehicleSpreadsheetController.onSubmit().url
+      Jsoup.parse(html).select("form").attr("action") mustEqual controllers.vehicledetails.routes.UpdateVehicleSpreadsheetController
+        .onSubmit(testDraftId)
+        .url
     }
 
     "must render the same content via the render method" in {
-      view.render(form, request, msgs).toString must include(msgs("updateVehicleSpreadsheet.heading"))
+      view.render(testDraftId, form, request, msgs).toString must include(msgs("updateVehicleSpreadsheet.heading"))
     }
 
     "must render the same content via the f method" in {
-      view.f(form)(request, msgs).toString must include(msgs("updateVehicleSpreadsheet.heading"))
+      view.f(testDraftId, form)(request, msgs).toString must include(msgs("updateVehicleSpreadsheet.heading"))
     }
 
     "must return itself via the ref method" in {

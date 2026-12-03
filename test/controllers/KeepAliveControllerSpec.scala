@@ -18,7 +18,7 @@ package controllers
 
 import base.SpecBase
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{never, times, verify, when}
+import org.mockito.Mockito.{times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.test.FakeRequest
@@ -33,10 +33,10 @@ class KeepAliveControllerSpec extends SpecBase with MockitoSugar {
 
     "when the user has answered some questions" - {
 
-      "must keep the answers alive and return OK" in {
+      "must keep the user's own record and all their draft records alive and return OK" in {
 
         val mockSessionRepository = mock[SessionRepository]
-        when(mockSessionRepository.keepAlive(any())) thenReturn Future.successful(true)
+        when(mockSessionRepository.keepAliveAll(any())) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(Some(emptyUserAnswers))
@@ -50,17 +50,17 @@ class KeepAliveControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual OK
-          verify(mockSessionRepository, times(1)).keepAlive(emptyUserAnswers.id)
+          verify(mockSessionRepository, times(1)).keepAliveAll(emptyUserAnswers.id)
         }
       }
     }
 
     "when the user has not answered any questions" - {
 
-      "must return OK" in {
+      "must return OK, as any open tab may still have a draft record to keep" in {
 
         val mockSessionRepository = mock[SessionRepository]
-        when(mockSessionRepository.keepAlive(any())) thenReturn Future.successful(true)
+        when(mockSessionRepository.keepAliveAll(any())) thenReturn Future.successful(true)
 
         val application =
           applicationBuilder(None)
@@ -74,7 +74,7 @@ class KeepAliveControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual OK
-          verify(mockSessionRepository, never()).keepAlive(any())
+          verify(mockSessionRepository, times(1)).keepAliveAll(emptyUserAnswers.id)
         }
       }
     }

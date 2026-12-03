@@ -23,7 +23,7 @@ import forms.VehicleDatesFormProvider
 import models.requests.DataRequest
 
 import javax.inject.Inject
-import models.{Mode, NovaUserType, SupplierNumber, VehicleDates, VehicleNumber}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, VehicleDates, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.VehicleDatesPage
@@ -51,30 +51,40 @@ class VehicleDatesController @Inject() (
 
   val form: Form[Set[VehicleDates]] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      Ok(view(form.withDefault(request.userAnswers.get(VehicleDatesPage(supplierNumber, vehicleNumber))), supplierNumber, vehicleNumber, mode))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(
+          view(
+            draftId,
+            form.withDefault(request.userAnswers.get(VehicleDatesPage(supplierNumber, vehicleNumber))),
+            supplierNumber,
+            vehicleNumber,
+            mode
+          )
+        )
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async { implicit request =>
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, supplierNumber, vehicleNumber, mode))),
-          value =>
-            for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(VehicleDatesPage(supplierNumber, vehicleNumber), value))
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(
-              navigator.nextPage(
-                VehicleDatesPage(supplierNumber, vehicleNumber),
-                mode,
-                updatedAnswers,
-                NovaUserType.from(request.affinityGroup, request.enrolments)
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+      implicit request =>
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, supplierNumber, vehicleNumber, mode))),
+            value =>
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(VehicleDatesPage(supplierNumber, vehicleNumber), value))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(
+                navigator.nextPage(
+                  VehicleDatesPage(supplierNumber, vehicleNumber),
+                  mode,
+                  updatedAnswers,
+                  NovaUserType.from(request.affinityGroup, request.enrolments)
+                )
               )
-            )
-        )
+          )
     }
 }
 

@@ -43,10 +43,10 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
   val form         = formProvider()
 
   lazy val supplierBusinessOrIndividualRoute =
-    supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(SupplierNumber(1), NormalMode).url
+    supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -96,7 +96,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
         val view = application.injector.instanceOf[SupplierBusinessOrIndividualView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, SupplierNumber(1), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, SupplierNumber(1), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -117,7 +117,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(BusinessOrPrivateIndividual.Business), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(BusinessOrPrivateIndividual.Business), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -136,7 +136,9 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController.onPageLoad(SupplierNumber(1), NormalMode).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController
+          .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+          .url
       }
     }
 
@@ -148,7 +150,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
 
       running(application) {
         val request =
-          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onSubmit(SupplierNumber(3), NormalMode).url)
+          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onSubmit(testDraftId, SupplierNumber(3), NormalMode).url)
             .withFormUrlEncodedBody(("value", BusinessOrPrivateIndividual.Business.toString))
 
         val result = route(application, request).value
@@ -176,7 +178,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, SupplierNumber(1), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, SupplierNumber(1), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -213,7 +215,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
     "must redirect to Unauthorised for a GET if IQ1 was answered No for data guard" in {
 
       val answersIq1No = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, false)
@@ -271,7 +273,8 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
       val application = applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build()
 
       running(application) {
-        val request = FakeRequest(GET, supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(SupplierNumber(2), NormalMode).url)
+        val request =
+          FakeRequest(GET, supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, SupplierNumber(2), NormalMode).url)
 
         val result = route(application, request).value
 
@@ -286,7 +289,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
 
       running(application) {
         val request =
-          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onSubmit(SupplierNumber(2), NormalMode).url)
+          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onSubmit(testDraftId, SupplierNumber(2), NormalMode).url)
             .withFormUrlEncodedBody(("value", BusinessOrPrivateIndividual.Business.toString))
 
         val result = route(application, request).value
@@ -299,7 +302,7 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
     "must redirect to Unauthorised for a GET if there is no supplier number in session" in {
 
       val answersWithoutSupplierNumber = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, true)
@@ -335,7 +338,9 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController.onPageLoad(SupplierNumber(1), NormalMode).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController
+          .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -356,13 +361,15 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
 
       running(application) {
         val request =
-          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(SupplierNumber(1), CheckMode).url)
+          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, SupplierNumber(1), CheckMode).url)
             .withFormUrlEncodedBody(("value", BusinessOrPrivateIndividual.Business.toString))
 
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController.onPageLoad(SupplierNumber(1), CheckMode).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController
+          .onPageLoad(testDraftId, SupplierNumber(1), CheckMode)
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -390,7 +397,9 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierNameController.onPageLoad(SupplierNumber(1), NormalMode).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierNameController
+          .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -411,13 +420,15 @@ class SupplierBusinessOrIndividualControllerSpec extends SpecBase with MockitoSu
 
       running(application) {
         val request =
-          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(SupplierNumber(1), CheckMode).url)
+          FakeRequest(POST, supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, SupplierNumber(1), CheckMode).url)
             .withFormUrlEncodedBody(("value", BusinessOrPrivateIndividual.PrivateIndividual.toString))
 
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierNameController.onPageLoad(SupplierNumber(1), CheckMode).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierNameController
+          .onPageLoad(testDraftId, SupplierNumber(1), CheckMode)
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())

@@ -22,7 +22,7 @@
     govukTaskList: GovukTaskList
 )
 
-@(traderName: Option[String], vrn: Option[String], client: Option[AgentSelectedClient], sections: Map[String, SectionStatus], showAddYourAddress: Boolean, showAboutThePurchaser: Boolean, sectionLink: Map[String, String])(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, traderName: Option[String], vrn: Option[String], client: Option[AgentSelectedClient], sections: Map[String, SectionStatus], showAddYourAddress: Boolean, showAboutThePurchaser: Boolean, sectionLink: Map[String, String])(implicit request: Request[?], messages: Messages)
 
 @statusFor(sectionId: String) = @{
     sections.get(sectionId) match {
@@ -121,7 +121,7 @@
         </p>
         @govukButton(
             ButtonViewModel(messages("notificationTaskList.deleteNotification"))
-                .asLink(notification.routes.DeleteCurrentNotificationController.onPageLoad().url)
+                .asLink(notification.routes.DeleteCurrentNotificationController.onPageLoad(draftId).url)
                 .asWarningButton()
         )
     </div>

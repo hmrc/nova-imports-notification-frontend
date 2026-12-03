@@ -55,13 +55,13 @@ class VehicleRegistrationNumberKnownControllerSpec extends SpecBase with Mockito
   val vehicleNumber  = VehicleNumber(1)
 
   lazy val pageRoute =
-    vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(supplierNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
 
   lazy val submitCall =
-    vehicledetails.routes.VehicleRegistrationNumberKnownController.onSubmit(supplierNumber, vehicleNumber, NormalMode)
+    vehicledetails.routes.VehicleRegistrationNumberKnownController.onSubmit(testDraftId, supplierNumber, vehicleNumber, NormalMode)
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
@@ -77,7 +77,7 @@ class VehicleRegistrationNumberKnownControllerSpec extends SpecBase with Mockito
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -269,7 +269,7 @@ class VehicleRegistrationNumberKnownControllerSpec extends SpecBase with Mockito
     "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
       mustBeUnauthorised(
         applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build(),
-        vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+        vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
       )
     }
 
@@ -284,7 +284,7 @@ class VehicleRegistrationNumberKnownControllerSpec extends SpecBase with Mockito
     "must redirect to Unauthorised for a GET if the vehicle in the URL is not in the session" in {
       mustBeUnauthorised(
         applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build(),
-        vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(supplierNumber, VehicleNumber(2), NormalMode).url
+        vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(2), NormalMode).url
       )
     }
 

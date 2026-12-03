@@ -49,20 +49,20 @@ class SupplierBusinessNameViewSpec extends SpecBase with Matchers with BeforeAnd
   "SupplierBusinessNameView" - {
 
     "must render the page title" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("supplierBusinessName.title"))
     }
 
     "must render the caption" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("supplierBusinessName.caption"))
     }
 
     "must render the heading as the input label" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("supplierBusinessName.heading"))
       html must include("govuk-label-wrapper")
@@ -70,46 +70,46 @@ class SupplierBusinessNameViewSpec extends SpecBase with Matchers with BeforeAnd
     }
 
     "must render the input with no hint and no width modifier" in {
-      val html = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must not include "govuk-hint"
       html must not include "govuk-input--width"
     }
 
     "must switch off autocomplete on the input itself" in {
-      val html = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString.replaceAll("\\s+", " ")
+      val html = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString.replaceAll("\\s+", " ")
 
       html must include("""name="value" type="text" autocomplete="off"""")
     }
 
     "must render the Continue button" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must post to the supplier number given in the URL" in {
-      val html: String = view(form, SupplierNumber(3), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(3), NormalMode)(request, msgs).toString
 
-      html must include(controllers.supplierdetails.routes.SupplierBusinessNameController.onSubmit(SupplierNumber(3), NormalMode).url)
+      html must include(controllers.supplierdetails.routes.SupplierBusinessNameController.onSubmit(testDraftId, SupplierNumber(3), NormalMode).url)
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include("govuk-error-summary")
       html must include(msgs("supplierBusinessName.error.required"))
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(form, SupplierNumber(1), NormalMode, request, msgs).toString
+      val html: String = view.render(testDraftId, form, SupplierNumber(1), NormalMode, request, msgs).toString
 
       html must include(msgs("supplierBusinessName.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view.f(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("supplierBusinessName.heading"))
     }

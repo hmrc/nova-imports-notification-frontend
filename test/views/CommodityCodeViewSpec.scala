@@ -50,7 +50,7 @@ class CommodityCodeViewSpec extends SpecBase with Matchers with BeforeAndAfterAl
   val form: Form[String] = new CommodityCodeFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.CommodityCodeController.onSubmit(ImportNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.CommodityCodeController.onSubmit(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
   val findingCommodityCodesUrl = "https://www.gov.uk/guidance/finding-commodity-codes-for-imports-or-exports#what-a-commodity-code-is"
 

@@ -23,7 +23,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.UsePersonalDetailsAsSupplierFormProvider
 import models.requests.DataRequest
-import models.{AddVehicleDetails, Mode, NovaUserType, PurchaserOrOnBehalf, SupplierNumber, TraderInformation}
+import models.{AddVehicleDetails, DraftId, Mode, NovaUserType, PurchaserOrOnBehalf, SupplierNumber, TraderInformation}
 import navigation.Navigator
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
 import pages.sections.vehicledetails.AddVehicleDetailsPage
@@ -64,53 +64,50 @@ class UsePersonalDetailsAsSupplierController @Inject() (
 
   // The user can reach this page before completing "Add your details"/"Add your address". Any missing
   // personal details render as "Not provided"; the user can continue or choose "No" to add them later.
-  private def authenticate(supplierNumber: SupplierNumber) =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber))
+  private def authenticate(draftId: DraftId, supplierNumber: SupplierNumber) =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber))
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] = authenticate(supplierNumber).async { implicit request =>
-    personalDetails.map { details =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(UsePersonalDetailsAsSupplierPage(supplierNumber))),
-          supplierNumber,
-          mode,
-          details,
-          appConfig.vatNotice728Url
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    authenticate(draftId, supplierNumber).async { implicit request =>
+      personalDetails.map { details =>
+        Ok(
+          view(
+            draftId,
+            form.withDefault(request.userAnswers.get(UsePersonalDetailsAsSupplierPage(supplierNumber))),
+            supplierNumber,
+            mode,
+            details,
+            appConfig.vatNotice728Url
+          )
         )
-      )
+      }
     }
-  }
 
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] = authenticate(supplierNumber).async { implicit request =>
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors =>
-          personalDetails.map { details =>
-            BadRequest(
-              view(
-                formWithErrors,
-                supplierNumber,
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    authenticate(draftId, supplierNumber).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors =>
+            personalDetails.map { details =>
+              BadRequest(
+                view(draftId, formWithErrors, supplierNumber, mode, details, appConfig.vatNotice728Url)
+              )
+            },
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(UsePersonalDetailsAsSupplierPage(supplierNumber), value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator.nextPage(
+                UsePersonalDetailsAsSupplierPage(supplierNumber),
                 mode,
-                details,
-                appConfig.vatNotice728Url
+                updatedAnswers,
+                NovaUserType.from(request.affinityGroup, request.enrolments)
               )
             )
-          },
-        value =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(UsePersonalDetailsAsSupplierPage(supplierNumber), value))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(
-              UsePersonalDetailsAsSupplierPage(supplierNumber),
-              mode,
-              updatedAnswers,
-              NovaUserType.from(request.affinityGroup, request.enrolments)
-            )
-          )
-      )
-  }
+        )
+    }
 
   private def personalDetails(implicit request: DataRequest[?], messages: Messages): Future[SummaryList] =
     if (request.userContext.usesTraderDetails)

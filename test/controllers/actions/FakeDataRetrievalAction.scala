@@ -21,15 +21,6 @@ import models.requests.{IdentifierRequest, OptionalDataRequest}
 
 import scala.concurrent.{ExecutionContext, Future}
 
-class FakeDataRetrievalAction(dataToReturn: Option[UserAnswers]) extends DataRetrievalAction {
-
-  override protected def transform[A](request: IdentifierRequest[A]): Future[OptionalDataRequest[A]] =
-    Future(OptionalDataRequest(request.request, request.userId, request.affinityGroup, request.enrolments, dataToReturn))
-
-  override protected implicit val executionContext: ExecutionContext =
-    scala.concurrent.ExecutionContext.Implicits.global
-}
-
 // In tests the user's own record and the current draft's record are the same supplied answers
 class FakeUserRecordRetrievalAction(dataToReturn: Option[UserAnswers]) extends UserRecordRetrievalAction {
 

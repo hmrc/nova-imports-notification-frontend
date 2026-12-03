@@ -50,7 +50,7 @@ class VehicleRegistrationNumberViewSpec extends SpecBase with Matchers with Befo
   val form: Form[String] = new VehicleRegistrationNumberFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.VehicleRegistrationNumberController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.VehicleRegistrationNumberController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

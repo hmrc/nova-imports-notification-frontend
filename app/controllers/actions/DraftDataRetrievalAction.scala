@@ -46,10 +46,9 @@ class DraftDataRetrievalImpl @Inject() (sessionRepository: SessionRepository)(im
       override protected def refine[A](request: IdentifierRequest[A]): Future[Either[Result, OptionalDataRequest[A]]] =
         sessionRepository.getDraft(request.userId, draftId).flatMap {
           case Some(draftRecord) =>
-            // TODO - will be removed in last PR
-            sessionRepository.makeCurrent(request.userId, draftId).map { _ =>
+            Future.successful(
               Right(OptionalDataRequest(request.request, request.userId, request.affinityGroup, request.enrolments, Some(draftRecord)))
-            }
+            )
           case None =>
             Future.successful(Left(Redirect(controllers.notification.routes.ViewSavedNotificationsController.onContinue(draftId.value))))
         }

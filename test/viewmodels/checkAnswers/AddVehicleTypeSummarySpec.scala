@@ -39,12 +39,12 @@ class AddVehicleTypeSummarySpec extends SpecBase {
           .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 2)))
           .unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Car)
 
-      val result = AddVehicleTypeSummary.row(userAnswers, VehicleNumber(1)).value
+      val result = AddVehicleTypeSummary.row(testDraftId, userAnswers, VehicleNumber(1)).value
 
       result.key.content.asHtml.toString   must include(msgs("addVehicleType.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("addVehicleType.radio.car"))
       result.actions.value.items.head.href mustBe
-        routes.AddVehicleTypeController.supplierOnPageLoad(SupplierNumber(2), VehicleNumber(1), CheckMode).url
+        routes.AddVehicleTypeController.supplierOnPageLoad(testDraftId, SupplierNumber(2), VehicleNumber(1), CheckMode).url
     }
 
     "must return a summary row with the change link to AVD8.0 for import 3 vehicle 4 when the answer is Hcv" in {
@@ -54,26 +54,26 @@ class AddVehicleTypeSummarySpec extends SpecBase {
           .unsafeSet(AllVehiclesQuery, Map("4" -> Json.obj("importNumber" -> 3)))
           .unsafeSet(AddVehicleTypePage(VehicleNumber(4)), AddVehicleType.Hcv)
 
-      val result = AddVehicleTypeSummary.row(userAnswers, VehicleNumber(4)).value
+      val result = AddVehicleTypeSummary.row(testDraftId, userAnswers, VehicleNumber(4)).value
 
       result.key.content.asHtml.toString   must include(msgs("addVehicleType.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("addVehicleType.radio.hcv"))
       result.actions.value.items.head.href mustBe
-        routes.AddVehicleTypeController.importOnPageLoad(ImportNumber(3), VehicleNumber(4), CheckMode).url
+        routes.AddVehicleTypeController.importOnPageLoad(testDraftId, ImportNumber(3), VehicleNumber(4), CheckMode).url
     }
 
     "must return None when the answer is not present" in {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
 
-      AddVehicleTypeSummary.row(userAnswers, VehicleNumber(1)) mustBe None
+      AddVehicleTypeSummary.row(testDraftId, userAnswers, VehicleNumber(1)) mustBe None
     }
 
     "must return None when vehicle 1 has no supplier number and no import number" in {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Lcv)
 
-      AddVehicleTypeSummary.row(userAnswers, VehicleNumber(1)) mustBe None
+      AddVehicleTypeSummary.row(testDraftId, userAnswers, VehicleNumber(1)) mustBe None
     }
   }
 }

@@ -42,10 +42,10 @@ import scala.concurrent.Future
 
 class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onPageLoadRoute = vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad().url
-  private lazy val restartRoute    = vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url
+  private lazy val onPageLoadRoute = vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId).url
+  private lazy val restartRoute    = vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true).url
 
-  private val draftId = DraftId("DRAFT-001")
+  private val draftId = testDraftId
 
   private val uploadTracking = CreateUploadTrackingResponse(
     reference = "11370e18-6e24-453e-b45a-76d3e32ea33d",
@@ -62,7 +62,7 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
     deleteResult: Either[DeleteFileUploadError, DeleteFileUploadResponse] = Right(DeleteFileUploadResponse(true))
   ): NovaImportsBackendConnector = {
     val connector = mock[NovaImportsBackendConnector]
-    when(connector.createUploadTracking(any[DraftId], any[Option[Boolean]])(using any[HeaderCarrier]))
+    when(connector.createUploadTracking(any[DraftId], any[Option[Boolean]], any[String], any[String])(using any[HeaderCarrier]))
       .thenReturn(Future.successful(createResult))
     when(connector.getFileUploadSummary(any[DraftId])(using any[HeaderCarrier]))
       .thenReturn(Future.successful(summaryResult))
@@ -84,7 +84,7 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
@@ -157,7 +157,25 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual OK
-        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None))(using any[HeaderCarrier])
+        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None), any[String], any[String])(using any[HeaderCarrier])
+      }
+    }
+
+    "must give Upscan return URLs that name the draft, so the browser comes back to the same notification" in {
+      val connector   = connectorReturning()
+      val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(acquisitionAnswers), connector)
+
+      running(application) {
+        val host   = application.injector.instanceOf[FrontendAppConfig].host
+        val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+        status(result) mustEqual OK
+        verify(connector).createUploadTracking(
+          eqTo(draftId),
+          eqTo(None),
+          eqTo(s"$host/nova-imports/notification/${draftId.value}/vehicle-spreadsheet-upload"),
+          eqTo(s"$host/nova-imports/notification/${draftId.value}/upload-vehicle-spreadsheet")
+        )(using any[HeaderCarrier])
       }
     }
 
@@ -170,7 +188,7 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual OK
-        verify(connector).createUploadTracking(eqTo(draftId), eqTo(Some(true)))(using any[HeaderCarrier])
+        verify(connector).createUploadTracking(eqTo(draftId), eqTo(Some(true)), any[String], any[String])(using any[HeaderCarrier])
       }
     }
 
@@ -182,7 +200,7 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual OK
-        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None))(using any[HeaderCarrier])
+        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None), any[String], any[String])(using any[HeaderCarrier])
       }
     }
 
@@ -194,8 +212,8 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad().url
-        verify(connector, never).createUploadTracking(any[DraftId], any[Option[Boolean]])(using any[HeaderCarrier])
+        redirectLocation(result).value mustEqual vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId).url
+        verify(connector, never).createUploadTracking(any[DraftId], any[Option[Boolean]], any[String], any[String])(using any[HeaderCarrier])
       }
     }
 
@@ -246,7 +264,7 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
 
         status(result) mustEqual OK
         verify(connector).deleteFileUpload(eqTo(draftId))(using any[HeaderCarrier])
-        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None))(using any[HeaderCarrier])
+        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None), any[String], any[String])(using any[HeaderCarrier])
       }
     }
 
@@ -261,7 +279,7 @@ class UploadVehicleSpreadsheetControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, restartRoute)).value
 
         status(result) mustEqual OK
-        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None))(using any[HeaderCarrier])
+        verify(connector).createUploadTracking(eqTo(draftId), eqTo(None), any[String], any[String])(using any[HeaderCarrier])
       }
     }
 

@@ -22,7 +22,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.CommodityCodeFormProvider
 import models.requests.DataRequest
-import models.{ImportNumber, Mode, NovaUserType, VehicleNumber}
+import models.{DraftId, ImportNumber, Mode, NovaUserType, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.CommodityCodePage
@@ -53,41 +53,43 @@ class CommodityCodeController @Inject() (
 
   val form: Form[String] = formProvider()
 
-  def onPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(CommodityCodePage(vehicleNumber))),
-          VehicleDetailsInset(request.userAnswers, vehicleNumber),
-          routes.CommodityCodeController.onSubmit(importNumber, vehicleNumber, mode),
-          appConfig.findingCommodityCodesUrl
+  def onPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(
+          view(
+            form.withDefault(request.userAnswers.get(CommodityCodePage(vehicleNumber))),
+            VehicleDetailsInset(request.userAnswers, vehicleNumber),
+            routes.CommodityCodeController.onSubmit(draftId, importNumber, vehicleNumber, mode),
+            appConfig.findingCommodityCodesUrl
+          )
         )
-      )
     }
 
-  def onSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async { implicit request =>
-      val page = CommodityCodePage(vehicleNumber)
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors =>
-            Future.successful(
-              BadRequest(
-                view(
-                  formWithErrors,
-                  VehicleDetailsInset(request.userAnswers, vehicleNumber),
-                  routes.CommodityCodeController.onSubmit(importNumber, vehicleNumber, mode),
-                  appConfig.findingCommodityCodesUrl
+  def onSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+      implicit request =>
+        val page = CommodityCodePage(vehicleNumber)
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors =>
+              Future.successful(
+                BadRequest(
+                  view(
+                    formWithErrors,
+                    VehicleDetailsInset(request.userAnswers, vehicleNumber),
+                    routes.CommodityCodeController.onSubmit(draftId, importNumber, vehicleNumber, mode),
+                    appConfig.findingCommodityCodesUrl
+                  )
                 )
-              )
-            ),
-          value =>
-            for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(page, mode, updatedAnswers, NovaUserType.fromRequest))
-        )
+              ),
+            value =>
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(navigator.nextPage(page, mode, updatedAnswers, NovaUserType.fromRequest))
+          )
     }
 }
 

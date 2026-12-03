@@ -50,7 +50,7 @@ class LeftOrRightHandDriveViewSpec extends SpecBase with Matchers with BeforeAnd
   val form: Form[LeftOrRightHandDrive] = new LeftOrRightHandDriveFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.LeftOrRightHandDriveController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.LeftOrRightHandDriveController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Make Model BodyType</strong>")
 

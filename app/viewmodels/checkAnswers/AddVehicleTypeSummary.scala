@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.vehicledetails.routes
-import models.{AddVehicleType, CheckMode, UserAnswers, VehicleNumber}
+import models.{AddVehicleType, CheckMode, DraftId, UserAnswers, VehicleNumber}
 import pages.sections.vehicledetails.AddVehicleTypePage
 import play.api.i18n.Messages
 import play.api.mvc.Call
@@ -27,10 +27,10 @@ import viewmodels.implicits.*
 
 object AddVehicleTypeSummary {
 
-  def row(answers: UserAnswers, vehicleNumber: VehicleNumber)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers, vehicleNumber: VehicleNumber)(implicit messages: Messages): Option[SummaryListRow] =
     for {
       answer <- answers.get(AddVehicleTypePage(vehicleNumber))
-      change <- supplierOrImportChangeLink(answers, vehicleNumber)
+      change <- supplierOrImportChangeLink(draftId, answers, vehicleNumber)
     } yield {
 
       val value = answer match {
@@ -53,13 +53,13 @@ object AddVehicleTypeSummary {
       )
     }
 
-  private def supplierOrImportChangeLink(answers: UserAnswers, vehicleNumber: VehicleNumber): Option[Call] =
+  private def supplierOrImportChangeLink(draftId: DraftId, answers: UserAnswers, vehicleNumber: VehicleNumber): Option[Call] =
     answers
       .vehicleSupplierNumber(vehicleNumber)
-      .map(supplierNumber => routes.AddVehicleTypeController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode))
+      .map(supplierNumber => routes.AddVehicleTypeController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode))
       .orElse(
         answers
           .vehicleImportNumber(vehicleNumber)
-          .map(importNumber => routes.AddVehicleTypeController.importOnPageLoad(importNumber, vehicleNumber, CheckMode))
+          .map(importNumber => routes.AddVehicleTypeController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode))
       )
 }

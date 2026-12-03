@@ -54,10 +54,10 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new AddVehicleDetailsFormProvider()
   val form         = formProvider()
 
-  lazy val addVehicleDetailsRoute = vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
+  lazy val addVehicleDetailsRoute = vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
 
   val userAnswersWithIQ1Yes: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -79,7 +79,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -92,7 +92,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
 
   private def agentNoEnrolmentsApplicationBuilder(userAnswers: UserAnswers): GuiceApplicationBuilder =
@@ -104,7 +104,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentNoEnrolmentsIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
 
   private def organisationApplicationBuilder(userAnswers: UserAnswers): GuiceApplicationBuilder =
@@ -116,7 +116,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
 
   private def applicationWithMockRepository(
@@ -154,7 +154,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view()(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId)(request, messages(application)).toString
       }
     }
 
@@ -170,7 +170,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view()(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId)(request, messages(application)).toString
       }
     }
 
@@ -186,7 +186,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view()(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId)(request, messages(application)).toString
       }
     }
 
@@ -202,7 +202,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -220,7 +220,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -241,7 +241,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(AddVehicleDetails.BySupplier), spreadsheetUrl(application))(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(AddVehicleDetails.BySupplier), spreadsheetUrl(application))(
           request,
           messages(application)
         ).toString
@@ -285,7 +285,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -300,7 +300,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -316,7 +316,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -332,7 +332,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -348,7 +348,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -364,7 +364,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -379,7 +379,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -395,7 +395,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -414,7 +414,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UseClientDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -432,7 +432,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+          supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
       }
     }
 
@@ -452,7 +452,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -485,7 +485,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       val suppliersPageWithOneHundredVehicles = PageOf(Seq(supplierOneSummary.copy(numberOfVehicles = 100)), 1, 10, 1)
 
-      val urlForPage = (page: Int) => vehicledetails.routes.AddVehicleDetailsController.onPageLoad(page).url
+      val urlForPage = (page: Int) => vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId, page).url
 
       val clientAnswers = (answers: UserAnswers) =>
         answers.unsafeSet(AgentSelectedClientPage, AgentSelectedClient(vrn = "GB123456789", name = Some("Client Company 1 Ltd")))
@@ -498,7 +498,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         vehicleLimitReached: Boolean = false
       ): String =
         val view = application.injector.instanceOf[AddVehicleDetailsWithSuppliersView]
-        view(boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
+        view(testDraftId, boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
 
       def bySupplierOnlyViewFor(
         application: play.api.Application,
@@ -508,7 +508,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         vehicleLimitReached: Boolean = false
       ): String =
         val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyWithSuppliersView]
-        view(boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
+        view(testDraftId, boundForm, suppliers, urlForPage, vehicleLimitReached)(request, messages(application)).toString
 
       def savedAnswers(mockSessionRepository: SessionRepository): UserAnswers = {
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
@@ -599,11 +599,11 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
 
         running(application) {
-          val request = FakeRequest(GET, vehicledetails.routes.AddVehicleDetailsController.onPageLoad(5).url)
+          val request = FakeRequest(GET, vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId, 5).url)
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(1).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId, 1).url
         }
       }
 
@@ -619,7 +619,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(supplierTwo, NormalMode).url
+            supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, supplierTwo, NormalMode).url
         }
       }
 
@@ -651,7 +651,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(supplierTwo, NormalMode).url
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, supplierTwo, NormalMode).url
           savedAnswers(repository).get(UsePersonalDetailsAsSupplierPage(supplierTwo)).value mustEqual false
         }
       }
@@ -668,7 +668,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(supplierTwo, NormalMode).url
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, supplierTwo, NormalMode).url
           savedAnswers(repository).get(UseClientDetailsAsSupplierPage(supplierTwo)).value mustEqual false
         }
       }
@@ -683,7 +683,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad().url
+          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId).url
         }
       }
 
@@ -697,7 +697,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -727,7 +727,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url
+            supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(2), NormalMode).url
         }
       }
 
@@ -744,7 +744,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(supplierTwo, NormalMode).url
+            supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, supplierTwo, NormalMode).url
         }
       }
 
@@ -761,7 +761,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(supplierTwo, NormalMode).url
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(testDraftId, supplierTwo, NormalMode).url
           savedAnswers(repository).get(UsePurchaserDetailsAsSupplierPage(supplierTwo)).value mustEqual false
         }
       }
@@ -775,7 +775,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -828,7 +828,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -840,7 +840,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, FakeRequest(POST, addVehicleDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
     }
@@ -908,7 +908,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       // QA scenario: an agent completes CYA1.0 answering No to IQ1.0, then tries to access AVD1.0.
       val answersIq1No = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, false)

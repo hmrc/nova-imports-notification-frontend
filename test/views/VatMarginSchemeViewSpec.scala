@@ -50,7 +50,7 @@ class VatMarginSchemeViewSpec extends SpecBase with Matchers with BeforeAndAfter
   val form: Form[Boolean] = new VatMarginSchemeFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.VatMarginSchemeController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.VatMarginSchemeController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

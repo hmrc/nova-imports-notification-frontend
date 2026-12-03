@@ -51,7 +51,7 @@ class VatReliefReasonViewSpec extends SpecBase with Matchers with BeforeAndAfter
   val importForm: Form[VatReliefReason]   = new VatReliefReasonFormProvider()(isSupplier = false)
 
   val postAction: Call =
-    controllers.vehicledetails.routes.VatReliefReasonController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.VatReliefReasonController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16 station wagon</strong>")
 

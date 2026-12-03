@@ -53,18 +53,19 @@ class VatReliefReasonControllerSpec extends SpecBase with MockitoSugar {
   val importNumber   = ImportNumber(1)
   val vehicleNumber  = VehicleNumber(1)
 
-  lazy val supplierRoute = vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
-  lazy val importRoute   = vehicledetails.routes.VatReliefReasonController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+  lazy val supplierRoute =
+    vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
+  lazy val importRoute = vehicledetails.routes.VatReliefReasonController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   val supplierJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
     .unsafeSet(VatReliefPage(vehicleNumber), true)
 
   val importJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1)))
@@ -74,10 +75,10 @@ class VatReliefReasonControllerSpec extends SpecBase with MockitoSugar {
     application.injector.instanceOf[VatReliefReasonFormProvider].apply(isSupplier)
 
   private def supplierSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.VatReliefReasonController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+    vehicledetails.routes.VatReliefReasonController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, mode)
 
   private def importSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.VatReliefReasonController.importOnSubmit(importNumber, vehicleNumber, mode)
+    vehicledetails.routes.VatReliefReasonController.importOnSubmit(testDraftId, importNumber, vehicleNumber, mode)
 
   private def applicationWithMockRepository(userAnswers: UserAnswers): (Application, SessionRepository) = {
 
@@ -134,7 +135,7 @@ class VatReliefReasonControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -143,7 +144,7 @@ class VatReliefReasonControllerSpec extends SpecBase with MockitoSugar {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -337,7 +338,7 @@ class VatReliefReasonControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
         )
       }
 
@@ -449,7 +450,7 @@ class VatReliefReasonControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         assertUnauthorisedOnGet(
           Some(importJourneyAnswers),
-          vehicledetails.routes.VatReliefReasonController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.VatReliefReasonController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
         )
       }
     }

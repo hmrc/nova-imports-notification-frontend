@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.supplierdetails.routes
-import models.{CheckMode, SupplierNumber, UserAnswers}
+import models.{CheckMode, DraftId, SupplierNumber, UserAnswers}
 import pages.sections.supplierdetails.SupplierVatRegistrationNumberPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -28,7 +28,7 @@ import viewmodels.implicits.*
 
 object SupplierVatRegistrationNumberSummary {
 
-  def row(answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(SupplierVatRegistrationNumberPage(supplierNumber)).map { vatNumberDetails =>
 
       val value = Seq(messages(s"country.${vatNumberDetails.countryCode}"), vatNumberDetails.vatNumber)
@@ -39,7 +39,7 @@ object SupplierVatRegistrationNumberSummary {
         key = "supplierVatRegistrationDetails.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.SupplierVatRegistrationDetailsController.onPageLoad(supplierNumber, CheckMode).url)
+          ActionItemViewModel("site.change", routes.SupplierVatRegistrationDetailsController.onPageLoad(draftId, supplierNumber, CheckMode).url)
             .withVisuallyHiddenText(messages("supplierVatRegistrationDetails.change.hidden"))
         )
       )

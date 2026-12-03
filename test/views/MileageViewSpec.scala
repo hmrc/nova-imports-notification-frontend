@@ -52,7 +52,7 @@ class MileageViewSpec extends SpecBase with Matchers with BeforeAndAfterAll {
   val form: Form[Mileage] = new MileageFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.MileageController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.MileageController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

@@ -23,16 +23,16 @@
     govukButton: GovukButton
 )
 
-@(userContext: models.UserContext, answers: models.UserAnswers)(implicit request: Request[_], messages: Messages)
+@(draftId: DraftId, userContext: models.UserContext, answers: models.UserAnswers)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("purchaserDetailsCheckYourAnswers.title"))) {
 
     <span class="govuk-caption-l">@messages("purchaserDetailsCheckYourAnswers.caption")</span>
     <h1 class="govuk-heading-l">@messages("purchaserDetailsCheckYourAnswers.heading")</h1>
 
-    @govukSummaryList(viewmodels.checkAnswers.PurchaserDetailsCheckYourAnswersHelper.buildSummaryList(userContext, answers))
+    @govukSummaryList(viewmodels.checkAnswers.PurchaserDetailsCheckYourAnswersHelper.buildSummaryList(draftId, userContext, answers))
 
-    @formHelper(action = routes.PurchaserDetailsCheckYourAnswersController.onSubmit()) {
+    @formHelper(action = routes.PurchaserDetailsCheckYourAnswersController.onSubmit(draftId)) {
         @govukButton(
             ButtonViewModel(messages("site.saveAndContinue"))
         )

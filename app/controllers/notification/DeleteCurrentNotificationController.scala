@@ -53,17 +53,17 @@ class DeleteCurrentNotificationController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate()) { implicit request =>
-      Ok(view(form.withDefault(None)))
+  def onPageLoad(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate()) { implicit request =>
+      Ok(view(draftId, form.withDefault(None)))
     }
 
-  def onSubmit(): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate()).async { implicit request =>
+  def onSubmit(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate()).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors))),
           {
             case true =>
               request.userAnswers.get(DraftIdPage) match {
@@ -84,7 +84,7 @@ class DeleteCurrentNotificationController @Inject() (
 
             case false =>
               // Navigate back to ntl
-              Future.successful(Redirect(routes.NotificationTaskListController.onPageLoadCurrentDraft()))
+              Future.successful(Redirect(routes.NotificationTaskListController.onPageLoad(draftId)))
           }
         )
     }

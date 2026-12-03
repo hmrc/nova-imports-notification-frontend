@@ -29,14 +29,14 @@
     govukButton: GovukButton
 )
 
-@(form: Form[?], supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[?], supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
 
 @layout(
     pageTitle = title(form, messages("noPurchaseInvoiceReason.title")),
     showBackLink = true
 ) {
 
-    @formHelper(action = routes.NoPurchaseInvoiceReasonController.onSubmit(supplierNumber, vehicleNumber, mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.NoPurchaseInvoiceReasonController.onSubmit(draftId, supplierNumber, vehicleNumber, mode), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))

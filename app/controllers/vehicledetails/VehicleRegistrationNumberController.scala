@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.{IsDraftIdDefined, IsOneVehicleOrAmend}
 import forms.VehicleRegistrationNumberFormProvider
 import models.requests.DataRequest
-import models.{Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.{VehicleRegistrationNumberKnownPage, VehicleRegistrationNumberPage}
@@ -50,19 +50,20 @@ class VehicleRegistrationNumberController @Inject() (
 
   val form = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(VehicleRegistrationNumberPage(vehicleNumber))),
-          VehicleDetailsInset(request.userAnswers, vehicleNumber),
-          routes.VehicleRegistrationNumberController.onSubmit(supplierNumber, vehicleNumber, mode)
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(
+          view(
+            form.withDefault(request.userAnswers.get(VehicleRegistrationNumberPage(vehicleNumber))),
+            VehicleDetailsInset(request.userAnswers, vehicleNumber),
+            routes.VehicleRegistrationNumberController.onSubmit(draftId, supplierNumber, vehicleNumber, mode)
+          )
         )
-      )
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
       implicit request =>
         val page = VehicleRegistrationNumberPage(vehicleNumber)
         form
@@ -74,7 +75,7 @@ class VehicleRegistrationNumberController @Inject() (
                   view(
                     formWithErrors,
                     VehicleDetailsInset(request.userAnswers, vehicleNumber),
-                    routes.VehicleRegistrationNumberController.onSubmit(supplierNumber, vehicleNumber, mode)
+                    routes.VehicleRegistrationNumberController.onSubmit(draftId, supplierNumber, vehicleNumber, mode)
                   )
                 )
               ),

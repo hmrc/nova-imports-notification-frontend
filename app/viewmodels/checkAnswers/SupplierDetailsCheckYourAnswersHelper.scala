@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers
 
-import models.{SupplierNumber, TraderInformation, UserAnswers, UserContext}
+import models.{DraftId, SupplierNumber, TraderInformation, UserAnswers, UserContext}
 import pages.QuestionPage
 import pages.sections.supplierdetails.{UseClientDetailsAsSupplierPage, UsePersonalDetailsAsSupplierPage, UsePurchaserDetailsAsSupplierPage}
 import play.api.i18n.Messages
@@ -25,12 +25,19 @@ import viewmodels.govuk.summarylist.*
 
 object SupplierDetailsCheckYourAnswersHelper {
 
-  def buildSummaryList(userContext: UserContext, answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(
-    implicit messages: Messages
+  def buildSummaryList(
+    draftId: DraftId,
+    userContext: UserContext,
+    answers: UserAnswers,
+    supplierNumber: SupplierNumber,
+    traderDetails: Option[TraderInformation]
+  )(implicit
+    messages: Messages
   ): SummaryList =
-    SummaryListViewModel(rows = buildRows(userContext, answers, supplierNumber, traderDetails))
+    SummaryListViewModel(rows = buildRows(draftId, userContext, answers, supplierNumber, traderDetails))
 
   private def buildRows(
+    draftId: DraftId,
     userContext: UserContext,
     answers: UserAnswers,
     supplierNumber: SupplierNumber,
@@ -40,30 +47,30 @@ object SupplierDetailsCheckYourAnswersHelper {
     if (isUsingClientDetails(answers, supplierNumber)) {
       Seq(
         SupplierBusinessNameSummary
-          .rowFromClientDetails(traderDetails.flatMap(_.name).orElse(userContext.selectedClient.flatMap(_.name)), supplierNumber),
+          .rowFromClientDetails(draftId, traderDetails.flatMap(_.name).orElse(userContext.selectedClient.flatMap(_.name)), supplierNumber),
         SupplierNameSummary.rowFromClientDetails(),
-        SupplierAddressSummary.rowFromClientDetails(supplierNumber, traderDetails)
+        SupplierAddressSummary.rowFromClientDetails(draftId, supplierNumber, traderDetails)
       ).flatten
     } else if (isUsingPersonalDetails(answers, supplierNumber)) {
       Seq(
-        SupplierBusinessNameSummary.rowFromPersonalDetails(answers, supplierNumber),
-        SupplierNameSummary.rowFromPersonalDetails(answers, supplierNumber, traderDetails),
-        SupplierAddressSummary.rowFromPersonalDetails(answers, supplierNumber, traderDetails)
+        SupplierBusinessNameSummary.rowFromPersonalDetails(draftId, answers, supplierNumber),
+        SupplierNameSummary.rowFromPersonalDetails(draftId, answers, supplierNumber, traderDetails),
+        SupplierAddressSummary.rowFromPersonalDetails(draftId, answers, supplierNumber, traderDetails)
       ).flatten
     } else if (isUsingPurchaserDetails(answers, supplierNumber)) {
       Seq(
-        SupplierBusinessNameSummary.rowFromPurchaserDetails(answers, supplierNumber),
-        SupplierNameSummary.rowFromPurchaserDetails(answers, supplierNumber, traderDetails),
-        SupplierAddressSummary.rowFromPurchaserDetails(answers, supplierNumber, traderDetails)
+        SupplierBusinessNameSummary.rowFromPurchaserDetails(draftId, answers, supplierNumber),
+        SupplierNameSummary.rowFromPurchaserDetails(draftId, answers, supplierNumber, traderDetails),
+        SupplierAddressSummary.rowFromPurchaserDetails(draftId, answers, supplierNumber, traderDetails)
       ).flatten
     } else {
       Seq(
-        SupplierBusinessOrIndividualSummary.row(answers, supplierNumber),
-        SupplierBusinessNameSummary.rowFromSupplierDetails(answers, supplierNumber),
-        SupplierNameSummary.rowFromSupplierDetails(answers, supplierNumber),
-        SupplierAddressSummary.rowFromSupplierDetails(answers, supplierNumber),
-        SupplierVatRegisteredSummary.row(answers, supplierNumber),
-        SupplierVatRegistrationNumberSummary.row(answers, supplierNumber)
+        SupplierBusinessOrIndividualSummary.row(draftId, answers, supplierNumber),
+        SupplierBusinessNameSummary.rowFromSupplierDetails(draftId, answers, supplierNumber),
+        SupplierNameSummary.rowFromSupplierDetails(draftId, answers, supplierNumber),
+        SupplierAddressSummary.rowFromSupplierDetails(draftId, answers, supplierNumber),
+        SupplierVatRegisteredSummary.row(draftId, answers, supplierNumber),
+        SupplierVatRegistrationNumberSummary.row(draftId, answers, supplierNumber)
       ).flatten
     }
 

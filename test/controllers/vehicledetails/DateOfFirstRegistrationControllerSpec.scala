@@ -56,18 +56,20 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
 
   val answer: LocalDate = LocalDate.of(2026, 3, 27)
 
-  lazy val supplierRoute = vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
-  lazy val importRoute   = vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+  lazy val supplierRoute =
+    vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
+  lazy val importRoute =
+    vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   val supplierJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
     .unsafeSet(VehicleDatesPage(supplierNumber, vehicleNumber), Set[VehicleDates](VehicleDates.FirstRegistration, VehicleDates.MadeAvailable))
 
   val importJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("dateRoadUseKnown" -> true))))
@@ -79,7 +81,7 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
     application.injector.instanceOf[DateOfFirstRegistrationFormProvider].apply()(messages(application))
 
   private def supplierSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.DateOfFirstRegistrationController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+    vehicledetails.routes.DateOfFirstRegistrationController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, mode)
 
   private def applicationWithMockRepository(userAnswers: UserAnswers): (Application, SessionRepository) = {
 
@@ -136,7 +138,7 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -190,7 +192,10 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
 
         running(application) {
           val request =
-            FakeRequest(GET, vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode).url)
+            FakeRequest(
+              GET,
+              vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode).url
+            )
 
           val result = route(application, request).value
 
@@ -337,14 +342,14 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
         )
       }
 
       "must redirect to Unauthorised for a GET if the vehicle number in the URL is not one of the user's vehicles" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url
+          vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode).url
         )
       }
 
@@ -398,7 +403,7 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           contentAsString(result) mustEqual view(
             formFor(application),
-            vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(importNumber, vehicleNumber, NormalMode)
+            vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(testDraftId, importNumber, vehicleNumber, NormalMode)
           )(request, messages(application)).toString
         }
       }
@@ -409,7 +414,10 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
 
         running(application) {
           val request =
-            FakeRequest(GET, vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(importNumber, vehicleNumber, CheckMode).url)
+            FakeRequest(
+              GET,
+              vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, CheckMode).url
+            )
 
           val result = route(application, request).value
 
@@ -418,7 +426,7 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           contentAsString(result) mustEqual view(
             formFor(application),
-            vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(importNumber, vehicleNumber, CheckMode)
+            vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(testDraftId, importNumber, vehicleNumber, CheckMode)
           )(request, messages(application)).toString
         }
       }
@@ -440,7 +448,7 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           contentAsString(result) mustEqual view(
             formFor(application).fill(answer),
-            vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(importNumber, vehicleNumber, NormalMode)
+            vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(testDraftId, importNumber, vehicleNumber, NormalMode)
           )(request, messages(application)).toString
         }
       }
@@ -474,7 +482,7 @@ class DateOfFirstRegistrationControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         assertUnauthorisedOnGet(
           Some(importJourneyAnswers),
-          vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
         )
       }
 

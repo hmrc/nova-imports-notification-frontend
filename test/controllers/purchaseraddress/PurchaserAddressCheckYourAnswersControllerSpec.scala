@@ -39,9 +39,9 @@ import scala.concurrent.Future
 
 class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onPageLoadRoute: String      = purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onPageLoad().url
-  private lazy val onSubmitRoute: String        = purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onSubmit().url
-  private lazy val onChangeAddressRoute: String = purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onChangeAddress().url
+  private lazy val onPageLoadRoute: String      = purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onPageLoad(testDraftId).url
+  private lazy val onSubmitRoute: String        = purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onSubmit(testDraftId).url
+  private lazy val onChangeAddressRoute: String = purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onChangeAddress(testDraftId).url
 
   private val address = Address(
     lines = Seq("Address Line 1", "Address Line 2"),
@@ -52,7 +52,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
   private val answersWithAddress: UserAnswers =
     emptyUserAnswers
       .unsafeSet(PurchaserAddressPage, address)
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
 
   private def stubSessionRepository(): SessionRepository = {
@@ -63,7 +63,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
 
   private val answersWithoutAddress: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
 
   private def applicationFor(
@@ -74,7 +74,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -89,7 +89,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
         val view    = application.injector.instanceOf[PurchaserAddressCheckYourAnswersView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(answersWithAddress)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, answersWithAddress)(request, messages(application)).toString
       }
     }
 
@@ -208,7 +208,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
         verify(sessionRepository, never).set(any())
       }
@@ -225,7 +225,7 @@ class PurchaserAddressCheckYourAnswersControllerSpec extends SpecBase with Mocki
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode).url
+        redirectLocation(result).value mustEqual purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url
 
         verifyNoInteractions(sessionRepository)
       }

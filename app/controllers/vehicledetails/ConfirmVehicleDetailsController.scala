@@ -23,7 +23,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.{ImportVehicleType, VehicleType}
 import models.requests.DataRequest
-import models.{ImportNumber, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
+import models.{DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
 import navigation.ConfirmVehicleDetailsJourney
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.*
@@ -59,43 +59,48 @@ class ConfirmVehicleDetailsController @Inject() (
 
   import ConfirmVehicleDetailsController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
-      implicit request =>
-        handlePageLoad(
-          ConfirmVehicleDetailsHelper
-            .supplierSummaryList(request.userAnswers, supplierNumber, vehicleNumber, appConfig.countries, appConfig.currencies),
-          routes.ConfirmVehicleDetailsController.supplierOnSubmit(supplierNumber, vehicleNumber)
-        )
-    }
-
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(
+      draftId,
+      supplierGuardPredicate(draftId, supplierService, vehicleService, supplierNumber, vehicleNumber)
+    ) { implicit request =>
       handlePageLoad(
-        ConfirmVehicleDetailsHelper.importSummaryList(request.userAnswers, importNumber, vehicleNumber, appConfig.countries),
-        routes.ConfirmVehicleDetailsController.importOnSubmit(importNumber, vehicleNumber)
+        ConfirmVehicleDetailsHelper
+          .supplierSummaryList(draftId, request.userAnswers, supplierNumber, vehicleNumber, appConfig.countries, appConfig.currencies),
+        routes.ConfirmVehicleDetailsController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber)
       )
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(draftId, importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
+        handlePageLoad(
+          ConfirmVehicleDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.countries),
+          routes.ConfirmVehicleDetailsController.importOnSubmit(draftId, importNumber, vehicleNumber)
+        )
+    }
+
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(draftId, supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           s"supplier/${supplierNumber.value}/vehicle/${vehicleNumber.value}/type",
           supplierVehicleTypeSection(request.userAnswers, supplierNumber, vehicleNumber),
           vehicleNumber
         )
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
-      implicit request =>
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(draftId, importService, vehicleService, importNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           s"import/${importNumber.value}/vehicle/${vehicleNumber.value}/type",
           importVehicleTypeSection(request.userAnswers, vehicleNumber),
           vehicleNumber
         )
-    }
+      }
 
   private def handlePageLoad(summaryList: SummaryList, submitCall: Call)(implicit
     request: DataRequest[AnyContent]
@@ -115,7 +120,7 @@ class ConfirmVehicleDetailsController @Inject() (
           case Right(newVersionId) =>
             sessionRepository
               .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-              .map(_ => Redirect(ConfirmVehicleDetailsJourney.confirmedRoute(request.userAnswers, vehicleNumber)))
+              .map(_ => Redirect(ConfirmVehicleDetailsJourney.confirmedRoute(draftId, request.userAnswers, vehicleNumber)))
           case Left(error) =>
             logger.warn(s"Failed to update '$sectionId' for draftId ${draftId.value}: $error")
             Future.successful(failure)
@@ -132,6 +137,7 @@ object ConfirmVehicleDetailsController {
   private val formPDateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
   def supplierGuardPredicate(
+    draftId: DraftId,
     supplierService: SupplierService,
     vehicleService: VehicleService,
     supplierNumber: SupplierNumber,
@@ -142,9 +148,10 @@ object ConfirmVehicleDetailsController {
       supplierService.numberHasValues(request.userAnswers, supplierNumber) &&
       vehicleService.belongsToSupplier(request.userAnswers, vehicleNumber, supplierNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
-      ConfirmVehicleDetailsJourney.supplierFirstUnanswered(request.userAnswers, supplierNumber, vehicleNumber).isEmpty
+      ConfirmVehicleDetailsJourney.supplierFirstUnanswered(draftId, request.userAnswers, supplierNumber, vehicleNumber).isEmpty
 
   def importGuardPredicate(
+    draftId: DraftId,
     importService: ImportService,
     vehicleService: VehicleService,
     importNumber: ImportNumber,
@@ -155,7 +162,7 @@ object ConfirmVehicleDetailsController {
       importService.numberHasValues(request.userAnswers, importNumber) &&
       vehicleService.belongsToImport(request.userAnswers, vehicleNumber, importNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
-      ConfirmVehicleDetailsJourney.importFirstUnanswered(request.userAnswers, importNumber, vehicleNumber).isEmpty
+      ConfirmVehicleDetailsJourney.importFirstUnanswered(draftId, request.userAnswers, importNumber, vehicleNumber).isEmpty
 
   def supplierVehicleTypeSection(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[JsObject] = {
     val dates             = answers.get(VehicleDatesPage(supplierNumber, vehicleNumber)).getOrElse(Set.empty)

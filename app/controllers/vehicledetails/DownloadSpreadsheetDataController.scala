@@ -17,6 +17,7 @@
 package controllers.vehicledetails
 
 import com.google.inject.Inject
+import models.DraftId
 import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
@@ -38,30 +39,31 @@ class DownloadSpreadsheetDataController @Inject() (
     extends BaseController
     with Logging {
 
-  def download(): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    connector
-      .getUploadResult(request.userAnswers.get(DraftIdPage).get)
-      .map {
-        case Right(result) if result.fileStatus == "VALIDATED" =>
-          SpreadsheetDataCsv(result) match {
-            case Some(csv) =>
-              Ok(csv)
-                .as("text/csv; charset=utf-8")
-                .withHeaders(CONTENT_DISPOSITION -> "attachment; filename=\"nova-summary.csv\"")
-            case None =>
-              logger.warn(s"failed to download spreadsheet data: no CSV columns for validationType ${result.validationType.getOrElse("none")}")
-              Redirect(JourneyRecoveryController.onPageLoad())
-          }
-        case Right(result) =>
-          logger.warn(s"failed to download spreadsheet data: fileStatus ${result.fileStatus}")
+  def download(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      connector
+        .getUploadResult(request.userAnswers.get(DraftIdPage).get)
+        .map {
+          case Right(result) if result.fileStatus == "VALIDATED" =>
+            SpreadsheetDataCsv(result) match {
+              case Some(csv) =>
+                Ok(csv)
+                  .as("text/csv; charset=utf-8")
+                  .withHeaders(CONTENT_DISPOSITION -> "attachment; filename=\"nova-summary.csv\"")
+              case None =>
+                logger.warn(s"failed to download spreadsheet data: no CSV columns for validationType ${result.validationType.getOrElse("none")}")
+                Redirect(JourneyRecoveryController.onPageLoad())
+            }
+          case Right(result) =>
+            logger.warn(s"failed to download spreadsheet data: fileStatus ${result.fileStatus}")
+            Redirect(JourneyRecoveryController.onPageLoad())
+          case Left(error) =>
+            logger.warn(s"failed to download spreadsheet data: $error")
+            Redirect(JourneyRecoveryController.onPageLoad())
+        }
+        .recover { case NonFatal(e) =>
+          logger.warn("failed to download spreadsheet data", e)
           Redirect(JourneyRecoveryController.onPageLoad())
-        case Left(error) =>
-          logger.warn(s"failed to download spreadsheet data: $error")
-          Redirect(JourneyRecoveryController.onPageLoad())
-      }
-      .recover { case NonFatal(e) =>
-        logger.warn("failed to download spreadsheet data", e)
-        Redirect(JourneyRecoveryController.onPageLoad())
-      }
-  }
+        }
+    }
 }

@@ -50,12 +50,12 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
   private val formProvider = new AddImportVehicleDetailsFormProvider()
   private val form         = formProvider()
 
-  private lazy val onPageLoadRoute = vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(NormalMode).url
-  private lazy val onSubmitRoute   = vehicledetails.routes.AddImportVehicleDetailsController.onSubmit(NormalMode).url
+  private lazy val onPageLoadRoute = vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
+  private lazy val onSubmitRoute   = vehicledetails.routes.AddImportVehicleDetailsController.onSubmit(testDraftId, NormalMode).url
 
   // Guard: draft created + IQ1.0 answered No. Access user type is set via the "standard" identifier binding.
   private val answersSatisfyingGuard: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, false)
@@ -77,7 +77,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def applicationFor(
@@ -97,7 +97,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[AddImportVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -110,7 +110,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[AddImportVehicleDetailsNoSpreadsheetView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -124,7 +124,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[AddImportVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
       }
     }
 
@@ -149,7 +149,12 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[AddImportVehicleDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(AddImportVehicleDetails.ByImportEntryNumber), NormalMode, spreadsheetUrl(application))(
+        contentAsString(result) mustEqual view(
+          testDraftId,
+          form.fill(AddImportVehicleDetails.ByImportEntryNumber),
+          NormalMode,
+          spreadsheetUrl(application)
+        )(
           request,
           messages(application)
         ).toString
@@ -190,7 +195,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          vehicledetails.routes.ImportEntryNumberController.onPageLoad(ImportNumber(1), NormalMode).url
+          vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(1), NormalMode).url
       }
     }
 
@@ -210,7 +215,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          vehicledetails.routes.ImportEntryNumberController.onPageLoad(ImportNumber(2), NormalMode).url
+          vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(2), NormalMode).url
       }
     }
 
@@ -228,7 +233,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
-          vehicledetails.routes.ImportEntryNumberController.onPageLoad(ImportNumber(1), NormalMode).url
+          vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(1), NormalMode).url
       }
     }
 
@@ -242,7 +247,10 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         val result    = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode, spreadsheetUrl(application))(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode, spreadsheetUrl(application))(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -284,7 +292,7 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to Unauthorised for a GET when IQ1 has not been answered" in {
-      val answersNoIq1 = emptyUserAnswers.set(DraftIdPage, DraftId("DRAFT-001")).success.value
+      val answersNoIq1 = emptyUserAnswers.set(DraftIdPage, testDraftId).success.value
       val application  = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersNoIq1))
 
       running(application) {

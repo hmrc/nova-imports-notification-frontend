@@ -38,9 +38,9 @@ import scala.concurrent.Future
 
 class CheckVehicleSpreadsheetErrorsControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onPageLoadRoute = vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad().url
+  private lazy val onPageLoadRoute = vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(testDraftId).url
 
-  private val draftId = DraftId("DRAFT-001")
+  private val draftId = testDraftId
 
   private val answers: UserAnswers =
     emptyUserAnswers
@@ -63,7 +63,7 @@ class CheckVehicleSpreadsheetErrorsControllerSpec extends SpecBase with MockitoS
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(answers))),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(answers))),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()

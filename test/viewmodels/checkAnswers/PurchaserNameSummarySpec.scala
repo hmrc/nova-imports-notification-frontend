@@ -33,16 +33,16 @@ class PurchaserNameSummarySpec extends SpecBase {
     "must return a summary with the name parts stacked on separate lines and a single change link" in {
       val userAnswers = UserAnswers(userAnswersId).set(PurchaserNamePage, NameDetails("Mr", "John", "Smith")).success.value
 
-      val result = PurchaserNameSummary.row(userAnswers).value
+      val result = PurchaserNameSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("purchaserName.checkYourAnswersLabel"))
       value                              must (include("Mr") and include("John") and include("Smith") and include("<br>"))
-      result.actions.value.items.head.href mustBe routes.PurchaserNameController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PurchaserNameController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return None when the answer is not present" in {
-      PurchaserNameSummary.row(UserAnswers(userAnswersId)) mustBe None
+      PurchaserNameSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

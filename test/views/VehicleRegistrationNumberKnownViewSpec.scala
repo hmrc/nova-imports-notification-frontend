@@ -52,7 +52,7 @@ class VehicleRegistrationNumberKnownViewSpec extends SpecBase with Matchers with
   val form: Form[Boolean] = new VehicleRegistrationNumberKnownFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.VehicleRegistrationNumberKnownController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.VehicleRegistrationNumberKnownController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

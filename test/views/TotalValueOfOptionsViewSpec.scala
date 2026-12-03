@@ -50,7 +50,7 @@ class TotalValueOfOptionsViewSpec extends SpecBase with Matchers with BeforeAndA
   val form: Form[String] = new TotalValueOfOptionsFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.TotalValueOfOptionsController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.TotalValueOfOptionsController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Volvo FH16</strong>")
 

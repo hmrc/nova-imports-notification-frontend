@@ -26,7 +26,7 @@
     govukButton: GovukButton
 )
 
-@(errors: PageOf[ValidationError], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, errors: PageOf[ValidationError], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
 @pageTitle = @{
     if(errors.totalPages > 1) messages("spreadsheetErrors.pagination.title", errors.page, errors.totalPages)
     else messages("spreadsheetErrors.title")
@@ -63,9 +63,9 @@
             <div class="govuk-button-group">
                 @govukButton(
                     ButtonViewModel(messages("spreadsheetErrors.uploadButton"))
-                        .asLink(controllers.vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url)
+                        .asLink(controllers.vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true).url)
                 )
-                <a class="govuk-link" href="@controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url">@messages("spreadsheetErrors.returnLink")</a>
+                <a class="govuk-link" href="@controllers.routes.NotificationTaskListController.onPageLoad(draftId).url">@messages("spreadsheetErrors.returnLink")</a>
             </div>
         </div>
     </div>

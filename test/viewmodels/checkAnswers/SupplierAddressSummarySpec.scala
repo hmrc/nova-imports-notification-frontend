@@ -43,16 +43,18 @@ class SupplierAddressSummarySpec extends SpecBase {
         postcode = Some("BN11 5RG")
       )
 
-      val result = SupplierAddressSummary.rowFromClientDetails(SupplierNumber(1), Some(clientDetails)).value
+      val result = SupplierAddressSummary.rowFromClientDetails(testDraftId, SupplierNumber(1), Some(clientDetails)).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "1 Arundel Mews<br>Sunnymede<br>BN11 5RG"
-      result.actions.value.items.head.href mustBe routes.UseClientDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UseClientDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+        .url
     }
 
     "must show not provided when the client address is unavailable" in {
-      val result = SupplierAddressSummary.rowFromClientDetails(SupplierNumber(1), None).value
+      val result = SupplierAddressSummary.rowFromClientDetails(testDraftId, SupplierNumber(1), None).value
 
       result.value.content.asHtml.toString mustBe msgs("supplierDetailsCheckYourAnswers.notProvided")
     }
@@ -66,12 +68,14 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val result = SupplierAddressSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(1), None).value
+      val result = SupplierAddressSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(1), None).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "12 High Street<br>Reading<br>RE12 9GC"
-      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+        .url
     }
 
     "must end a UK address with the postcode and never show the country name when using purchaser address details" in {
@@ -83,12 +87,14 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val result = SupplierAddressSummary.rowFromPurchaserDetails(userAnswers, SupplierNumber(2), None).value
+      val result = SupplierAddressSummary.rowFromPurchaserDetails(testDraftId, userAnswers, SupplierNumber(2), None).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "13 High Street<br>Reading<br>RE12 9GC"
-      result.actions.value.items.head.href mustBe routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UsePurchaserDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(2), NormalMode)
+        .url
     }
 
     "must end a UK address with the postcode and never show the country name when using supplier address details" in {
@@ -100,12 +106,12 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(SupplierAddressPage(SupplierNumber(3)), address)
 
-      val result = SupplierAddressSummary.rowFromSupplierDetails(userAnswers, SupplierNumber(3)).value
+      val result = SupplierAddressSummary.rowFromSupplierDetails(testDraftId, userAnswers, SupplierNumber(3)).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "14 High Street<br>Reading<br>RE12 9GC"
-      result.actions.value.items.head.href mustBe routes.SupplierDetailsCheckYourAnswersController.onChangeAddress(SupplierNumber(3)).url
+      result.actions.value.items.head.href mustBe routes.SupplierDetailsCheckYourAnswersController.onChangeAddress(testDraftId, SupplierNumber(3)).url
     }
 
     "must format an overseas address with the postcode at end and then the country name afterwards when using personal address details" in {
@@ -117,7 +123,7 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val value = SupplierAddressSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(1), None).value.value.content.asHtml.toString
+      val value = SupplierAddressSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(1), None).value.value.content.asHtml.toString
 
       value mustBe "Musterstrasse 12<br>Mitte<br>Berlin<br>10115<br>Germany"
     }
@@ -131,7 +137,8 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val value = SupplierAddressSummary.rowFromPurchaserDetails(userAnswers, SupplierNumber(2), None).value.value.content.asHtml.toString
+      val value =
+        SupplierAddressSummary.rowFromPurchaserDetails(testDraftId, userAnswers, SupplierNumber(2), None).value.value.content.asHtml.toString
 
       value mustBe "Musterstrasse 13<br>Mitte<br>Berlin<br>10115<br>Germany"
     }
@@ -145,7 +152,7 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(SupplierAddressPage(SupplierNumber(3)), address)
 
-      val value = SupplierAddressSummary.rowFromSupplierDetails(userAnswers, SupplierNumber(3)).value.value.content.asHtml.toString
+      val value = SupplierAddressSummary.rowFromSupplierDetails(testDraftId, userAnswers, SupplierNumber(3)).value.value.content.asHtml.toString
 
       value mustBe "Musterstrasse 14<br>Mitte<br>Berlin<br>10115<br>Germany"
     }
@@ -159,7 +166,7 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val value = SupplierAddressSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(1), None).value.value.content.asHtml.toString
+      val value = SupplierAddressSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(1), None).value.value.content.asHtml.toString
 
       value mustBe "24 Rue de Rivoli<br>Paris<br>France"
     }
@@ -173,7 +180,8 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(PurchaserAddressPage, address)
 
-      val value = SupplierAddressSummary.rowFromPurchaserDetails(userAnswers, SupplierNumber(2), None).value.value.content.asHtml.toString
+      val value =
+        SupplierAddressSummary.rowFromPurchaserDetails(testDraftId, userAnswers, SupplierNumber(2), None).value.value.content.asHtml.toString
 
       value mustBe "25 Rue de Rivoli<br>Paris<br>France"
     }
@@ -187,25 +195,25 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(SupplierAddressPage(SupplierNumber(3)), address)
 
-      val value = SupplierAddressSummary.rowFromSupplierDetails(userAnswers, SupplierNumber(3)).value.value.content.asHtml.toString
+      val value = SupplierAddressSummary.rowFromSupplierDetails(testDraftId, userAnswers, SupplierNumber(3)).value.value.content.asHtml.toString
 
       value mustBe "24 Rue de Rivoli<br>Paris<br>France"
     }
 
     "must return Not Provided when the answer is not present in personal address details" in {
-      val result = SupplierAddressSummary.rowFromPersonalDetails(UserAnswers(userAnswersId), SupplierNumber(1), None).value
+      val result = SupplierAddressSummary.rowFromPersonalDetails(testDraftId, UserAnswers(userAnswersId), SupplierNumber(1), None).value
       val value  = result.value.content.asHtml.toString
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value                              must include(msgs("supplierDetailsCheckYourAnswers.notProvided"))
     }
     "must return Not Provided when the answer is not present in purchaser address details" in {
-      val result = SupplierAddressSummary.rowFromPurchaserDetails(UserAnswers(userAnswersId), SupplierNumber(2), None).value
+      val result = SupplierAddressSummary.rowFromPurchaserDetails(testDraftId, UserAnswers(userAnswersId), SupplierNumber(2), None).value
       val value  = result.value.content.asHtml.toString
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value                              must include(msgs("supplierDetailsCheckYourAnswers.notProvided"))
     }
     "must return Not Provided when the answer is not present in supplier address details" in {
-      val result = SupplierAddressSummary.rowFromSupplierDetails(UserAnswers(userAnswersId), SupplierNumber(3)).value
+      val result = SupplierAddressSummary.rowFromSupplierDetails(testDraftId, UserAnswers(userAnswersId), SupplierNumber(3)).value
       val value  = result.value.content.asHtml.toString
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value                              must include(msgs("supplierDetailsCheckYourAnswers.notProvided"))
@@ -229,12 +237,14 @@ class SupplierAddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val result = SupplierAddressSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(1), Some(traderInfo)).value
+      val result = SupplierAddressSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(1), Some(traderInfo)).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "55 Low Street<br>Derby<br>DE21 9GC"
-      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+        .url
     }
 
   }

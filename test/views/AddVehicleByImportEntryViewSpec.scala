@@ -46,7 +46,7 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
   }
 
   private def render(): String =
-    view(importEntryNumber, ImportNumber(1)).toString
+    view(testDraftId, importEntryNumber, ImportNumber(1)).toString
 
   "AddVehicleByImportEntryView" - {
 
@@ -85,17 +85,17 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
     }
 
     "must post to AVD-IE3.0 onSubmit for import 1" in {
-      render() must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(ImportNumber(1)).url}"""")
+      render() must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(testDraftId, ImportNumber(1)).url}"""")
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(importEntryNumber, ImportNumber(1), request, msgs).toString
+      val html: String = view.render(testDraftId, importEntryNumber, ImportNumber(1), request, msgs).toString
 
       html must include(msgs("addVehicleByImportEntry.heading", importEntryNumber))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(importEntryNumber, ImportNumber(1))(request, msgs).toString
+      val html: String = view.f(testDraftId, importEntryNumber, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("addVehicleByImportEntry.heading", importEntryNumber))
     }

@@ -48,7 +48,7 @@ class NoPurchaseInvoiceReasonViewSpec extends SpecBase with Matchers with Before
   val form: Form[String] = new NoPurchaseInvoiceReasonFormProvider()()
 
   private def render(form: Form[String] = form): String =
-    view(form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
+    view(testDraftId, form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
 
   "NoPurchaseInvoiceReasonView" - {
 
@@ -100,7 +100,7 @@ class NoPurchaseInvoiceReasonViewSpec extends SpecBase with Matchers with Before
 
     "must post to the reason submit route" in {
       Jsoup.parse(render()).select("form").attr("action") mustEqual
-        controllers.vehicledetails.routes.NoPurchaseInvoiceReasonController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode).url
+        controllers.vehicledetails.routes.NoPurchaseInvoiceReasonController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode).url
     }
 
     "must show an error summary linking to the text area when nothing is entered" in {

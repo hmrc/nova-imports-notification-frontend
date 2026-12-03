@@ -37,13 +37,13 @@ class FrontendAppConfigSpec extends SpecBase with BeforeAndAfterAll {
   "addressLookupCallbackUrl" - {
 
     "must be the notifier callback, prefixed exactly once" in {
-      appConfig.addressLookupCallbackUrl(AddressJourney.Notifier) mustEqual
-        s"${appConfig.host}/nova-imports/add-address/address-lookup-callback"
+      appConfig.addressLookupCallbackUrl(testDraftId, AddressJourney.Notifier) mustEqual
+        s"${appConfig.host}/nova-imports/notification/12345/add-address/address-lookup-callback"
     }
 
     "must be the supplier callback for the supplier number given" in {
-      appConfig.addressLookupCallbackUrl(AddressJourney.Supplier(SupplierNumber(2))) mustEqual
-        s"${appConfig.host}/nova-imports/supplier/2/address-lookup-callback"
+      appConfig.addressLookupCallbackUrl(testDraftId, AddressJourney.Supplier(SupplierNumber(2))) mustEqual
+        s"${appConfig.host}/nova-imports/notification/12345/supplier/2/address-lookup-callback"
     }
   }
 

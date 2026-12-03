@@ -54,12 +54,12 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
   private val testEuCountries: Set[Country] = Set(Country("FR", "France"), Country("DE", "Germany"))
 
   private lazy val supplierVatRegistrationDetailsRoute =
-    supplierdetails.routes.SupplierVatRegistrationDetailsController.onPageLoad(SupplierNumber(1), NormalMode).url
+    supplierdetails.routes.SupplierVatRegistrationDetailsController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
   private def supplierVatRegistrationDetailsSubmitRoute(supplierNumber: SupplierNumber, mode: Mode = NormalMode) =
-    supplierdetails.routes.SupplierVatRegistrationDetailsController.onSubmit(supplierNumber, mode).url
+    supplierdetails.routes.SupplierVatRegistrationDetailsController.onSubmit(testDraftId, supplierNumber, mode).url
 
   private val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -118,7 +118,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
         val view    = application.injector.instanceOf[SupplierVatRegistrationDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(testEuCountries.toSeq, form, SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, testEuCountries.toSeq, form, SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -137,7 +137,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
         val view    = application.injector.instanceOf[SupplierVatRegistrationDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(testEuCountries.toSeq, form.fill(validVatNumberDetails), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, testEuCountries.toSeq, form.fill(validVatNumberDetails), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -169,7 +169,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
         val view    = application.injector.instanceOf[SupplierVatRegistrationDetailsView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(testEuCountries.toSeq, form, SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, testEuCountries.toSeq, form, SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -201,7 +201,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
     "must save the answer matching that of the supplier number in the URL" in {
 
       val answersForSupplierThree = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(AllSuppliersQuery, Map("3" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
         .unsafeSet(IsSupplierVatRegisteredPage(SupplierNumber(3)), true)
@@ -229,7 +229,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
     "must save the answer and isSupplierVatRegistered as yes when saving in CheckMode" in {
 
       val answersForSupplierThree = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(AllSuppliersQuery, Map("3" -> Json.obj()))
         .unsafeSet(SupplierAddressJourneyIdPage(SupplierNumber(3)), "journey-id-3")
@@ -269,7 +269,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
         val result    = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(testEuCountries.toSeq, boundForm, SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, testEuCountries.toSeq, boundForm, SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -306,7 +306,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
     "must redirect to Unauthorised for a GET if IQ1 was answered No for data guard" in {
 
       val answersIq1No = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, false)
@@ -333,7 +333,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
     "must redirect to Unauthorised for a GET if AVD-S8.0 was answered No for data guard" in {
 
       val answersIq1No = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, true)
@@ -416,7 +416,7 @@ class SupplierVatRegistrationDetailsControllerSpec extends SpecBase with Mockito
     "must redirect to Unauthorised for a GET if the user has no suppliers" in {
 
       val answersWithoutSupplierNumber = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, true)

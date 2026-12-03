@@ -22,7 +22,7 @@
     govukButton: GovukButton
 )
 
-@(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("aboutYourDetails.title"))) {
 
@@ -33,7 +33,7 @@
 
     <p class="govuk-body">@messages("aboutYourDetails.paragraph.2")</p>
 
-    @formHelper(action = routes.AboutYourDetailsController.onSubmit()) {
+    @formHelper(action = routes.AboutYourDetailsController.onSubmit(draftId)) {
         @govukButton(
             ButtonViewModel(messages("site.continue"))
         )

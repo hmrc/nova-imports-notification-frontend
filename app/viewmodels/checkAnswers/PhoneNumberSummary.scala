@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.notifierdetails.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.notifierdetails.PhoneNumberPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -28,7 +28,7 @@ import viewmodels.implicits.*
 
 object PhoneNumberSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(PhoneNumberPage).map { contactNumbers =>
 
       val value = Seq(contactNumbers.telephoneNumber, contactNumbers.mobileTelephone).flatten
@@ -39,7 +39,7 @@ object PhoneNumberSummary {
         key = "phoneNumber.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.PhoneNumberController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.PhoneNumberController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("phoneNumber.change.hidden"))
         )
       )

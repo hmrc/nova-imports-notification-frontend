@@ -53,7 +53,7 @@ class SupplierDetailsCheckYourAnswersHelperSpec extends SpecBase {
 
   private def rowValues(userContext: UserContext, traderDetails: Option[TraderInformation]): Seq[String] =
     SupplierDetailsCheckYourAnswersHelper
-      .buildSummaryList(userContext, usingClientDetails, supplierNumber, traderDetails)
+      .buildSummaryList(testDraftId, userContext, usingClientDetails, supplierNumber, traderDetails)
       .rows
       .map(_.value.content.asHtml.toString)
 

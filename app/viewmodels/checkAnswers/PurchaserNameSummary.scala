@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.purchaserdetails.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.purchaserdetails.PurchaserNamePage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -28,7 +28,7 @@ import viewmodels.implicits.*
 
 object PurchaserNameSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(PurchaserNamePage).map { name =>
 
       val value = Seq(name.title, name.firstName, name.lastName)
@@ -39,7 +39,7 @@ object PurchaserNameSummary {
         key = "purchaserName.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.PurchaserNameController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.PurchaserNameController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("purchaserName.change.hidden"))
         )
       )

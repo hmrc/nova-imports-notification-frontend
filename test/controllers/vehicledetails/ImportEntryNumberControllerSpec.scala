@@ -18,7 +18,7 @@ package controllers.vehicledetails
 
 import base.SpecBase
 import com.google.inject.name.Names
-import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DataRetrievalAction, FakeDataRetrievalAction, FakeIdentifierAction, FakeOrganisationIdentifierAction, IdentifierAction}
+import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DraftDataRetrieval, FakeDraftDataRetrieval, FakeIdentifierAction, FakeOrganisationIdentifierAction, IdentifierAction}
 import controllers.{routes, vehicledetails}
 import forms.ImportEntryNumberFormProvider
 import models.{DraftId, ImportNumber, NormalMode, UserAnswers}
@@ -53,13 +53,13 @@ class ImportEntryNumberControllerSpec extends SpecBase with MockitoSugar {
   val answer = "12GB3456ACD789EF21"
 
   lazy val importEntryNumberRoute =
-    vehicledetails.routes.ImportEntryNumberController.onPageLoad(importNumber, NormalMode).url
+    vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, importNumber, NormalMode).url
 
   lazy val importTwoRoute =
-    vehicledetails.routes.ImportEntryNumberController.onPageLoad(ImportNumber(2), NormalMode).url
+    vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(2), NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, false)
@@ -78,7 +78,7 @@ class ImportEntryNumberControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswersWithGuardData)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswersWithGuardData)))
       )
       .build()
 
@@ -96,7 +96,7 @@ class ImportEntryNumberControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ImportEntryNumberView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, importNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, importNumber, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -114,7 +114,7 @@ class ImportEntryNumberControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ImportEntryNumberView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(answer), importNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(answer), importNumber, NormalMode)(request, messages(application)).toString
       }
     }
 

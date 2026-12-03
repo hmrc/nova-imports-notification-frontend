@@ -49,63 +49,65 @@ class IsPurchaserAddressInTheUkViewSpec extends SpecBase with Matchers with Befo
   "IsPurchaserAddressInTheUkView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("isPurchaserAddressInTheUk.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("isPurchaserAddressInTheUk.title"))
     }
 
     "must render the 'Add purchaser address' caption" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("isPurchaserAddressInTheUk.caption"))
     }
 
     "must render the Yes radio option" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("site.yes"))
     }
 
     "must render the No radio option" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("site.no"))
     }
 
     "must render the Continue button" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("isPurchaserAddressInTheUk.error.required"))
     }
 
     "must post to the IsPurchaserAddressInTheUk submit URL" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
-      html must include(s"""action="${controllers.purchaseraddress.routes.IsPurchaserAddressInTheUkController.onSubmit(NormalMode).url}"""")
+      html must include(
+        s"""action="${controllers.purchaseraddress.routes.IsPurchaserAddressInTheUkController.onSubmit(testDraftId, NormalMode).url}""""
+      )
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(form, NormalMode, request, msgs).toString
+      val html: String = view.render(testDraftId, form, NormalMode, request, msgs).toString
 
       html must include(msgs("isPurchaserAddressInTheUk.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(form, NormalMode)(request, msgs).toString
+      val html: String = view.f(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("isPurchaserAddressInTheUk.heading"))
     }

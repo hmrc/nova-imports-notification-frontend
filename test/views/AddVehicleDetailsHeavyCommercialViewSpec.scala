@@ -47,7 +47,8 @@ class AddVehicleDetailsHeavyCommercialViewSpec extends SpecBase with Matchers wi
   val form         = formProvider()
 
   val submitCall: Call =
-    controllers.vehicledetails.routes.AddVehicleDetailsHeavyCommercialController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.AddVehicleDetailsHeavyCommercialController
+      .supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   "AddVehicleDetailsHeavyCommercialView" - {
 

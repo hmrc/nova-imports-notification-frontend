@@ -18,7 +18,7 @@ package controllers.notifierdetails
 
 import base.SpecBase
 import com.google.inject.name.Names
-import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DataRetrievalAction, FakeAgentIdentifierAction, FakeAgentNoEnrolmentsIdentifierAction, FakeDataRetrievalAction, FakeIdentifierAction, FakeVatTraderIdentifierAction, IdentifierAction}
+import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DraftDataRetrieval, FakeAgentIdentifierAction, FakeAgentNoEnrolmentsIdentifierAction, FakeDraftDataRetrieval, FakeIdentifierAction, FakeVatTraderIdentifierAction, IdentifierAction}
 import controllers.{notifierdetails, routes}
 import forms.PhoneNumberFormProvider
 import models.{BusinessOrPrivateIndividual, CheckMode, ContactNumbers, DraftId, NameDetails, NormalMode, PurchaserOrOnBehalf, UserAnswers}
@@ -50,7 +50,7 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
   val validMobileNumber                   = "07700 900 982"
   val validContactNumbers: ContactNumbers = ContactNumbers(Some(validPhoneNumber), None)
 
-  val baseRequiredAnswers: UserAnswers = UserAnswers(userAnswersId).set(DraftIdPage, DraftId("DRAFT-001")).success.value
+  val baseRequiredAnswers: UserAnswers = UserAnswers(userAnswersId).set(DraftIdPage, testDraftId).success.value
 
   val requiredAnswers: UserAnswers =
     baseRequiredAnswers.set(NameDetailsPage, NameDetails("Mr", "John", "Doe")).success.value
@@ -64,9 +64,9 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
       .success
       .value
 
-  lazy val phoneNumberRoute       = notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
-  lazy val phoneNumberSubmitRoute = notifierdetails.routes.PhoneNumberController.onSubmit(NormalMode).url
-  lazy val phoneNumberChangeRoute = notifierdetails.routes.PhoneNumberController.onPageLoad(CheckMode).url
+  lazy val phoneNumberRoute       = notifierdetails.routes.PhoneNumberController.onPageLoad(testDraftId, NormalMode).url
+  lazy val phoneNumberSubmitRoute = notifierdetails.routes.PhoneNumberController.onSubmit(testDraftId, NormalMode).url
+  lazy val phoneNumberChangeRoute = notifierdetails.routes.PhoneNumberController.onPageLoad(testDraftId, CheckMode).url
 
   val cyaCompleteAnswers: UserAnswers =
     baseRequiredAnswers
@@ -95,7 +95,7 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def agentWithClientApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
@@ -107,7 +107,7 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def nonVatAgentApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
@@ -119,7 +119,7 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentNoEnrolmentsIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "PhoneNumberController" - {
@@ -136,7 +136,7 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[PhoneNumberView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -154,7 +154,7 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(validContactNumbers), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(validContactNumbers), NormalMode)(request, messages(application)).toString
       }
     }
 

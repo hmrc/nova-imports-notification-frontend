@@ -45,13 +45,13 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
   val importNumber = ImportNumber(1)
 
   lazy val addVehicleByImportEntryRoute =
-    vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(importNumber).url
+    vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber).url
 
   lazy val importTwoRoute =
-    vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(ImportNumber(2)).url
+    vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(2)).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(ImportEntryNumberPage(importNumber), "12GB3456ACD789EF21")
     .unsafeSet(ImportEntryDatePage(importNumber), LocalDate.of(2026, 3, 27))
@@ -64,7 +64,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -95,7 +95,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           val view = application.injector.instanceOf[AddVehicleByImportEntryView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view("12GB3456ACD789EF21", importNumber)(request, messages(application)).toString
+          contentAsString(result) mustEqual view(testDraftId, "12GB3456ACD789EF21", importNumber)(request, messages(application)).toString
         }
       }
 
@@ -217,7 +217,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, VehicleNumber(1), NormalMode).url
+            vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, VehicleNumber(1), NormalMode).url
         }
       }
 

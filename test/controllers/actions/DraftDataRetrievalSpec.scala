@@ -50,14 +50,12 @@ class DraftDataRetrievalSpec extends SpecBase with MockitoSugar {
 
   "DraftDataRetrieval" - {
 
-    "must load the record of the draft named in the URL and make it the user's current draft" in {
+    "must load the record of the draft named in the URL" in {
       val sessionRepository = mock[SessionRepository]
       val draftRecord       = UserAnswers(UserAnswers.draftRecordId("user-1", draftId))
       when(sessionRepository.getDraft("user-1", draftId)) thenReturn Future.successful(Some(draftRecord))
-      when(sessionRepository.makeCurrent("user-1", draftId)) thenReturn Future.successful(true)
 
       refine(sessionRepository).map(_.userAnswers) mustBe Right(Some(draftRecord))
-      verify(sessionRepository).makeCurrent("user-1", draftId)
     }
 
     "must send the user to rebuild the draft through continue saved notification when there is no record for it" in {
@@ -68,7 +66,6 @@ class DraftDataRetrievalSpec extends SpecBase with MockitoSugar {
 
       result.header.status mustEqual SEE_OTHER
       result.header.headers(LOCATION) mustEqual controllers.notification.routes.ViewSavedNotificationsController.onContinue("12345").url
-      verify(sessionRepository, never()).makeCurrent(any(), any())
     }
   }
 }

@@ -42,7 +42,7 @@ class UploadSuccessfulViewSpec extends SpecBase with Matchers with BeforeAndAfte
     super.afterAll()
   }
 
-  val continueCall: Call = controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft()
+  val continueCall: Call = controllers.routes.NotificationTaskListController.onPageLoad(testDraftId)
 
   lazy val html: String = view(continueCall).toString
   lazy val doc          = Jsoup.parse(html)

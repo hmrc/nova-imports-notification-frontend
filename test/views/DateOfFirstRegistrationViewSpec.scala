@@ -50,7 +50,7 @@ class DateOfFirstRegistrationViewSpec extends SpecBase with Matchers with Before
   val form: Form[LocalDate] = app.injector.instanceOf[DateOfFirstRegistrationFormProvider].apply()
 
   val submitCall: Call =
-    vehicledetails.routes.DateOfFirstRegistrationController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.DateOfFirstRegistrationController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   private def render(form: Form[LocalDate] = form, submitCall: Call = submitCall): String =
     view(form, submitCall)(request, msgs).toString
@@ -141,7 +141,7 @@ class DateOfFirstRegistrationViewSpec extends SpecBase with Matchers with Before
 
     "must post the form to the supplied import submit call" in {
       val importSubmitCall =
-        vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(ImportNumber(1), VehicleNumber(1), NormalMode)
+        vehicledetails.routes.DateOfFirstRegistrationController.importOnSubmit(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
       Jsoup.parse(render(submitCall = importSubmitCall)).select("form").attr("action") mustEqual importSubmitCall.url
     }

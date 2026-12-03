@@ -49,18 +49,18 @@ class AddImportVehicleDetailsNoSpreadsheetViewSpec extends SpecBase with Matcher
   "AddImportVehicleDetailsNoSpreadsheetView" - {
 
     "must render the correct page title" in {
-      view(form, NormalMode)(request, msgs).toString must include(msgs("addImportVehicleDetails.title"))
+      view(testDraftId, form, NormalMode)(request, msgs).toString must include(msgs("addImportVehicleDetails.title"))
     }
 
     "must render the caption and heading" in {
-      val html = view(form, NormalMode)(request, msgs).toString
+      val html = view(testDraftId, form, NormalMode)(request, msgs).toString
       html must include("govuk-caption-l")
       html must include(msgs("addImportVehicleDetails.caption"))
       html must include(msgs("addImportVehicleDetails.heading"))
     }
 
     "must render the intro paragraph, both bullet points and the 100-vehicles paragraph" in {
-      val html = view(form, NormalMode)(request, msgs).toString
+      val html = view(testDraftId, form, NormalMode)(request, msgs).toString
       html must include(msgs("addImportVehicleDetails.paragraph.1"))
       html must include(msgs("addImportVehicleDetails.bullet.1"))
       html must include(msgs("addImportVehicleDetails.bullet.2"))
@@ -68,21 +68,21 @@ class AddImportVehicleDetailsNoSpreadsheetViewSpec extends SpecBase with Matcher
     }
 
     "must render the 'Add import entry number' button" in {
-      view(form, NormalMode)(request, msgs).toString must include(msgs("addImportVehicleDetails.noSpreadsheet.button"))
+      view(testDraftId, form, NormalMode)(request, msgs).toString must include(msgs("addImportVehicleDetails.noSpreadsheet.button"))
     }
 
     "must post to the submit URL" in {
-      view(form, NormalMode)(request, msgs).toString must include(
-        s"""action="${controllers.vehicledetails.routes.AddImportVehicleDetailsController.onSubmit(NormalMode).url}""""
+      view(testDraftId, form, NormalMode)(request, msgs).toString must include(
+        s"""action="${controllers.vehicledetails.routes.AddImportVehicleDetailsController.onSubmit(testDraftId, NormalMode).url}""""
       )
     }
 
     "must render the same content via the render method" in {
-      view.render(form, NormalMode, request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
+      view.render(testDraftId, form, NormalMode, request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
     }
 
     "must render the same content via the f method" in {
-      view.f(form, NormalMode)(request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
+      view.f(testDraftId, form, NormalMode)(request, msgs).toString must include(msgs("addImportVehicleDetails.heading"))
     }
 
     "must return itself via the ref method" in {

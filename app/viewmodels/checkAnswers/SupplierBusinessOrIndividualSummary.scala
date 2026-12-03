@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.supplierdetails.routes
-import models.{BusinessOrPrivateIndividual, CheckMode, SupplierNumber, UserAnswers}
+import models.{BusinessOrPrivateIndividual, CheckMode, DraftId, SupplierNumber, UserAnswers}
 import pages.sections.supplierdetails.SupplierBusinessOrIndividualPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,7 +26,7 @@ import viewmodels.implicits.*
 
 object SupplierBusinessOrIndividualSummary {
 
-  def row(answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(SupplierBusinessOrIndividualPage(supplierNumber)).map { answer =>
 
       val value = answer match {
@@ -38,7 +38,7 @@ object SupplierBusinessOrIndividualSummary {
         key = "supplierBusinessOrIndividual.checkYourAnswersLabel",
         value = ValueViewModel(value),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.SupplierBusinessOrIndividualController.onPageLoad(supplierNumber, CheckMode).url)
+          ActionItemViewModel("site.change", routes.SupplierBusinessOrIndividualController.onPageLoad(draftId, supplierNumber, CheckMode).url)
             .withVisuallyHiddenText(messages("supplierBusinessOrIndividual.change.hidden"))
         )
       )

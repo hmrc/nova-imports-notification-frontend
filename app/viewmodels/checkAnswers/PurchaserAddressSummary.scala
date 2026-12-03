@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.purchaseraddress.routes
-import models.UserAnswers
+import models.{DraftId, UserAnswers}
 import pages.sections.purchaseraddress.PurchaserAddressPage
 import play.api.i18n.Messages
 import play.twirl.api.HtmlFormat
@@ -29,7 +29,7 @@ import viewmodels.implicits.*
 
 object PurchaserAddressSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(PurchaserAddressPage).map { address =>
 
       val value = AddressDisplay.lines(address).map(line => HtmlFormat.escape(line).body).mkString("<br>")
@@ -38,7 +38,7 @@ object PurchaserAddressSummary {
         key = "purchaserAddressCheckYourAnswers.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.PurchaserAddressCheckYourAnswersController.onChangeAddress().url)
+          ActionItemViewModel("site.change", routes.PurchaserAddressCheckYourAnswersController.onChangeAddress(draftId).url)
             .withVisuallyHiddenText(messages("purchaserAddressCheckYourAnswers.change.hidden"))
         )
       )

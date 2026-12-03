@@ -46,8 +46,8 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new PurchaserNameFormProvider()
   val form         = formProvider()
 
-  lazy val purchaserNameRoute       = purchaserdetails.routes.PurchaserNameController.onPageLoad(NormalMode).url
-  lazy val purchaserNameChangeRoute = purchaserdetails.routes.PurchaserNameController.onPageLoad(CheckMode).url
+  lazy val purchaserNameRoute       = purchaserdetails.routes.PurchaserNameController.onPageLoad(testDraftId, NormalMode).url
+  lazy val purchaserNameChangeRoute = purchaserdetails.routes.PurchaserNameController.onPageLoad(testDraftId, CheckMode).url
 
   val validTitle     = "Mr"
   val validFirstName = "John"
@@ -56,7 +56,7 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
   // A user reaches /purchaser-name only after answering IQ3.0 "On behalf of a purchaser"
   // and IQ3.1 "Private individual".
   private val requiredPreviousAnswers = emptyUserAnswers
-    .set(pages.DraftIdPage, DraftId("DRAFT-001"))
+    .set(pages.DraftIdPage, testDraftId)
     .success
     .value
     .set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
@@ -75,7 +75,7 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "PurchaserName Controller" - {
@@ -92,14 +92,14 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[PurchaserNameView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must allow access when notifying on behalf of a private individual purchaser" in {
 
       val userAnswers = emptyUserAnswers
-        .set(pages.DraftIdPage, DraftId("DRAFT-001"))
+        .set(pages.DraftIdPage, testDraftId)
         .success
         .value
         .set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
@@ -135,7 +135,7 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(answer), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(answer), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -218,13 +218,13 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised when upstream initial-question answers are missing" in {
 
-      val answers = emptyUserAnswers.set(pages.DraftIdPage, DraftId("DRAFT-001")).success.value
+      val answers = emptyUserAnswers.set(pages.DraftIdPage, testDraftId).success.value
 
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
@@ -241,7 +241,7 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised when notifying on behalf of a business purchaser" in {
 
       val userAnswers = emptyUserAnswers
-        .set(pages.DraftIdPage, DraftId("DRAFT-001"))
+        .set(pages.DraftIdPage, testDraftId)
         .success
         .value
         .set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
@@ -298,7 +298,7 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised when the user is the purchaser" in {
 
       val userAnswers = emptyUserAnswers
-        .set(pages.DraftIdPage, DraftId("DRAFT-001"))
+        .set(pages.DraftIdPage, testDraftId)
         .success
         .value
         .set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
@@ -320,7 +320,7 @@ class PurchaserNameControllerSpec extends SpecBase with MockitoSugar {
     "must return OK for an agent without a selected client who is the purchaser" in {
 
       val userAnswers = emptyUserAnswers
-        .unsafeSet(pages.DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(pages.DraftIdPage, testDraftId)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
 
       val application = agentApplicationBuilder(Some(userAnswers)).build()

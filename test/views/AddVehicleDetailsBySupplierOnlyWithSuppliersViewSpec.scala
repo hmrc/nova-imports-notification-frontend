@@ -53,7 +53,7 @@ class AddVehicleDetailsBySupplierOnlyWithSuppliersViewSpec extends SpecBase with
   val supplier = SupplierSummary(SupplierNumber(2), Some("Company 1 Ltd"), None, Seq("1 Street", "AB1 2CD"), 1)
 
   private def render(suppliers: PageOf[SupplierSummary], boundForm: play.api.data.Form[?] = form, vehicleLimitReached: Boolean = false): String =
-    view(boundForm, suppliers, pageUrl, vehicleLimitReached).toString
+    view(testDraftId, boundForm, suppliers, pageUrl, vehicleLimitReached).toString
 
   private def cellsOfRow(html: String, row: Int): Seq[String] =
     Jsoup.parse(html).select("tbody tr").get(row).select("td").eachText.asScala.toSeq
@@ -76,12 +76,14 @@ class AddVehicleDetailsBySupplierOnlyWithSuppliersViewSpec extends SpecBase with
       val row = Jsoup.parse(render(PageOf(Seq(supplier), 1, 10, 1))).select("tbody tr").first
 
       row.select("td").first.select("a").attr("href") mustEqual
-        controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(SupplierNumber(2)).url
+        controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(testDraftId, SupplierNumber(2)).url
 
       val actions = row.select("td").last.select("a")
-      actions.get(0).attr("href") mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(2)).url
+      actions.get(0).attr("href") mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(2))
+        .url
       actions.get(0).text mustEqual "Vehicles for Company 1 Ltd, VAT registration number Not provided"
-      actions.get(1).attr("href") mustEqual controllers.vehicledetails.routes.DeleteSupplierController.onPageLoad(SupplierNumber(2)).url
+      actions.get(1).attr("href") mustEqual controllers.vehicledetails.routes.DeleteSupplierController.onPageLoad(testDraftId, SupplierNumber(2)).url
       actions.get(1).text mustEqual "Delete Company 1 Ltd, VAT registration number Not provided"
     }
 
@@ -94,7 +96,7 @@ class AddVehicleDetailsBySupplierOnlyWithSuppliersViewSpec extends SpecBase with
 
     "must post the form back to this page" in {
       Jsoup.parse(render(PageOf(Seq(supplier), 1, 10, 1))).select("form").attr("action") mustEqual
-        controllers.vehicledetails.routes.AddVehicleDetailsController.onSubmit().url
+        controllers.vehicledetails.routes.AddVehicleDetailsController.onSubmit(testDraftId).url
     }
 
     "must render the error summary when the form has errors" in {

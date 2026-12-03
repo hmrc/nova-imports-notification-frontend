@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.purchaserdetails.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.purchaserdetails.PurchaserBusinessNamePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.Aliases.Text
@@ -27,13 +27,13 @@ import viewmodels.implicits.*
 
 object PurchaserBusinessNameSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(PurchaserBusinessNamePage).map { businessName =>
       SummaryListRowViewModel(
         key = "purchaserBusinessName.checkYourAnswersLabel",
         value = ValueViewModel(Text(businessName)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.PurchaserBusinessNameController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.PurchaserBusinessNameController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("purchaserBusinessName.change.hidden"))
         )
       )

@@ -24,7 +24,7 @@
     govukErrorSummary: GovukErrorSummary
 )
 
-@(form: Form[?], mode: Mode)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[?], mode: Mode)(implicit request: Request[?], messages: Messages)
 
 @layout(
     pageTitle = title(form, messages("addYourName.title")),
@@ -38,7 +38,7 @@
     <span class="govuk-caption-l">@messages("addYourName.caption")</span>
     <h1 class="govuk-heading-l">@messages("addYourName.heading")</h1>
 
-    @formHelper(action = routes.AddYourNameController.onSubmit(mode)) {
+    @formHelper(action = routes.AddYourNameController.onSubmit(draftId, mode)) {
 
         @govukInput(
             InputViewModel(

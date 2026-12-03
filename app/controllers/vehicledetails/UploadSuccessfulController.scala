@@ -18,7 +18,7 @@ package controllers.vehicledetails
 
 import controllers.BaseController
 import controllers.actions.Actions
-import models.SectionStatus
+import models.{DraftId, SectionStatus}
 import models.requests.DataRequest
 import pages.VehiclesSectionStatusPage
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -34,8 +34,8 @@ class UploadSuccessfulController @Inject() (
 
   import UploadSuccessfulController.*
 
-  def onPageLoad(): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view(controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft()))
+  def onPageLoad(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+    Ok(view(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
   }
 }
 
