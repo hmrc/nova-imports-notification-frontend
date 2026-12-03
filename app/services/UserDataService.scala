@@ -28,7 +28,7 @@ import play.api.libs.json.*
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import services.UserDataService.*
-import pages.{AgentSelectedClientPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftVersionIdPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
 import pages.sections.purchaseraddress.{IsPurchaserAddressInTheUkPage, PurchaserAddressPage}
@@ -48,7 +48,7 @@ trait UserDataService {
     hc: HeaderCarrier
   ): Future[Either[GetDraftNotificationError, UserAnswers]]
 
-  // Same as retrieveAndStoreDraftNotification, for a caller that has already fetched the draft will maybe refactor in last PR
+  // Same as retrieveAndStoreDraftNotification, for a caller that has already fetched the draft (continue saved notification)
   def storeDraftNotification(draft: DraftNotification, userAnswers: UserAnswers, userContext: UserContext)(implicit
     hc: HeaderCarrier
   ): Future[UserAnswers]
@@ -89,7 +89,8 @@ class UserDataServiceImpl @Inject() (
       u9  <- storeVehiclesSectionStatusPage(draft, u8, repository)
       u10 <- repository.setPage(u9, NotifierDetailsSavedPage, draft.sections.get(SectionId.NotifierDetails).flatMap(_.data).isDefined)
       u11 <- storeVehicleAdditionalInformationPages(draft, u10, repository)
-    } yield u11
+      u12 <- storeDraftVersionId(draft, u11, repository)
+    } yield u12
 
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus] =
     userContext.userType match {
@@ -102,6 +103,11 @@ class UserDataServiceImpl @Inject() (
 }
 
 object UserDataService {
+
+  def storeDraftVersionId(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
+    ec: ExecutionContext
+  ): Future[UserAnswers] =
+    draft.versionId.fold(Future.successful(answers))(sessionRepository.setPage(answers, DraftVersionIdPage, _))
 
   def storeIntroductionPages(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
     ec: ExecutionContext
