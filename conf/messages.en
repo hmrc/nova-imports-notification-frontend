@@ -933,7 +933,7 @@ supplierBusinessName.heading = What is the supplier’s business name?
 supplierBusinessName.caption = Add vehicle details
 supplierBusinessName.error.required = Enter the supplier’s business name
 supplierBusinessName.error.length = The supplier’s business name must be 160 characters or less
-supplierBusinessName.error.invalid = The supplier’s business name must not include special characters such as #, $, ^, `, ~, {, |, }, [ ] or accented letters such as è
+supplierBusinessName.error.invalid = The supplier’s business name must not include special characters such as #, $, ^, `, ~, '{', |, '}', [ ] or accented letters such as è
 supplierBusinessName.checkYourAnswersLabel = Supplier’s business name
 supplierBusinessName.change.hidden = supplier’s business name
 
