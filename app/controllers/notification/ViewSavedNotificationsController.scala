@@ -23,7 +23,7 @@ import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.{ClearedUserAnswers, PurchaserName}
 import models.{AgentSelectedClient, DraftId, UserAnswers, UserContext}
-import pages.{AgentSelectedClientPage, DraftVersionIdPage}
+import pages.AgentSelectedClientPage
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
@@ -103,8 +103,7 @@ class ViewSavedNotificationsController @Inject() (
               draftAnswers <- Future.fromTry(ViewSavedNotificationsController.withDraftClient(cleared, draft.clientVrn))
               draftRecord  <- sessionRepository.startDraft(request.userId, cleared, draftAnswers, id)
               draftCtx = UserContext.from(request.affinityGroup, request.enrolments, draftRecord)
-              stored <- userDataService.storeDraftNotification(draft, draftRecord, draftCtx)
-              _      <- draft.versionId.fold(Future.successful(stored))(sessionRepository.setPage(stored, DraftVersionIdPage, _))
+              _ <- userDataService.storeDraftNotification(draft, draftRecord, draftCtx)
             } yield Redirect(controllers.routes.NotificationTaskListController.onPageLoad(id, draftLoaded = true))
           case Left(error) =>
             logger.warn(s"failed to load saved notification $draftId: $error")

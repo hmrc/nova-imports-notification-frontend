@@ -25,7 +25,7 @@ import org.mockito.Mockito.when
 import org.scalatest.EitherValues
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{DraftIdPage, VehiclesSectionStatusPage}
+import pages.{DraftIdPage, DraftVersionIdPage, VehiclesSectionStatusPage}
 import pages.sections.initialquestions.{BusinessOrPrivatePage, NotifyingAsPurchaserPage, VehicleBusinessUsePage}
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.notifieraddress.AddressPage
@@ -63,6 +63,31 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
 
   private def draftWithPurchaser(section: Option[JsObject]): DraftNotification =
     draftWith(Map("purchaserDetails" -> DraftNotificationSection(section)))
+
+  "UserDataService.storeDraftVersionId" - {
+
+    "must store the draft's versionId" in {
+      val draft  = draftWith(Map.empty).copy(versionId = Some(7L))
+      val result = UserDataService.storeDraftVersionId(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(DraftVersionIdPage) mustBe Some(7L)
+    }
+
+    "must replace a stale versionId already in the session" in {
+      val draft  = draftWith(Map.empty).copy(versionId = Some(9L))
+      val stale  = emptyUserAnswers.set(DraftVersionIdPage, 3L).get
+      val result = UserDataService.storeDraftVersionId(draft, stale, stubSessionRepository()).futureValue
+
+      result.get(DraftVersionIdPage) mustBe Some(9L)
+    }
+
+    "must leave the session unchanged when the draft has no versionId" in {
+      val stale  = emptyUserAnswers.set(DraftVersionIdPage, 3L).get
+      val result = UserDataService.storeDraftVersionId(draftWith(Map.empty), stale, stubSessionRepository()).futureValue
+
+      result.get(DraftVersionIdPage) mustBe Some(3L)
+    }
+  }
 
   "UserDataService.storePurchaserDetailsPages" - {
 
