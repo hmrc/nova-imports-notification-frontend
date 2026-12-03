@@ -24,7 +24,7 @@ import controllers.{BaseController, routes, vehicledetails}
 import forms.DateOfArrivalFormProvider
 import forms.DateOfArrivalFormProvider.FirstRegistration
 import models.requests.DataRequest
-import models.{ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleDates, VehicleNumber}
+import models.{DraftId, ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleDates, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.{CountryOfFirstRegistrationPage, DateOfArrivalPage, DateOfFirstRegistrationPage, VehicleDatesPage}
@@ -59,34 +59,36 @@ class DateOfArrivalController @Inject() (
 
   import DateOfArrivalController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
           vehicleNumber,
           formProvider(isRequired = true),
-          vehicledetails.routes.DateOfArrivalController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+          vehicledetails.routes.DateOfArrivalController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode)
         )
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(
-        vehicleNumber,
-        formProvider(isRequired = true),
-        vehicledetails.routes.DateOfArrivalController.importOnSubmit(importNumber, vehicleNumber, mode)
-      )
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(
+          vehicleNumber,
+          formProvider(isRequired = true),
+          vehicledetails.routes.DateOfArrivalController.importOnSubmit(draftId, importNumber, vehicleNumber, mode)
+        )
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         firstRegistration(supplierNumber, vehicleNumber).transformWith {
           case Success(Right(firstRegistrationRule)) =>
             handleSubmit(
               vehicleNumber,
               formProvider(isRequired = true, firstRegistrationRule),
-              vehicledetails.routes.DateOfArrivalController.supplierOnSubmit(supplierNumber, vehicleNumber, mode),
+              vehicledetails.routes.DateOfArrivalController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode),
               mode
             )
           case Success(Left(error)) =>
@@ -96,15 +98,15 @@ class DateOfArrivalController @Inject() (
             logger.warn(s"Failed to retrieve EU member states for vehicle ${vehicleNumber.value}", e)
             Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
         }
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handleSubmit(
           vehicleNumber,
           formProvider(isRequired = true),
-          vehicledetails.routes.DateOfArrivalController.importOnSubmit(importNumber, vehicleNumber, mode),
+          vehicledetails.routes.DateOfArrivalController.importOnSubmit(draftId, importNumber, vehicleNumber, mode),
           mode
         )
     }

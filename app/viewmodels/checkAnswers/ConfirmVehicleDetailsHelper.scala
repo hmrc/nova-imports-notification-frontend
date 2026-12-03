@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.vehicledetails.routes
-import models.{AddVehicleType, CheckMode, Country, Currency, ImportNumber, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
+import models.{AddVehicleType, CheckMode, Country, Currency, DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleDates, VehicleNumber}
 import pages.sections.vehicledetails.*
 import play.api.i18n.Messages
 import play.api.mvc.Call
@@ -35,6 +35,7 @@ object ConfirmVehicleDetailsHelper {
   private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
   def supplierSummaryList(
+    draftId: DraftId,
     answers: UserAnswers,
     supplierNumber: SupplierNumber,
     vehicleNumber: VehicleNumber,
@@ -48,13 +49,13 @@ object ConfirmVehicleDetailsHelper {
 
     SummaryListViewModel(
       rows = Seq(
-        vehicleDatesRow(dates, routes.VehicleDatesController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)),
+        vehicleDatesRow(dates, routes.VehicleDatesController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)),
         Option
           .when(firstRegistration)(
             dateOfFirstRegistrationRow(
               answers,
               vehicleNumber,
-              routes.DateOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+              routes.DateOfFirstRegistrationController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
             )
           )
           .flatten,
@@ -64,7 +65,7 @@ object ConfirmVehicleDetailsHelper {
               answers,
               vehicleNumber,
               countries,
-              routes.CountryOfFirstRegistrationController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+              routes.CountryOfFirstRegistrationController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
             )
           )
           .flatten,
@@ -76,7 +77,7 @@ object ConfirmVehicleDetailsHelper {
                 row(
                   "dateOfAvailability",
                   textValue(formatDate(date)),
-                  routes.DateOfAvailabilityController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+                  routes.DateOfAvailabilityController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
                 )
               )
           )
@@ -89,7 +90,7 @@ object ConfirmVehicleDetailsHelper {
                 row(
                   "purchaseInvoiceDate",
                   textValue(formatDate(date)),
-                  routes.PurchaseInvoiceDateController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+                  routes.PurchaseInvoiceDateController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
                 )
               )
           )
@@ -102,7 +103,7 @@ object ConfirmVehicleDetailsHelper {
                 row(
                   "purchaseInvoiceNumber",
                   textValue(number),
-                  routes.PurchaseInvoiceNumberController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+                  routes.PurchaseInvoiceNumberController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
                 )
               )
           )
@@ -115,7 +116,7 @@ object ConfirmVehicleDetailsHelper {
                 row(
                   "noPurchaseInvoiceReason",
                   textValue(reason),
-                  routes.NoPurchaseInvoiceReasonController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)
+                  routes.NoPurchaseInvoiceReasonController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
                 )
               )
           )
@@ -123,21 +124,25 @@ object ConfirmVehicleDetailsHelper {
         answers
           .get(TotalAmountPaidPage(vehicleNumber))
           .map(amount =>
-            row("totalAmountPaid", textValue(amount), routes.TotalAmountPaidController.onPageLoadSupplier(supplierNumber, vehicleNumber, CheckMode))
+            row(
+              "totalAmountPaid",
+              textValue(amount),
+              routes.TotalAmountPaidController.onPageLoadSupplier(draftId, supplierNumber, vehicleNumber, CheckMode)
+            )
           ),
         answers
           .get(PaymentCurrencyPage(vehicleNumber))
           .map { code =>
             val name = currencies.find(_.code == code).map(_.displayName).getOrElse(code)
-            row("currency", textValue(name), routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode))
+            row("currency", textValue(name), routes.PaymentCurrencyController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode))
           },
-        vehicleTypeRow(answers, vehicleNumber, routes.AddVehicleTypeController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode))
+        vehicleTypeRow(answers, vehicleNumber, routes.AddVehicleTypeController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode))
       ).flatten
     )
   }
 
-  def importSummaryList(answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber, countries: Seq[Country])(implicit
-    messages: Messages
+  def importSummaryList(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber, countries: Seq[Country])(
+    implicit messages: Messages
   ): SummaryList = {
     val dateOfFirstRegistrationKnown = answers.get(DateOfFirstRegistrationKnownPage(vehicleNumber))
 
@@ -147,7 +152,7 @@ object ConfirmVehicleDetailsHelper {
           row(
             "dateOfFirstRegistrationKnown",
             textValue(messages(if (known) "site.yes" else "site.no")),
-            routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, vehicleNumber, CheckMode)
+            routes.DateOfFirstRegistrationKnownController.onPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
           )
         ),
         Option
@@ -155,7 +160,7 @@ object ConfirmVehicleDetailsHelper {
             dateOfFirstRegistrationRow(
               answers,
               vehicleNumber,
-              routes.DateOfFirstRegistrationController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+              routes.DateOfFirstRegistrationController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
             )
           )
           .flatten,
@@ -165,11 +170,11 @@ object ConfirmVehicleDetailsHelper {
               answers,
               vehicleNumber,
               countries,
-              routes.CountryOfFirstRegistrationController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+              routes.CountryOfFirstRegistrationController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
             )
           )
           .flatten,
-        vehicleTypeRow(answers, vehicleNumber, routes.AddVehicleTypeController.importOnPageLoad(importNumber, vehicleNumber, CheckMode))
+        vehicleTypeRow(answers, vehicleNumber, routes.AddVehicleTypeController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode))
       ).flatten
     )
   }

@@ -43,12 +43,14 @@ class SupplierNameSummarySpec extends SpecBase {
       val userAnswers = UserAnswers(userAnswersId)
         .unsafeSet(NameDetailsPage, NameDetails("Mr", "John", "Smith"))
 
-      val result = SupplierNameSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(1), None).value
+      val result = SupplierNameSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(1), None).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must (include("Mr") and include("John") and include("Smith") and include("<br>"))
-      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+        .url
     }
 
     "must nothing when using own details as a business" in {
@@ -56,7 +58,7 @@ class SupplierNameSummarySpec extends SpecBase {
         .unsafeSet(BusinessNamePage, "Bis")
         .unsafeSet(BusinessOrPrivatePage, Business)
 
-      val result = SupplierNameSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(3), None)
+      val result = SupplierNameSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(3), None)
       result mustBe None
     }
 
@@ -64,12 +66,14 @@ class SupplierNameSummarySpec extends SpecBase {
       val userAnswers = UserAnswers(userAnswersId)
         .unsafeSet(PurchaserNamePage, NameDetails("Mr", "Adam", "Smith"))
 
-      val result = SupplierNameSummary.rowFromPurchaserDetails(userAnswers, SupplierNumber(2), None).value
+      val result = SupplierNameSummary.rowFromPurchaserDetails(testDraftId, userAnswers, SupplierNumber(2), None).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must (include("Mr") and include("Adam") and include("Smith") and include("<br>"))
-      result.actions.value.items.head.href mustBe routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UsePurchaserDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(2), NormalMode)
+        .url
     }
 
     "must nothing when using purchasers details when the purchaser is a business" in {
@@ -77,7 +81,7 @@ class SupplierNameSummarySpec extends SpecBase {
         .unsafeSet(PurchaserBusinessNamePage, "Bis")
         .unsafeSet(PurchaserBusinessOrIndividualPage, NonVatRegisteredBusiness)
 
-      val result = SupplierNameSummary.rowFromPurchaserDetails(userAnswers, SupplierNumber(3), None)
+      val result = SupplierNameSummary.rowFromPurchaserDetails(testDraftId, userAnswers, SupplierNumber(3), None)
       result mustBe None
     }
 
@@ -86,12 +90,12 @@ class SupplierNameSummarySpec extends SpecBase {
         .unsafeSet(SupplierNamePage(SupplierNumber(3)), NameDetails("Mr", "Tom", "Smith"))
         .unsafeSet(SupplierBusinessOrIndividualPage(SupplierNumber(3)), PrivateIndividual)
 
-      val result = SupplierNameSummary.rowFromSupplierDetails(userAnswers, SupplierNumber(3)).value
+      val result = SupplierNameSummary.rowFromSupplierDetails(testDraftId, userAnswers, SupplierNumber(3)).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must (include("Mr") and include("Tom") and include("Smith") and include("<br>"))
-      result.actions.value.items.head.href mustBe routes.SupplierNameController.onPageLoad(SupplierNumber(3), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.SupplierNameController.onPageLoad(testDraftId, SupplierNumber(3), CheckMode).url
     }
 
     "must return nothing when supplier is a Business" in {
@@ -100,19 +104,19 @@ class SupplierNameSummarySpec extends SpecBase {
           .unsafeSet(SupplierNamePage(SupplierNumber(3)), NameDetails("Mr", "Tom", "Smith"))
           .unsafeSet(SupplierBusinessOrIndividualPage(SupplierNumber(3)), Business)
 
-      val result = SupplierNameSummary.rowFromSupplierDetails(userAnswers, SupplierNumber(3))
+      val result = SupplierNameSummary.rowFromSupplierDetails(testDraftId, userAnswers, SupplierNumber(3))
       result mustBe None
     }
 
     "must return Not Provided when the answer is not present when using personal name details" in {
-      val result = SupplierNameSummary.rowFromPersonalDetails(UserAnswers(userAnswersId), SupplierNumber(1), None).value
+      val result = SupplierNameSummary.rowFromPersonalDetails(testDraftId, UserAnswers(userAnswersId), SupplierNumber(1), None).value
       val value  = result.value.content.asHtml.toString
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must include(msgs("supplierDetailsCheckYourAnswers.notProvided"))
     }
 
     "must return Not Provided when the answer is not present when using purchaser name details" in {
-      val result = SupplierNameSummary.rowFromPurchaserDetails(UserAnswers(userAnswersId), SupplierNumber(2), None).value
+      val result = SupplierNameSummary.rowFromPurchaserDetails(testDraftId, UserAnswers(userAnswersId), SupplierNumber(2), None).value
       val value  = result.value.content.asHtml.toString
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must include(msgs("supplierDetailsCheckYourAnswers.notProvided"))
@@ -121,7 +125,7 @@ class SupplierNameSummarySpec extends SpecBase {
     "must return Not Provided when the answer is not present when using supplier name details" in {
       val userAnswers =
         UserAnswers(userAnswersId).unsafeSet(SupplierBusinessOrIndividualPage(SupplierNumber(3)), PrivateIndividual)
-      val result = SupplierNameSummary.rowFromSupplierDetails(userAnswers, SupplierNumber(3)).value
+      val result = SupplierNameSummary.rowFromSupplierDetails(testDraftId, userAnswers, SupplierNumber(3)).value
       val value  = result.value.content.asHtml.toString
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must include(msgs("supplierDetailsCheckYourAnswers.notProvided"))
@@ -140,12 +144,14 @@ class SupplierNameSummarySpec extends SpecBase {
         postcode = Some("DE21 9GC")
       )
 
-      val result = SupplierNameSummary.rowFromPersonalDetails(userAnswers, SupplierNumber(1), Some(traderInfo)).value
+      val result = SupplierNameSummary.rowFromPersonalDetails(testDraftId, userAnswers, SupplierNumber(1), Some(traderInfo)).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("supplierName.checkYourAnswersLabel"))
       value                              must include("Trader Name")
-      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+      result.actions.value.items.head.href mustBe routes.UsePersonalDetailsAsSupplierController
+        .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
+        .url
     }
 
     "must escape special characters in the trader information name" in {
@@ -159,7 +165,7 @@ class SupplierNameSummarySpec extends SpecBase {
         postcode = Some("DE21 9GC")
       )
 
-      val result = SupplierNameSummary.rowFromPersonalDetails(UserAnswers(userAnswersId), SupplierNumber(1), Some(traderInfo)).value
+      val result = SupplierNameSummary.rowFromPersonalDetails(testDraftId, UserAnswers(userAnswersId), SupplierNumber(1), Some(traderInfo)).value
 
       result.value.content.asHtml.toString mustBe "Smith &amp; &lt;Sons&gt;"
     }

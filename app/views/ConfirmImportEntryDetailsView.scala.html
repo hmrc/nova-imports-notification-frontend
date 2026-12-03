@@ -23,16 +23,16 @@
     govukButton: GovukButton
 )
 
-@(answers: models.UserAnswers, importNumber: models.ImportNumber)(implicit request: Request[_], messages: Messages)
+@(draftId: DraftId, answers: models.UserAnswers, importNumber: models.ImportNumber)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("confirmImportEntryDetails.title"))) {
 
     <span class="govuk-caption-l">@messages("confirmImportEntryDetails.caption")</span>
     <h1 class="govuk-heading-l">@messages("confirmImportEntryDetails.heading")</h1>
 
-    @govukSummaryList(viewmodels.checkAnswers.ConfirmImportEntryDetailsHelper.buildSummaryList(answers, importNumber).withCssClass("govuk-!-margin-bottom-9"))
+    @govukSummaryList(viewmodels.checkAnswers.ConfirmImportEntryDetailsHelper.buildSummaryList(draftId, answers, importNumber).withCssClass("govuk-!-margin-bottom-9"))
 
-    @formHelper(action = routes.ConfirmImportEntryDetailsController.onSubmit(importNumber)) {
+    @formHelper(action = routes.ConfirmImportEntryDetailsController.onSubmit(draftId, importNumber)) {
         @govukButton(
             ButtonViewModel(messages("site.confirmDetails"))
         )

@@ -24,7 +24,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, when}
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
-import models.{AddressJourney, SupplierNumber}
+import models.{AddressJourney, DraftId, SupplierNumber}
 import play.api.libs.json.JsObject
 import play.api.test.Helpers.stubMessagesApi
 import uk.gov.hmrc.http.HeaderCarrier
@@ -41,8 +41,8 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
   private val appConfig: FrontendAppConfig = {
     val m = mock[FrontendAppConfig]
     when(m.signOutUrl).thenReturn("/test/sign-out")
-    when(m.addressLookupCallbackUrl(AddressJourney.Notifier)).thenReturn(callbackUrl)
-    when(m.addressLookupCallbackUrl(supplierJourney)).thenReturn(supplierCallbackUrl)
+    when(m.addressLookupCallbackUrl(testDraftId, AddressJourney.Notifier)).thenReturn(callbackUrl)
+    when(m.addressLookupCallbackUrl(testDraftId, supplierJourney)).thenReturn(supplierCallbackUrl)
     m
   }
 
@@ -64,7 +64,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
       val connector = mock[AddressLookupConnector]
       when(connector.initJourney(any[JsObject])(any[HeaderCarrier])).thenReturn(Future.successful(Right("http://alf/journey/abc")))
 
-      val result = newService(connector).initJourney(AddressJourney.Notifier, ukMode = true).futureValue
+      val result = newService(connector).initJourney(testDraftId, AddressJourney.Notifier, ukMode = true).futureValue
       result mustBe Right("http://alf/journey/abc")
     }
 
@@ -73,7 +73,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
       val err       = AddressLookupError.UpstreamError(500, "boom")
       when(connector.initJourney(any[JsObject])(any[HeaderCarrier])).thenReturn(Future.successful(Left(err)))
 
-      newService(connector).initJourney(AddressJourney.Notifier, ukMode = false).futureValue mustBe Left(err)
+      newService(connector).initJourney(testDraftId, AddressJourney.Notifier, ukMode = false).futureValue mustBe Left(err)
     }
 
     "for UK mode" - {
@@ -81,7 +81,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
       def buildUkConfig: JsObject = {
         val connector = mock[AddressLookupConnector]
         when(connector.initJourney(any[JsObject])(any[HeaderCarrier])).thenReturn(Future.successful(Right("url")))
-        newService(connector).initJourney(AddressJourney.Notifier, ukMode = true).futureValue
+        newService(connector).initJourney(testDraftId, AddressJourney.Notifier, ukMode = true).futureValue
         captureConfig(connector)
       }
 
@@ -166,7 +166,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
       def buildNonUkConfig: JsObject = {
         val connector = mock[AddressLookupConnector]
         when(connector.initJourney(any[JsObject])(any[HeaderCarrier])).thenReturn(Future.successful(Right("url")))
-        newService(connector).initJourney(AddressJourney.Notifier, ukMode = false).futureValue
+        newService(connector).initJourney(testDraftId, AddressJourney.Notifier, ukMode = false).futureValue
         captureConfig(connector)
       }
 
@@ -236,7 +236,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
       def buildSupplierConfig(ukMode: Boolean, messages: Map[String, Map[String, String]] = Map.empty): JsObject = {
         val connector = mock[AddressLookupConnector]
         when(connector.initJourney(any[JsObject])(any[HeaderCarrier])).thenReturn(Future.successful(Right("url")))
-        newService(connector, messages).initJourney(supplierJourney, ukMode).futureValue
+        newService(connector, messages).initJourney(testDraftId, supplierJourney, ukMode).futureValue
         captureConfig(connector)
       }
 
@@ -281,7 +281,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
         )
         val connector = mock[AddressLookupConnector]
         when(connector.initJourney(any[JsObject])(any[HeaderCarrier])).thenReturn(Future.successful(Right("url")))
-        newService(connector, messages).initJourney(AddressJourney.Notifier, ukMode = true).futureValue
+        newService(connector, messages).initJourney(testDraftId, AddressJourney.Notifier, ukMode = true).futureValue
 
         val labels = captureConfig(connector) \ "labels" \ "en" \ "editPageLabels"
         (labels \ "title").as[String] mustBe "Enter your address"

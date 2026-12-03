@@ -42,11 +42,11 @@ import scala.concurrent.Future
 
 class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onPageLoadRoute = vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad().url
-  private lazy val removeRoute     = vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(remove = true).url
-  private lazy val statusRoute     = vehicledetails.routes.VehicleSpreadsheetUploadController.status().url
+  private lazy val onPageLoadRoute = vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId).url
+  private lazy val removeRoute     = vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId, remove = true).url
+  private lazy val statusRoute     = vehicledetails.routes.VehicleSpreadsheetUploadController.status(testDraftId).url
 
-  private val draftId = DraftId("DRAFT-001")
+  private val draftId = testDraftId
 
   private val acquisitionAnswers: UserAnswers =
     emptyUserAnswers.unsafeSet(DraftIdPage, draftId).unsafeSet(VehicleFromEuPage, true)
@@ -79,7 +79,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
@@ -101,9 +101,10 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(
+          testDraftId,
           isFinal = false,
           fileName = None,
-          removeUrl = vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(remove = true),
+          removeUrl = vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId, remove = true),
           statusUrl = statusRoute,
           refreshIntervalSeconds = appConfig.uploadStatusRefreshIntervalSeconds,
           maxPollSeconds = appConfig.uploadStatusMaxPollSeconds
@@ -153,7 +154,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
 
         status(result) mustEqual OK
         contentAsString(result) must include(
-          s"""href="${vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad().url}""""
+          s"""href="${vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(testDraftId).url}""""
         )
       }
     }
@@ -185,7 +186,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
 
         status(result) mustEqual OK
         contentAsString(result) must include(
-          s"""href="${vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad().url}""""
+          s"""href="${vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(testDraftId).url}""""
         )
       }
     }
@@ -201,7 +202,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorQuarantineController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorQuarantineController.onPageLoad(testDraftId).url
       }
     }
 
@@ -216,7 +217,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorRejectedController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorRejectedController.onPageLoad(testDraftId).url
       }
     }
 
@@ -231,7 +232,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorUnknownController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorUnknownController.onPageLoad(testDraftId).url
       }
     }
 
@@ -246,7 +247,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorUnknownController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorUnknownController.onPageLoad(testDraftId).url
       }
     }
 
@@ -373,7 +374,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
     }
   }
 
-  "VehicleSpreadsheetUploadController.onPageLoad(remove = true)" - {
+  "VehicleSpreadsheetUploadController.onPageLoad(testDraftId, remove = true)" - {
 
     "must delete the tracked upload and redirect to AVD1.0 when the vehicles are from the EU" in {
       val connector   = connectorReturning(summaryResult = Right(GetFileUploadSummaryResponse("VALIDATED", None, None)))
@@ -383,7 +384,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, removeRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
         verify(connector).deleteFileUpload(org.mockito.ArgumentMatchers.eq(draftId))(using any[HeaderCarrier])
       }
     }
@@ -396,7 +397,9 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, removeRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(models.NormalMode).url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddImportVehicleDetailsController
+          .onPageLoad(testDraftId, models.NormalMode)
+          .url
       }
     }
 
@@ -411,7 +414,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, removeRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
       }
     }
 
@@ -476,7 +479,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
           "statusText"  -> "Uploaded",
           "isFinal"     -> true,
           "fileName"    -> JsNull,
-          "continueUrl" -> vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad().url
+          "continueUrl" -> vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(testDraftId).url
         )
       }
     }
@@ -496,7 +499,7 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
           "statusText"  -> "Uploaded",
           "isFinal"     -> true,
           "fileName"    -> JsNull,
-          "continueUrl" -> vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad().url
+          "continueUrl" -> vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(testDraftId).url
         )
       }
     }
@@ -512,7 +515,9 @@ class VehicleSpreadsheetUploadControllerSpec extends SpecBase with MockitoSugar 
         val result = route(application, FakeRequest(GET, statusRoute)).value
 
         status(result) mustEqual OK
-        contentAsJson(result) mustEqual Json.obj("redirectUrl" -> vehicledetails.routes.UploadSpreadsheetErrorQuarantineController.onPageLoad().url)
+        contentAsJson(result) mustEqual Json.obj(
+          "redirectUrl" -> vehicledetails.routes.UploadSpreadsheetErrorQuarantineController.onPageLoad(testDraftId).url
+        )
       }
     }
 

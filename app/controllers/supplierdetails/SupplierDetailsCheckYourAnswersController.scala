@@ -24,7 +24,7 @@ import controllers.utils.SupplierAlfUtil.initialiseAlfJourney
 import models.BusinessOrPrivateIndividual.{Business, PrivateIndividual}
 import models.draftsections.{SupplierDetails, SupplierSelfSupplyDetails}
 import models.requests.DataRequest
-import models.{Address, BusinessOrPrivateIndividual, NameDetails, SupplierNumber, TraderInformation, UserAnswers, VatNumberDetails}
+import models.{Address, BusinessOrPrivateIndividual, DraftId, NameDetails, SupplierNumber, TraderInformation, UserAnswers, VatNumberDetails}
 import pages.*
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplieraddress.SupplierAddressPage
@@ -56,8 +56,8 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
   import SupplierDetailsCheckYourAnswersController.*
 
-  def onPageLoad(supplierNumber: SupplierNumber): Action[AnyContent] = {
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] = {
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val details = request.userContext.selectedClient.map(_.vrn) match {
@@ -66,17 +66,17 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
         case _                                                                          => Future.successful(None)
       }
 
-      details.map(traderInfoOpt => Ok(view(request.userContext, request.userAnswers, supplierNumber, traderInfoOpt)))
+      details.map(traderInfoOpt => Ok(view(draftId, request.userContext, request.userAnswers, supplierNumber, traderInfoOpt)))
     }
   }
 
-  def onChangeAddress(supplierNumber: SupplierNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
-      initialiseAlfJourney(backendConnector, addressLookupService, sessionRepository, supplierNumber, request.userAnswers)
+  def onChangeAddress(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+      initialiseAlfJourney(backendConnector, addressLookupService, sessionRepository, draftId, supplierNumber, request.userAnswers)
     }
 
-  def onSubmit(supplierNumber: SupplierNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val submissionIDs = for {
@@ -91,7 +91,7 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
       def navigateToNextPage(newVersionId: Long) = {
         sessionRepository
           .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-          .map(_ => Redirect(nextPage(supplierNumber)))
+          .map(_ => Redirect(nextPage(draftId, supplierNumber)))
       }
 
       submissionIDs match {
@@ -113,7 +113,7 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
                 sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, selfSupplierNewVersionId).flatMap { _ =>
                   if (selfSupply) {
-                    Future.successful(Redirect(nextPage(supplierNumber)))
+                    Future.successful(Redirect(nextPage(draftId, supplierNumber)))
                   } else {
                     // Save SupplierDetails if the self supply is false
                     buildSupplierDetailsSectionData(request.userAnswers, supplierNumber) match {
@@ -179,8 +179,8 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
 object SupplierDetailsCheckYourAnswersController {
 
-  def nextPage(supplierNumber: SupplierNumber): play.api.mvc.Call =
-    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber)
+  def nextPage(draftId: DraftId, supplierNumber: SupplierNumber): play.api.mvc.Call =
+    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)
 
   def guardPredicate(supplierService: SupplierService, supplierNumber: SupplierNumber)(request: DataRequest[?]): Boolean = {
     val answers = request.userAnswers

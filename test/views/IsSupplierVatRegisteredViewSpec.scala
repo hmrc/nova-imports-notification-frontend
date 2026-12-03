@@ -49,45 +49,45 @@ class IsSupplierVatRegisteredViewSpec extends SpecBase with Matchers with Before
   "IsSupplierVatRegisteredView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("isSupplierVatRegistered.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("isSupplierVatRegistered.title"))
     }
 
     "must render the correct page caption" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("isSupplierVatRegistered.caption"))
     }
 
     "must render the Yes radio option" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("site.yes"))
     }
 
     "must render the No radio option" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("site.no"))
     }
 
     "must render the Continue button" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, SupplierNumber(1), NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, SupplierNumber(1), NormalMode)(request, msgs).toString
 
       html must include(msgs("isSupplierVatRegistered.error.required"))
     }

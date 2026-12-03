@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.VehicleIdentificationNumbersFormProvider
 import models.requests.DataRequest
-import models.{ImportNumber, NormalMode, NovaUserType, OneMultiVehicle, SupplierNumber, VehicleIdentificationNumbersMethod, VehicleNumber}
+import models.{DraftId, ImportNumber, NormalMode, NovaUserType, OneMultiVehicle, SupplierNumber, VehicleIdentificationNumbersMethod, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
@@ -53,27 +53,29 @@ class VehicleIdentificationNumbersController @Inject() (
 
   val form: Form[VehicleIdentificationNumbersMethod] = formProvider()
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
-        handlePageLoad(vehicleNumber, routes.VehicleIdentificationNumbersController.supplierOnSubmit(supplierNumber, vehicleNumber))
+        handlePageLoad(vehicleNumber, routes.VehicleIdentificationNumbersController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber))
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(vehicleNumber, routes.VehicleIdentificationNumbersController.importOnSubmit(importNumber, vehicleNumber))
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(vehicleNumber, routes.VehicleIdentificationNumbersController.importOnSubmit(draftId, importNumber, vehicleNumber))
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
-        handleSubmit(vehicleNumber, routes.VehicleIdentificationNumbersController.supplierOnSubmit(supplierNumber, vehicleNumber))
-    }
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
+        handleSubmit(vehicleNumber, routes.VehicleIdentificationNumbersController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber))
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
-        handleSubmit(vehicleNumber, routes.VehicleIdentificationNumbersController.importOnSubmit(importNumber, vehicleNumber))
+        handleSubmit(vehicleNumber, routes.VehicleIdentificationNumbersController.importOnSubmit(draftId, importNumber, vehicleNumber))
     }
 
   private def handlePageLoad(vehicleNumber: VehicleNumber, submitCall: Call)(implicit request: DataRequest[AnyContent]): Result =

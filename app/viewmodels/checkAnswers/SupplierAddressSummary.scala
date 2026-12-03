@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.supplierdetails.routes
-import models.{Address, NormalMode, SupplierNumber, TraderInformation, UserAnswers}
+import models.{Address, DraftId, NormalMode, SupplierNumber, TraderInformation, UserAnswers}
 import pages.QuestionPage
 import pages.sections.notifieraddress.AddressPage
 import pages.sections.purchaseraddress.PurchaserAddressPage
@@ -31,24 +31,36 @@ import viewmodels.implicits.*
 
 object SupplierAddressSummary {
 
-  def rowFromPersonalDetails(answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(implicit
-    messages: Messages
+  def rowFromPersonalDetails(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(
+    implicit messages: Messages
   ): Option[SummaryListRow] = {
 
-    row(answers, AddressPage, routes.UsePersonalDetailsAsSupplierController.onPageLoad(supplierNumber, NormalMode).url, traderDetails)
+    row(answers, AddressPage, routes.UsePersonalDetailsAsSupplierController.onPageLoad(draftId, supplierNumber, NormalMode).url, traderDetails)
   }
 
-  def rowFromPurchaserDetails(answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(implicit
+  def rowFromPurchaserDetails(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(
+    implicit messages: Messages
+  ): Option[SummaryListRow] = {
+    row(
+      answers,
+      PurchaserAddressPage,
+      routes.UsePurchaserDetailsAsSupplierController.onPageLoad(draftId, supplierNumber, NormalMode).url,
+      traderDetails
+    )
+  }
+
+  def rowFromSupplierDetails(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber)(implicit
     messages: Messages
   ): Option[SummaryListRow] = {
-    row(answers, PurchaserAddressPage, routes.UsePurchaserDetailsAsSupplierController.onPageLoad(supplierNumber, NormalMode).url, traderDetails)
+    row(
+      answers,
+      SupplierAddressPage(supplierNumber),
+      routes.SupplierDetailsCheckYourAnswersController.onChangeAddress(draftId, supplierNumber).url,
+      None
+    )
   }
 
-  def rowFromSupplierDetails(answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] = {
-    row(answers, SupplierAddressPage(supplierNumber), routes.SupplierDetailsCheckYourAnswersController.onChangeAddress(supplierNumber).url, None)
-  }
-
-  def rowFromClientDetails(supplierNumber: SupplierNumber, clientDetails: Option[TraderInformation])(implicit
+  def rowFromClientDetails(draftId: DraftId, supplierNumber: SupplierNumber, clientDetails: Option[TraderInformation])(implicit
     messages: Messages
   ): Option[SummaryListRow] = {
     val lines = clientDetails.map(_.addressLines).getOrElse(Seq.empty)
@@ -61,7 +73,7 @@ object SupplierAddressSummary {
         key = "supplierAddressCheckYourAnswers.checkYourAnswersLabel",
         value = ValueViewModel(HtmlContent(value)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.UseClientDetailsAsSupplierController.onPageLoad(supplierNumber, NormalMode).url)
+          ActionItemViewModel("site.change", routes.UseClientDetailsAsSupplierController.onPageLoad(draftId, supplierNumber, NormalMode).url)
             .withVisuallyHiddenText(messages("supplierAddressCheckYourAnswers.change.hidden"))
         )
       )

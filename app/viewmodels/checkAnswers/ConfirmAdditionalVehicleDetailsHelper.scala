@@ -18,7 +18,7 @@ package viewmodels.checkAnswers
 
 import controllers.utils.IsOneVehicleOrAmend
 import controllers.vehicledetails.routes
-import models.{CheckMode, Currency, ImportNumber, LeftOrRightHandDrive, MileageUnit, OneMultiVehicle, SupplierNumber, UserAnswers, VatReliefReason, VehicleNumber}
+import models.{CheckMode, Currency, DraftId, ImportNumber, LeftOrRightHandDrive, MileageUnit, OneMultiVehicle, SupplierNumber, UserAnswers, VatReliefReason, VehicleNumber}
 import pages.ValidatedVinListPage
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
@@ -58,7 +58,13 @@ object ConfirmAdditionalVehicleDetailsHelper {
     vatReliefReason: Call
   )
 
-  def supplierSummaryList(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, currencies: Seq[Currency])(implicit
+  def supplierSummaryList(
+    draftId: DraftId,
+    answers: UserAnswers,
+    supplierNumber: SupplierNumber,
+    vehicleNumber: VehicleNumber,
+    currencies: Seq[Currency]
+  )(implicit
     messages: Messages
   ): SummaryList =
     summaryList(
@@ -67,27 +73,29 @@ object ConfirmAdditionalVehicleDetailsHelper {
       currencies,
       answers.get(IsSupplierVatRegisteredPage(supplierNumber)).contains(true),
       ChangeLinks(
-        notificationReference = routes.NotificationReferenceController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        numberOfVehicles = routes.NumberOfVehiclesController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        vehicleIdentificationNumber = routes.VehicleIdentificationNumberController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        vehicleRegistrationNumberKnown = Some(routes.VehicleRegistrationNumberKnownController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)),
-        currentRegistrationNumber = Some(routes.VehicleRegistrationNumberController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)),
-        dateOfArrival = routes.DateOfArrivalController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
+        notificationReference = routes.NotificationReferenceController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        numberOfVehicles = routes.NumberOfVehiclesController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        vehicleIdentificationNumber =
+          routes.VehicleIdentificationNumberController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        vehicleRegistrationNumberKnown =
+          Some(routes.VehicleRegistrationNumberKnownController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)),
+        currentRegistrationNumber = Some(routes.VehicleRegistrationNumberController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)),
+        dateOfArrival = routes.DateOfArrivalController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
         commodityCode = None,
-        mileage = routes.MileageController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        leftOrRightHandDrive = routes.LeftOrRightHandDriveController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        totalValueOfOptions = Some(routes.TotalValueOfOptionsController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)),
-        totalAmountPaid = routes.TotalAmountPaidController.onPageLoadSupplier(supplierNumber, vehicleNumber, CheckMode),
-        currency = routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        couldNotClaimVat = Some(routes.CouldNotClaimVatController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)),
-        vatMarginScheme = Some(routes.VatMarginSchemeController.onPageLoad(supplierNumber, vehicleNumber, CheckMode)),
-        vatRelief = routes.VatReliefController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode),
-        vatReliefReason = routes.VatReliefReasonController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        mileage = routes.MileageController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        leftOrRightHandDrive = routes.LeftOrRightHandDriveController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        totalValueOfOptions = Some(routes.TotalValueOfOptionsController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)),
+        totalAmountPaid = routes.TotalAmountPaidController.onPageLoadSupplier(draftId, supplierNumber, vehicleNumber, CheckMode),
+        currency = routes.PaymentCurrencyController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        couldNotClaimVat = Some(routes.CouldNotClaimVatController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)),
+        vatMarginScheme = Some(routes.VatMarginSchemeController.onPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)),
+        vatRelief = routes.VatReliefController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode),
+        vatReliefReason = routes.VatReliefReasonController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       )
     )
 
-  def importSummaryList(answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber, currencies: Seq[Currency])(implicit
-    messages: Messages
+  def importSummaryList(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber, currencies: Seq[Currency])(
+    implicit messages: Messages
   ): SummaryList =
     summaryList(
       answers,
@@ -95,22 +103,22 @@ object ConfirmAdditionalVehicleDetailsHelper {
       currencies,
       supplierVatRegistered = false,
       ChangeLinks(
-        notificationReference = routes.NotificationReferenceController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
-        numberOfVehicles = routes.NumberOfVehiclesController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
-        vehicleIdentificationNumber = routes.VehicleIdentificationNumberController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
+        notificationReference = routes.NotificationReferenceController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
+        numberOfVehicles = routes.NumberOfVehiclesController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
+        vehicleIdentificationNumber = routes.VehicleIdentificationNumberController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
         vehicleRegistrationNumberKnown = None,
         currentRegistrationNumber = None,
-        dateOfArrival = routes.DateOfArrivalController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
-        commodityCode = Some(routes.CommodityCodeController.onPageLoad(importNumber, vehicleNumber, CheckMode)),
-        mileage = routes.MileageController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
-        leftOrRightHandDrive = routes.LeftOrRightHandDriveController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
+        dateOfArrival = routes.DateOfArrivalController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
+        commodityCode = Some(routes.CommodityCodeController.onPageLoad(draftId, importNumber, vehicleNumber, CheckMode)),
+        mileage = routes.MileageController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
+        leftOrRightHandDrive = routes.LeftOrRightHandDriveController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
         totalValueOfOptions = None,
-        totalAmountPaid = routes.TotalAmountPaidController.onPageLoadImport(importNumber, vehicleNumber, CheckMode),
-        currency = routes.PaymentCurrencyController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
+        totalAmountPaid = routes.TotalAmountPaidController.onPageLoadImport(draftId, importNumber, vehicleNumber, CheckMode),
+        currency = routes.PaymentCurrencyController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
         couldNotClaimVat = None,
         vatMarginScheme = None,
-        vatRelief = routes.VatReliefController.importOnPageLoad(importNumber, vehicleNumber, CheckMode),
-        vatReliefReason = routes.VatReliefReasonController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+        vatRelief = routes.VatReliefController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode),
+        vatReliefReason = routes.VatReliefReasonController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       )
     )
 

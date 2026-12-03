@@ -55,71 +55,73 @@ class ConfirmImportEntryDetailsViewSpec extends SpecBase with Matchers with Befo
   "ConfirmImportEntryDetailsView" - {
 
     "must render the correct heading" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("confirmImportEntryDetails.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("confirmImportEntryDetails.title"))
     }
 
     "must render the caption" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("confirmImportEntryDetails.caption"))
       html must include("govuk-caption-l")
     }
 
     "must render the import entry number row" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("importEntryNumber.checkYourAnswersLabel"))
       html must include("12GB3456ACD789EF21")
     }
 
     "must render the import entry date row as 27/03/2026" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("importEntryDate.checkYourAnswersLabel"))
       html must include("27/03/2026")
     }
 
     "must render the summary list with govuk-!-margin-bottom-9" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include("govuk-!-margin-bottom-9")
     }
 
     "must render the confirm details button" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("site.confirmDetails"))
     }
 
     "must post to AVD-IE2.1 onSubmit for import 1" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
-      html must include(s"""action="${controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onSubmit(ImportNumber(1)).url}"""")
+      html must include(
+        s"""action="${controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onSubmit(testDraftId, ImportNumber(1)).url}""""
+      )
     }
 
     "must render the change links to AVD-IE1.0 and AVD-IE2.0 for import 1" in {
-      val html: String = view(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
-      html must include(controllers.vehicledetails.routes.ImportEntryNumberController.onPageLoad(ImportNumber(1), CheckMode).url)
-      html must include(controllers.vehicledetails.routes.ImportEntryDateController.onPageLoad(ImportNumber(1), CheckMode).url)
+      html must include(controllers.vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(1), CheckMode).url)
+      html must include(controllers.vehicledetails.routes.ImportEntryDateController.onPageLoad(testDraftId, ImportNumber(1), CheckMode).url)
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(answers, ImportNumber(1), request, msgs).toString
+      val html: String = view.render(testDraftId, answers, ImportNumber(1), request, msgs).toString
 
       html must include(msgs("confirmImportEntryDetails.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(answers, ImportNumber(1))(request, msgs).toString
+      val html: String = view.f(testDraftId, answers, ImportNumber(1))(request, msgs).toString
 
       html must include(msgs("confirmImportEntryDetails.heading"))
     }

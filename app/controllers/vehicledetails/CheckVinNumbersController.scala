@@ -53,36 +53,39 @@ class CheckVinNumbersController @Inject() (
 
   import CheckVinNumbersController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, page: Int): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, page: Int): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
           vehicleNumber,
           page,
-          routes.CheckVinNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber, _),
-          routes.CheckVinNumbersController.supplierOnSubmit(supplierNumber, vehicleNumber),
-          routes.VehicleIdentificationNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber)
+          routes.CheckVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, _),
+          routes.CheckVinNumbersController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber),
+          routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber)
         )
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, page: Int): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(
-        vehicleNumber,
-        page,
-        routes.CheckVinNumbersController.importOnPageLoad(importNumber, vehicleNumber, _),
-        routes.CheckVinNumbersController.importOnSubmit(importNumber, vehicleNumber),
-        routes.VehicleIdentificationNumbersController.importOnPageLoad(importNumber, vehicleNumber)
-      )
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, page: Int): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(
+          vehicleNumber,
+          page,
+          routes.CheckVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, _),
+          routes.CheckVinNumbersController.importOnSubmit(draftId, importNumber, vehicleNumber),
+          routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber)
+        )
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request => handleSubmit(journey = "supplier", groupNumber = supplierNumber.value, vehicleNumber)
-    }
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
+        handleSubmit(journey = "supplier", groupNumber = supplierNumber.value, vehicleNumber)
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request => handleSubmit(journey = "import", groupNumber = importNumber.value, vehicleNumber)
     }
 

@@ -83,7 +83,6 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
         bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(sessionRepo)

@@ -47,7 +47,7 @@ class AddVehicleDetailsCarViewSpec extends SpecBase with Matchers with BeforeAnd
   val form         = formProvider()
 
   val submitCall: Call =
-    controllers.vehicledetails.routes.AddVehicleDetailsCarController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.AddVehicleDetailsCarController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   "AddVehicleDetailsCarView" - {
 

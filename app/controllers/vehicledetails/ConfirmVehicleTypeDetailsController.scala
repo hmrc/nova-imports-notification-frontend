@@ -22,7 +22,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.VehicleTypeDetails
 import models.requests.DataRequest
-import models.{AddVehicleType, ImportNumber, NormalMode, SupplierNumber, UserAnswers, VehicleNumber}
+import models.{AddVehicleType, DraftId, ImportNumber, NormalMode, SupplierNumber, UserAnswers, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
 import pages.sections.vehicledetails.*
@@ -56,40 +56,42 @@ class ConfirmVehicleTypeDetailsController @Inject() (
 
   import ConfirmVehicleTypeDetailsController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
-          ConfirmVehicleTypeDetailsHelper.supplierSummaryList(request.userAnswers, supplierNumber, vehicleNumber),
-          routes.ConfirmVehicleTypeDetailsController.supplierOnSubmit(supplierNumber, vehicleNumber)
+          ConfirmVehicleTypeDetailsHelper.supplierSummaryList(draftId, request.userAnswers, supplierNumber, vehicleNumber),
+          routes.ConfirmVehicleTypeDetailsController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber)
         )
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(
-        ConfirmVehicleTypeDetailsHelper.importSummaryList(request.userAnswers, importNumber, vehicleNumber),
-        routes.ConfirmVehicleTypeDetailsController.importOnSubmit(importNumber, vehicleNumber)
-      )
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(
+          ConfirmVehicleTypeDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber),
+          routes.ConfirmVehicleTypeDetailsController.importOnSubmit(draftId, importNumber, vehicleNumber)
+        )
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           s"supplier/${supplierNumber.value}/vehicle/${vehicleNumber.value}/details",
           vehicleDetailsSection(request.userAnswers, vehicleNumber),
-          nextPage(request.userAnswers, vehicleNumber, supplierNumber = Some(supplierNumber))
+          nextPage(draftId, request.userAnswers, vehicleNumber, supplierNumber = Some(supplierNumber))
         )
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handleSubmit(
           s"import/${importNumber.value}/vehicle/${vehicleNumber.value}/details",
           vehicleDetailsSection(request.userAnswers, vehicleNumber),
-          nextPage(request.userAnswers, vehicleNumber, importNumber = Some(importNumber))
+          nextPage(draftId, request.userAnswers, vehicleNumber, importNumber = Some(importNumber))
         )
     }
 
@@ -123,6 +125,7 @@ class ConfirmVehicleTypeDetailsController @Inject() (
   }
 
   private def nextPage(
+    draftId: DraftId,
     answers: UserAnswers,
     vehicleNumber: VehicleNumber,
     supplierNumber: Option[SupplierNumber] = None,
@@ -131,18 +134,18 @@ class ConfirmVehicleTypeDetailsController @Inject() (
     if (answers.get(AmendSubmittedNotificationPage).contains(true))
       (supplierNumber, importNumber) match {
         case (Some(supplierNumber), _) =>
-          routes.NotificationReferenceController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+          routes.NotificationReferenceController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
         case (_, Some(importNumber)) =>
-          routes.NotificationReferenceController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+          routes.NotificationReferenceController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
         case _ =>
           controllers.routes.JourneyRecoveryController.onPageLoad()
       }
     else
       (supplierNumber, importNumber) match {
         case (Some(supplierNumber), _) =>
-          routes.NumberOfVehiclesController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode)
+          routes.NumberOfVehiclesController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)
         case (_, Some(importNumber)) =>
-          routes.NumberOfVehiclesController.importOnPageLoad(importNumber, vehicleNumber, NormalMode)
+          routes.NumberOfVehiclesController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode)
         case _ =>
           controllers.routes.JourneyRecoveryController.onPageLoad()
       }

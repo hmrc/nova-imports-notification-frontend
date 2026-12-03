@@ -19,7 +19,7 @@ package viewmodels.checkAnswers
 import controllers.supplierdetails.routes
 import models.BusinessOrPrivateIndividual.Business
 import models.PurchaserBusinessOrIndividual.NonVatRegisteredBusiness
-import models.{CheckMode, NameDetails, NormalMode, SupplierNumber, TraderInformation, UserAnswers}
+import models.{CheckMode, DraftId, NameDetails, NormalMode, SupplierNumber, TraderInformation, UserAnswers}
 import pages.QuestionPage
 import pages.sections.initialquestions.{BusinessOrPrivatePage, PurchaserBusinessOrIndividualPage}
 import pages.sections.notifierdetails.NameDetailsPage
@@ -34,34 +34,36 @@ import viewmodels.implicits.*
 
 object SupplierNameSummary {
 
-  def rowFromPersonalDetails(answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(implicit
-    messages: Messages
+  def rowFromPersonalDetails(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(
+    implicit messages: Messages
   ): Option[SummaryListRow] = {
     if (answers.get(BusinessOrPrivatePage).contains(Business)) {
       None
     } else {
       val nameValue = extractNameDetailsValue(answers, NameDetailsPage, traderDetails)
-      row(nameValue, routes.UsePersonalDetailsAsSupplierController.onPageLoad(supplierNumber, NormalMode).url)
+      row(nameValue, routes.UsePersonalDetailsAsSupplierController.onPageLoad(draftId, supplierNumber, NormalMode).url)
     }
   }
 
-  def rowFromPurchaserDetails(answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(implicit
-    messages: Messages
+  def rowFromPurchaserDetails(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, traderDetails: Option[TraderInformation])(
+    implicit messages: Messages
   ): Option[SummaryListRow] = {
     if (answers.get(PurchaserBusinessOrIndividualPage).contains(NonVatRegisteredBusiness)) {
       None
     } else {
       val nameValue = extractNameDetailsValue(answers, PurchaserNamePage, traderDetails)
-      row(nameValue, routes.UsePurchaserDetailsAsSupplierController.onPageLoad(supplierNumber, NormalMode).url)
+      row(nameValue, routes.UsePurchaserDetailsAsSupplierController.onPageLoad(draftId, supplierNumber, NormalMode).url)
     }
   }
 
-  def rowFromSupplierDetails(answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] = {
+  def rowFromSupplierDetails(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber)(implicit
+    messages: Messages
+  ): Option[SummaryListRow] = {
     if (answers.get(SupplierBusinessOrIndividualPage(supplierNumber)).contains(Business)) {
       None
     } else {
       val nameValue = extractNameDetailsValue(answers, SupplierNamePage(supplierNumber), None)
-      row(nameValue, routes.SupplierNameController.onPageLoad(supplierNumber, CheckMode).url)
+      row(nameValue, routes.SupplierNameController.onPageLoad(draftId, supplierNumber, CheckMode).url)
     }
   }
 

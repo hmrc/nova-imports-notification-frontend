@@ -61,32 +61,32 @@ class UsePurchaserDetailsAsSupplierViewSpec extends SpecBase with Matchers with 
   "UsePurchaserDetailsAsSupplierView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.title"))
     }
 
     "must render the 'Add vehicle details' caption" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("usePurchaserDetailsAsSupplier.caption"))
     }
 
     "must render the intro paragraph" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.paragraph.1"))
     }
 
     "must render the purchaser's details (name and address) from the session" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.purchaserDetails"))
       html must include(msgs("usePurchaserDetailsAsSupplier.name"))
@@ -97,7 +97,7 @@ class UsePurchaserDetailsAsSupplierViewSpec extends SpecBase with Matchers with 
     }
 
     "must render the radio question and both option hints" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.question"))
       html must include(msgs("usePurchaserDetailsAsSupplier.yes.hint"))
@@ -105,39 +105,41 @@ class UsePurchaserDetailsAsSupplierViewSpec extends SpecBase with Matchers with 
     }
 
     "must render the Yes and No radio options" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("site.yes"))
       html must include(msgs("site.no"))
     }
 
     "must render the Continue button" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.error.required"))
     }
 
     "must post to the UsePurchaserDetailsAsSupplier submit URL" in {
-      val html: String = view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
-      html must include(s"""action="${supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onSubmit(SupplierNumber(1), NormalMode).url}"""")
+      html must include(
+        s"""action="${supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onSubmit(testDraftId, SupplierNumber(1), NormalMode).url}""""
+      )
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(form, SupplierNumber(1), NormalMode, purchaserDetails, request, msgs).toString
+      val html: String = view.render(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails, request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+      val html: String = view.f(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
 
       html must include(msgs("usePurchaserDetailsAsSupplier.heading"))
     }

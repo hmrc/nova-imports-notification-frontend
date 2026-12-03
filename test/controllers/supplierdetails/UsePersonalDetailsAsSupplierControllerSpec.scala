@@ -56,14 +56,15 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
 
   private val supplierOne = SupplierNumber(1)
 
-  lazy val usePersonalDetailsAsSupplierRoute = supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(supplierOne, NormalMode).url
+  lazy val usePersonalDetailsAsSupplierRoute =
+    supplierdetails.routes.UsePersonalDetailsAsSupplierController.onPageLoad(testDraftId, supplierOne, NormalMode).url
   lazy val usePersonalDetailsAsSupplierSubmitRoute =
-    supplierdetails.routes.UsePersonalDetailsAsSupplierController.onSubmit(supplierOne, NormalMode).url
+    supplierdetails.routes.UsePersonalDetailsAsSupplierController.onSubmit(testDraftId, supplierOne, NormalMode).url
 
   // Everything the guard requires for the default Individual (type 1) identity.
   private val answersSatisfyingGuard: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -74,7 +75,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
   // A VAT-registered organisation (types 4/5) needs no IQ3 answer and no session details to pass.
   private val vatTraderAnswersSatisfyingGuard: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -88,7 +89,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private val traderInformation: TraderInformation = TraderInformation(
@@ -122,7 +123,10 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
         val personalDetails = SupplierPersonalDetailsSummary.fromSession(answersSatisfyingGuard)(msgs)
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, supplierOne, NormalMode, personalDetails, appConfig.vatNotice728Url)(request, msgs).toString
+        contentAsString(result) mustEqual view(testDraftId, form, supplierOne, NormalMode, personalDetails, appConfig.vatNotice728Url)(
+          request,
+          msgs
+        ).toString
       }
     }
 
@@ -140,7 +144,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
         val personalDetails = SupplierPersonalDetailsSummary.fromSession(userAnswers)(msgs)
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), supplierOne, NormalMode, personalDetails, appConfig.vatNotice728Url)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(true), supplierOne, NormalMode, personalDetails, appConfig.vatNotice728Url)(
           request,
           msgs
         ).toString
@@ -200,7 +204,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
         val result          = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, supplierOne, NormalMode, personalDetails, appConfig.vatNotice728Url)(
+        contentAsString(result) mustEqual view(testDraftId, boundForm, supplierOne, NormalMode, personalDetails, appConfig.vatNotice728Url)(
           request,
           msgs
         ).toString
@@ -209,7 +213,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
 
     "must redirect to Unauthorised for a non-agent who did not choose to add vehicle details by supplier" in {
 
-      val answers     = emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      val answers     = emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {
@@ -373,7 +377,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
     "must return OK and render the details as 'Not provided' for a non-VAT-registered user whose personal details are not in the session" in {
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -396,7 +400,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
       when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -420,7 +424,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
     "must redirect to Unauthorised when IQ1 (vehicle from EU) was not answered Yes" in {
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
         .unsafeSet(VehicleFromEuPage, false)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
@@ -438,7 +442,7 @@ class UsePersonalDetailsAsSupplierControllerSpec extends SpecBase with MockitoSu
     "must redirect to Unauthorised for a non-VAT-registered user who answered IQ3 as on behalf of the purchaser" in {
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)

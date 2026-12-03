@@ -52,16 +52,17 @@ class DateOfFirstRegistrationKnownControllerSpec extends SpecBase with MockitoSu
   val importNumber  = ImportNumber(1)
   val vehicleNumber = VehicleNumber(1)
 
-  lazy val pageRoute = vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, vehicleNumber, NormalMode).url
+  lazy val pageRoute =
+    vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   val importJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1)))
 
   private def submitCall(mode: Mode): Call =
-    vehicledetails.routes.DateOfFirstRegistrationKnownController.onSubmit(importNumber, vehicleNumber, mode)
+    vehicledetails.routes.DateOfFirstRegistrationKnownController.onSubmit(testDraftId, importNumber, vehicleNumber, mode)
 
   private def applicationFor(identifierAction: Class[? <: IdentifierAction], userAnswers: Option[UserAnswers]): Application =
     new GuiceApplicationBuilder()
@@ -72,7 +73,7 @@ class DateOfFirstRegistrationKnownControllerSpec extends SpecBase with MockitoSu
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -141,7 +142,10 @@ class DateOfFirstRegistrationKnownControllerSpec extends SpecBase with MockitoSu
 
       running(application) {
         val request =
-          FakeRequest(GET, vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, vehicleNumber, CheckMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, vehicleNumber, CheckMode).url
+          )
 
         val result = route(application, request).value
 
@@ -287,14 +291,14 @@ class DateOfFirstRegistrationKnownControllerSpec extends SpecBase with MockitoSu
     "must redirect a GET to Unauthorised if the import number in the URL is not one of the user's imports" in {
       assertUnauthorisedOnGet(
         vatTrader(Some(importJourneyAnswers)),
-        vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+        vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
       )
     }
 
     "must redirect a GET to Unauthorised if the vehicle number in the URL is not one of the user's vehicles" in {
       assertUnauthorisedOnGet(
         vatTrader(Some(importJourneyAnswers)),
-        vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, VehicleNumber(999), NormalMode).url
+        vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, VehicleNumber(999), NormalMode).url
       )
     }
 

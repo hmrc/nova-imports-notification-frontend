@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.vehicledetails.routes
-import models.{AddVehicleDetailsMotorCaravan, AddVehicleType, CheckMode, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
+import models.{AddVehicleDetailsMotorCaravan, AddVehicleType, CheckMode, DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
 import pages.sections.vehicledetails.*
 import play.api.i18n.Messages
 import play.api.mvc.Call
@@ -28,40 +28,45 @@ import viewmodels.implicits.*
 
 object ConfirmVehicleTypeDetailsHelper {
 
-  def supplierSummaryList(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)(implicit
+  def supplierSummaryList(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)(implicit
     messages: Messages
   ): SummaryList =
-    SummaryListViewModel(rows = rowsFor(answers, vehicleNumber, supplierChange(answers, supplierNumber, vehicleNumber)))
+    SummaryListViewModel(rows = rowsFor(answers, vehicleNumber, supplierChange(draftId, answers, supplierNumber, vehicleNumber)))
 
-  def importSummaryList(answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber)(implicit
+  def importSummaryList(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber)(implicit
     messages: Messages
   ): SummaryList =
-    SummaryListViewModel(rows = rowsFor(answers, vehicleNumber, importChange(answers, importNumber, vehicleNumber)))
+    SummaryListViewModel(rows = rowsFor(answers, vehicleNumber, importChange(draftId, answers, importNumber, vehicleNumber)))
 
-  private def supplierChange(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[Call] =
+  private def supplierChange(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[Call] =
     answers.get(AddVehicleTypePage(vehicleNumber)).map {
-      case AddVehicleType.Car        => routes.AddVehicleDetailsCarController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.Lcv        => routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.Hcv        => routes.AddVehicleDetailsHeavyCommercialController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.Motorcycle => routes.AddVehicleDetailsMotorcycleController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.MotorCaravan => routes.AddVehicleDetailsMotorCaravanController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Car => routes.AddVehicleDetailsCarController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Lcv =>
+        routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Hcv =>
+        routes.AddVehicleDetailsHeavyCommercialController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Motorcycle =>
+        routes.AddVehicleDetailsMotorcycleController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.MotorCaravan =>
+        routes.AddVehicleDetailsMotorCaravanController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       case AddVehicleType.AgriculturalTractor =>
-        routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       case AddVehicleType.ContractorsPlant =>
-        routes.AddVehicleDetailsContractorsPlantController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode)
+        routes.AddVehicleDetailsContractorsPlantController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
     }
 
-  private def importChange(answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Option[Call] =
+  private def importChange(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Option[Call] =
     answers.get(AddVehicleTypePage(vehicleNumber)).map {
-      case AddVehicleType.Car          => routes.AddVehicleDetailsCarController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.Lcv          => routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.Hcv          => routes.AddVehicleDetailsHeavyCommercialController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.Motorcycle   => routes.AddVehicleDetailsMotorcycleController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
-      case AddVehicleType.MotorCaravan => routes.AddVehicleDetailsMotorCaravanController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Car => routes.AddVehicleDetailsCarController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Lcv => routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Hcv => routes.AddVehicleDetailsHeavyCommercialController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.Motorcycle => routes.AddVehicleDetailsMotorcycleController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
+      case AddVehicleType.MotorCaravan =>
+        routes.AddVehicleDetailsMotorCaravanController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       case AddVehicleType.AgriculturalTractor =>
-        routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+        routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       case AddVehicleType.ContractorsPlant =>
-        routes.AddVehicleDetailsContractorsPlantController.importOnPageLoad(importNumber, vehicleNumber, CheckMode)
+        routes.AddVehicleDetailsContractorsPlantController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
     }
 
   private def rowsFor(answers: UserAnswers, vehicleNumber: VehicleNumber, change: Option[Call])(implicit

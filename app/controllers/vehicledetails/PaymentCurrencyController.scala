@@ -23,7 +23,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.PaymentCurrencyController.*
 import forms.PaymentCurrencyFormProvider
 import models.requests.DataRequest
-import models.{Currency, ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{Currency, DraftId, ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.PaymentCurrencyPage
@@ -51,51 +51,53 @@ class PaymentCurrencyController @Inject() (
 )(implicit ec: ExecutionContext)
     extends BaseController {
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
           vehicleNumber,
           None,
           appConfig.supplierCurrencies,
           SupplierHeadingKey,
-          routes.PaymentCurrencyController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+          routes.PaymentCurrencyController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode)
         )
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(
-        vehicleNumber,
-        VehicleDetailsInset(request.userAnswers, vehicleNumber),
-        appConfig.currencies,
-        ImportHeadingKey,
-        routes.PaymentCurrencyController.importOnSubmit(importNumber, vehicleNumber, mode)
-      )
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(
+          vehicleNumber,
+          VehicleDetailsInset(request.userAnswers, vehicleNumber),
+          appConfig.currencies,
+          ImportHeadingKey,
+          routes.PaymentCurrencyController.importOnSubmit(draftId, importNumber, vehicleNumber, mode)
+        )
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           vehicleNumber,
           None,
           appConfig.supplierCurrencies,
           SupplierHeadingKey,
-          routes.PaymentCurrencyController.supplierOnSubmit(supplierNumber, vehicleNumber, mode),
+          routes.PaymentCurrencyController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode),
           mode
         )
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handleSubmit(
           vehicleNumber,
           VehicleDetailsInset(request.userAnswers, vehicleNumber),
           appConfig.currencies,
           ImportHeadingKey,
-          routes.PaymentCurrencyController.importOnSubmit(importNumber, vehicleNumber, mode),
+          routes.PaymentCurrencyController.importOnSubmit(draftId, importNumber, vehicleNumber, mode),
           mode
         )
     }

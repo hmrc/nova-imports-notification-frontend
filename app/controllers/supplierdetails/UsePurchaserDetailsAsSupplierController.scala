@@ -21,7 +21,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.BaseController
 import forms.UsePurchaserDetailsAsSupplierFormProvider
 import models.requests.DataRequest
-import models.{AddVehicleDetails, Mode, NovaUserType, PurchaserOrOnBehalf, SupplierNumber}
+import models.{AddVehicleDetails, DraftId, Mode, NovaUserType, PurchaserOrOnBehalf, SupplierNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
 import pages.sections.supplierdetails.UsePurchaserDetailsAsSupplierPage
@@ -51,42 +51,45 @@ class UsePurchaserDetailsAsSupplierController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  private def authenticate(supplierNumber: SupplierNumber) =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber))
+  private def authenticate(draftId: DraftId, supplierNumber: SupplierNumber) =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber))
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] = authenticate(supplierNumber) { implicit request =>
-    Ok(
-      view(
-        form.withDefault(request.userAnswers.get(UsePurchaserDetailsAsSupplierPage(supplierNumber))),
-        supplierNumber,
-        mode,
-        SupplierPurchaserDetailsSummary.fromSession(request.userAnswers)
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    authenticate(draftId, supplierNumber) { implicit request =>
+      Ok(
+        view(
+          draftId,
+          form.withDefault(request.userAnswers.get(UsePurchaserDetailsAsSupplierPage(supplierNumber))),
+          supplierNumber,
+          mode,
+          SupplierPurchaserDetailsSummary.fromSession(request.userAnswers)
+        )
       )
-    )
-  }
+    }
 
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] = authenticate(supplierNumber).async { implicit request =>
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors =>
-          Future.successful(
-            BadRequest(view(formWithErrors, supplierNumber, mode, SupplierPurchaserDetailsSummary.fromSession(request.userAnswers)))
-          ),
-        value =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(UsePurchaserDetailsAsSupplierPage(supplierNumber), value))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(
-              UsePurchaserDetailsAsSupplierPage(supplierNumber),
-              mode,
-              updatedAnswers,
-              NovaUserType.from(request.affinityGroup, request.enrolments)
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    authenticate(draftId, supplierNumber).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors =>
+            Future.successful(
+              BadRequest(view(draftId, formWithErrors, supplierNumber, mode, SupplierPurchaserDetailsSummary.fromSession(request.userAnswers)))
+            ),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(UsePurchaserDetailsAsSupplierPage(supplierNumber), value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator.nextPage(
+                UsePurchaserDetailsAsSupplierPage(supplierNumber),
+                mode,
+                updatedAnswers,
+                NovaUserType.from(request.affinityGroup, request.enrolments)
+              )
             )
-          )
-      )
-  }
+        )
+    }
 }
 
 object UsePurchaserDetailsAsSupplierController {

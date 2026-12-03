@@ -55,9 +55,9 @@ class PaymentCurrencyViewSpec extends SpecBase with Matchers with BeforeAndAfter
   val form: Form[String] = new PaymentCurrencyFormProvider()(currencies)
 
   val supplierSubmitCall: Call =
-    vehicledetails.routes.PaymentCurrencyController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.PaymentCurrencyController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
   val importSubmitCall: Call =
-    vehicledetails.routes.PaymentCurrencyController.importOnSubmit(ImportNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.PaymentCurrencyController.importOnSubmit(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Make Model BodyType</strong>")
 

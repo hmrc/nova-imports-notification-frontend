@@ -44,13 +44,13 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
   private val i = ImportNumber(1)
   private val v = VehicleNumber(1)
 
-  private lazy val supplierRoute = vehicledetails.routes.NumberOfVehiclesController.supplierOnPageLoad(s, v, NormalMode).url
-  private lazy val importRoute   = vehicledetails.routes.NumberOfVehiclesController.importOnPageLoad(i, v, NormalMode).url
+  private lazy val supplierRoute = vehicledetails.routes.NumberOfVehiclesController.supplierOnPageLoad(testDraftId, s, v, NormalMode).url
+  private lazy val importRoute   = vehicledetails.routes.NumberOfVehiclesController.importOnPageLoad(testDraftId, i, v, NormalMode).url
 
   private val carDetails = AddVehicleDetailsCar("Land Rover", "Discovery 4", "3.0TD", "XS", "station wagon")
 
   private val supplierBase: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(DraftVersionIdPage, 3L)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
@@ -59,7 +59,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
     .unsafeSet(AddVehicleDetailsCarPage(v), carDetails)
 
   private val importBase: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(DraftVersionIdPage, 3L)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
@@ -104,7 +104,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             new forms.NumberOfVehiclesFormProvider()(),
             viewmodels.VehicleDetailsInset(supplierBase, v),
-            vehicledetails.routes.NumberOfVehiclesController.supplierOnSubmit(s, v, NormalMode)
+            vehicledetails.routes.NumberOfVehiclesController.supplierOnSubmit(testDraftId, s, v, NormalMode)
           )(request, msgs).toString
           contentAsString(result) must include("Land Rover")
         }
@@ -133,7 +133,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised when the vehicle does not belong to the supplier" in {
         mustBeUnauthorised(
           application(Some(supplierBase)),
-          vehicledetails.routes.NumberOfVehiclesController.supplierOnPageLoad(SupplierNumber(2), v, NormalMode).url
+          vehicledetails.routes.NumberOfVehiclesController.supplierOnPageLoad(testDraftId, SupplierNumber(2), v, NormalMode).url
         )
       }
 
@@ -152,7 +152,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           contentAsString(result) must include(
-            s"""action="${vehicledetails.routes.NumberOfVehiclesController.importOnSubmit(i, v, NormalMode).url}""""
+            s"""action="${vehicledetails.routes.NumberOfVehiclesController.importOnSubmit(testDraftId, i, v, NormalMode).url}""""
           )
         }
       }
@@ -164,7 +164,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised when the vehicle does not belong to the import" in {
         mustBeUnauthorised(
           application(Some(importBase)),
-          vehicledetails.routes.NumberOfVehiclesController.importOnPageLoad(ImportNumber(2), v, NormalMode).url
+          vehicledetails.routes.NumberOfVehiclesController.importOnPageLoad(testDraftId, ImportNumber(2), v, NormalMode).url
         )
       }
     }
@@ -181,7 +181,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumberController
-            .supplierOnPageLoad(SupplierNumber(1), VehicleNumber(1), NormalMode)
+            .supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
             .url
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
@@ -200,7 +200,9 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(s, v).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController
+            .supplierOnPageLoad(testDraftId, s, v)
+            .url
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(repository).set(captor.capture())
@@ -223,7 +225,9 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(s, v).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddingMultipleVehiclesErrorController
+            .supplierOnPageLoad(testDraftId, s, v)
+            .url
           verify(repository, never).set(any())
         }
       }
@@ -270,7 +274,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
 
         running(app) {
           val request =
-            FakeRequest(POST, vehicledetails.routes.NumberOfVehiclesController.supplierOnSubmit(SupplierNumber(2), v, NormalMode).url)
+            FakeRequest(POST, vehicledetails.routes.NumberOfVehiclesController.supplierOnSubmit(testDraftId, SupplierNumber(2), v, NormalMode).url)
               .withFormUrlEncodedBody("oneMultiVehicle" -> "one")
           val result = route(app, request).value
 
@@ -292,7 +296,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumberController
-            .importOnPageLoad(ImportNumber(1), VehicleNumber(1), NormalMode)
+            .importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
             .url
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
@@ -316,7 +320,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(i, v).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(testDraftId, i, v).url
           verify(repository, never).set(any())
         }
       }

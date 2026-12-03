@@ -51,8 +51,6 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
   private lazy val notificationTaskListRoute =
     routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
-  private val testDraftId = DraftId("12345")
-
   private val baseAnswers =
     emptyUserAnswers.set(DraftIdPage, testDraftId).success.value
 
@@ -131,8 +129,8 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
   private val vehiclesSection = Map(DraftNotification.SectionId.Vehicles -> SectionStatus.NotYetSaved)
 
-  private def avd10Url = vehicledetails.routes.AddVehicleDetailsController.onPageLoad().url
-  private def avd11Url = vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(NormalMode).url
+  private def avd10Url = vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
+  private def avd11Url = vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
 
   private val orgSummary = NotificationSummary.IndividualOrOrganisation(
     traderName = Some("Harbourview Limited"),
@@ -221,7 +219,6 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
         bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(sessionRepo)
@@ -229,30 +226,6 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
       .build()
 
   "NotificationTaskListController" - {
-
-    "onPageLoadCurrentDraft" - {
-
-      "must redirect to the task list of the draft the user is on" in {
-        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(baseAnswers), stubConnector())
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, routes.NotificationTaskListController.onPageLoadCurrentDraft().url)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
-        }
-      }
-
-      "must redirect to Journey Recovery when the user isn't on a draft" in {
-        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), stubConnector())
-
-        running(application) {
-          val result = route(application, FakeRequest(GET, routes.NotificationTaskListController.onPageLoadCurrentDraft().url)).value
-
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-        }
-      }
-    }
 
     "onPageLoad" - {
 
@@ -363,7 +336,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           body must include("Add your address")
-          body must include(notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode).url)
+          body must include(notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -383,7 +356,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           body must include("Add your address")
-          body must include(notifieraddress.routes.YourAddressCheckYourAnswersController.onPageLoad().url)
+          body must include(notifieraddress.routes.YourAddressCheckYourAnswersController.onPageLoad(testDraftId).url)
         }
       }
 
@@ -403,7 +376,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           body must include("Add purchaser address")
-          body must include(purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onPageLoad().url)
+          body must include(purchaseraddress.routes.PurchaserAddressCheckYourAnswersController.onPageLoad(testDraftId).url)
         }
       }
 
@@ -419,7 +392,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(notifierdetails.routes.AboutYourDetailsController.onPageLoad().url)
+          body must include(notifierdetails.routes.AboutYourDetailsController.onPageLoad(testDraftId).url)
           body must include(routes.LandingPageController.onPageLoad().url)
         }
       }
@@ -436,7 +409,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(notification.routes.DeleteCurrentNotificationController.onPageLoad().url)
+          body must include(notification.routes.DeleteCurrentNotificationController.onPageLoad(testDraftId).url)
         }
       }
 
@@ -516,7 +489,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual OK
-          vehiclesLinkHref(contentAsString(result)) mustEqual vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad().url
+          vehiclesLinkHref(contentAsString(result)) mustEqual vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId).url
         }
       }
 
@@ -532,7 +505,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual OK
-          vehiclesLinkHref(contentAsString(result)) mustEqual vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad().url
+          vehiclesLinkHref(contentAsString(result)) mustEqual vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(testDraftId).url
         }
       }
 
@@ -565,7 +538,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           body must include("Harbourview Limited")
           body must include("Add your address")
           body must not include "About the purchaser"
-          body must include(notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url)
+          body must include(notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -598,7 +571,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(notifierdetails.routes.BusinessNameController.onPageLoad(NormalMode).url)
+          body must include(notifierdetails.routes.BusinessNameController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -617,8 +590,8 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           body must include("About the purchaser")
           body must include("Add purchaser details")
           body must include("Add purchaser address")
-          body must include(purchaserdetails.routes.PurchaserNameController.onPageLoad(NormalMode).url)
-          body must include(purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode).url)
+          body must include(purchaserdetails.routes.PurchaserNameController.onPageLoad(testDraftId, NormalMode).url)
+          body must include(purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -634,7 +607,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(NormalMode).url)
+          body must include(purchaserdetails.routes.PurchaserBusinessNameController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -653,7 +626,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           body must include("ABC Consultancy")
           body must not include "Add your address"
           body must include("About the purchaser")
-          body must include(notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url)
+          body must include(notifierdetails.routes.PhoneNumberController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -669,7 +642,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url)
+          body must include(notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -768,7 +741,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual OK
-          yourDetailsLinkHref(contentAsString(result)) mustEqual notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
+          yourDetailsLinkHref(contentAsString(result)) mustEqual notifierdetails.routes.PhoneNumberController.onPageLoad(testDraftId, NormalMode).url
         }
       }
 
@@ -788,7 +761,9 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
             val result = route(application, request).value
 
             status(result) mustEqual OK
-            yourDetailsLinkHref(contentAsString(result)) mustEqual notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
+            yourDetailsLinkHref(contentAsString(result)) mustEqual notifierdetails.routes.PhoneNumberController
+              .onPageLoad(testDraftId, NormalMode)
+              .url
           }
         }
       }
@@ -883,7 +858,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           yourDetailsStatus(body) mustEqual "Incomplete"
-          yourDetailsLinkHref(body) mustEqual notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url
+          yourDetailsLinkHref(body) mustEqual notifierdetails.routes.PhoneNumberController.onPageLoad(testDraftId, NormalMode).url
         }
       }
 
@@ -908,7 +883,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           yourDetailsStatus(body) mustEqual "Completed"
-          yourDetailsLinkHref(body) mustEqual notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad().url
+          yourDetailsLinkHref(body) mustEqual notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(testDraftId).url
         }
       }
 
@@ -1022,9 +997,9 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode).url)
-          body must not include notifierdetails.routes.BusinessNameController.onPageLoad(NormalMode).url
-          body must not include notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url
+          body must include(notifierdetails.routes.PhoneNumberController.onPageLoad(testDraftId, NormalMode).url)
+          body must not include notifierdetails.routes.BusinessNameController.onPageLoad(testDraftId, NormalMode).url
+          body must not include notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, NormalMode).url
         }
       }
 
@@ -1040,7 +1015,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           val body   = contentAsString(result)
 
           status(result) mustEqual OK
-          body must include(purchaserdetails.routes.PurchaserNameController.onPageLoad(NormalMode).url)
+          body must include(purchaserdetails.routes.PurchaserNameController.onPageLoad(testDraftId, NormalMode).url)
         }
       }
 
@@ -1284,38 +1259,38 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
       "must link Add vehicle details to AVD1.1 for a VAT-registered organisation that answered No to IQ1.0" in {
         NotificationTaskListController
-          .determineSectionLink(vehiclesSection, answeredNo, userContextFor(NovaUserType.VatRegisteredOrganisation))
+          .determineSectionLink(testDraftId, vehiclesSection, answeredNo, userContextFor(NovaUserType.VatRegisteredOrganisation))
           .apply(DraftNotification.SectionId.Vehicles) mustEqual avd11Url
       }
 
       "must link Add vehicle details to AVD1.1 for an agent without a client that answered No to IQ1.0" in {
         NotificationTaskListController
-          .determineSectionLink(vehiclesSection, answeredNo, userContextFor(NovaUserType.Agent))
+          .determineSectionLink(testDraftId, vehiclesSection, answeredNo, userContextFor(NovaUserType.Agent))
           .apply(DraftNotification.SectionId.Vehicles) mustEqual avd11Url
       }
 
       "must link Add vehicle details to AVD1.1 for an agent with a client that answered No to IQ1.0" in {
         NotificationTaskListController
-          .determineSectionLink(vehiclesSection, answeredNo, userContextFor(NovaUserType.Agent, client))
+          .determineSectionLink(testDraftId, vehiclesSection, answeredNo, userContextFor(NovaUserType.Agent, client))
           .apply(DraftNotification.SectionId.Vehicles) mustEqual avd11Url
       }
 
       "must link Add vehicle details to AVD1.0 for an agent that answered Yes to IQ1.0" in {
         NotificationTaskListController
-          .determineSectionLink(vehiclesSection, answeredYes, userContextFor(NovaUserType.Agent))
+          .determineSectionLink(testDraftId, vehiclesSection, answeredYes, userContextFor(NovaUserType.Agent))
           .apply(DraftNotification.SectionId.Vehicles) mustEqual avd10Url
       }
 
       "must link Add vehicle details to AVD1.0 for a VAT-registered organisation that has not answered IQ1.0" in {
         NotificationTaskListController
-          .determineSectionLink(vehiclesSection, baseAnswers, userContextFor(NovaUserType.VatRegisteredOrganisation))
+          .determineSectionLink(testDraftId, vehiclesSection, baseAnswers, userContextFor(NovaUserType.VatRegisteredOrganisation))
           .apply(DraftNotification.SectionId.Vehicles) mustEqual avd10Url
       }
 
       "must link Add vehicle details to AVD1.0 for private individuals and non-VAT organisations" in {
         Seq(NovaUserType.PrivateIndividual, NovaUserType.NonVatOrganisation).foreach { userType =>
           NotificationTaskListController
-            .determineSectionLink(vehiclesSection, answeredNo, userContextFor(userType))
+            .determineSectionLink(testDraftId, vehiclesSection, answeredNo, userContextFor(userType))
             .apply(DraftNotification.SectionId.Vehicles) mustEqual avd10Url
         }
       }

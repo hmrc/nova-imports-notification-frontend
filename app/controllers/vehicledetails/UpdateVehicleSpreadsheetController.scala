@@ -17,6 +17,7 @@
 package controllers.vehicledetails
 
 import controllers.BaseController
+import models.DraftId
 import controllers.actions.Actions
 import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.UpdateVehicleSpreadsheetController.guardPredicate
@@ -38,20 +39,20 @@ class UpdateVehicleSpreadsheetController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-      Ok(view(form))
+  def onPageLoad(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+      Ok(view(draftId, form))
     }
 
-  def onSubmit(): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
+  def onSubmit(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => BadRequest(view(formWithErrors)),
+          formWithErrors => BadRequest(view(draftId, formWithErrors)),
           {
-            case true  => Redirect(routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true))
-            case false => Redirect(routes.CheckVehicleSpreadsheetDetailsController.onPageLoad())
+            case true  => Redirect(routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true))
+            case false => Redirect(routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(draftId))
           }
         )
     }

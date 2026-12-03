@@ -22,7 +22,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.VatMarginSchemeFormProvider
 import models.requests.DataRequest
-import models.{Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.IsSupplierVatRegisteredPage
@@ -54,20 +54,21 @@ class VatMarginSchemeController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(VatMarginSchemePage(vehicleNumber))),
-          VehicleDetailsInset(request.userAnswers, vehicleNumber),
-          routes.VatMarginSchemeController.onSubmit(supplierNumber, vehicleNumber, mode),
-          appConfig.vatMarginSchemeGuideUrl
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(
+          view(
+            form.withDefault(request.userAnswers.get(VatMarginSchemePage(vehicleNumber))),
+            VehicleDetailsInset(request.userAnswers, vehicleNumber),
+            routes.VatMarginSchemeController.onSubmit(draftId, supplierNumber, vehicleNumber, mode),
+            appConfig.vatMarginSchemeGuideUrl
+          )
         )
-      )
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
       implicit request =>
         val page = VatMarginSchemePage(vehicleNumber)
         form
@@ -79,7 +80,7 @@ class VatMarginSchemeController @Inject() (
                   view(
                     formWithErrors,
                     VehicleDetailsInset(request.userAnswers, vehicleNumber),
-                    routes.VatMarginSchemeController.onSubmit(supplierNumber, vehicleNumber, mode),
+                    routes.VatMarginSchemeController.onSubmit(draftId, supplierNumber, vehicleNumber, mode),
                     appConfig.vatMarginSchemeGuideUrl
                   )
                 )

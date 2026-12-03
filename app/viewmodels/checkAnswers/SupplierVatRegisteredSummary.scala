@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.supplierdetails.routes
-import models.{CheckMode, SupplierNumber, UserAnswers}
+import models.{CheckMode, DraftId, SupplierNumber, UserAnswers}
 import pages.sections.supplierdetails.IsSupplierVatRegisteredPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,7 +26,7 @@ import viewmodels.implicits.*
 
 object SupplierVatRegisteredSummary {
 
-  def row(answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(IsSupplierVatRegisteredPage(supplierNumber)).map { answer =>
 
       val value = if (answer) {
@@ -39,7 +39,7 @@ object SupplierVatRegisteredSummary {
         key = "isSupplierVatRegistered.checkYourAnswersLabel",
         value = ValueViewModel(value),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.IsSupplierVatRegisteredController.onPageLoad(supplierNumber, CheckMode).url)
+          ActionItemViewModel("site.change", routes.IsSupplierVatRegisteredController.onPageLoad(draftId, supplierNumber, CheckMode).url)
             .withVisuallyHiddenText(messages("isSupplierVatRegistered.change.hidden"))
         )
       )

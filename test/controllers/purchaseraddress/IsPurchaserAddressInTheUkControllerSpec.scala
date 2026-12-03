@@ -49,16 +49,16 @@ class IsPurchaserAddressInTheUkControllerSpec extends SpecBase with MockitoSugar
   val formProvider = new IsPurchaserAddressInTheUkFormProvider()
   val form         = formProvider()
 
-  lazy val isPurchaserAddressInTheUkRoute       = purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode).url
-  lazy val isPurchaserAddressInTheUkSubmitRoute = purchaseraddress.routes.IsPurchaserAddressInTheUkController.onSubmit(NormalMode).url
+  lazy val isPurchaserAddressInTheUkRoute       = purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url
+  lazy val isPurchaserAddressInTheUkSubmitRoute = purchaseraddress.routes.IsPurchaserAddressInTheUkController.onSubmit(testDraftId, NormalMode).url
 
   private val nonAgentAnswersSatisfyingGuard: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
 
   private val agentAnswersSatisfyingGuard: UserAnswers =
-    emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)
 
   private def agentApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
     new GuiceApplicationBuilder()
@@ -69,7 +69,7 @@ class IsPurchaserAddressInTheUkControllerSpec extends SpecBase with MockitoSugar
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "IsPurchaserAddressInTheUkController" - {
@@ -84,7 +84,7 @@ class IsPurchaserAddressInTheUkControllerSpec extends SpecBase with MockitoSugar
         val view    = application.injector.instanceOf[IsPurchaserAddressInTheUkView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -99,7 +99,7 @@ class IsPurchaserAddressInTheUkControllerSpec extends SpecBase with MockitoSugar
         val view    = application.injector.instanceOf[IsPurchaserAddressInTheUkView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(true), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -163,14 +163,14 @@ class IsPurchaserAddressInTheUkControllerSpec extends SpecBase with MockitoSugar
         val result    = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised for a non-agent who answered as the purchaser (not on behalf)" in {
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 

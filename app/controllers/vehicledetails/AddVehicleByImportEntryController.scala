@@ -20,7 +20,7 @@ import controllers.{BaseController, routes, vehicledetails}
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.AddVehicleByImportEntryController.*
-import models.{ImportNumber, NormalMode}
+import models.{DraftId, ImportNumber, NormalMode}
 import models.requests.DataRequest
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
@@ -40,19 +40,19 @@ class AddVehicleByImportEntryController @Inject() (
 )(implicit ec: ExecutionContext)
     extends BaseController {
 
-  def onPageLoad(importNumber: ImportNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)) { implicit request =>
+  def onPageLoad(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
       request.userAnswers.get(ImportEntryNumberPage(importNumber)) match {
-        case Some(importEntryNumber) => Ok(view(importEntryNumber, importNumber))
+        case Some(importEntryNumber) => Ok(view(draftId, importEntryNumber, importNumber))
         case None                    => Redirect(routes.JourneyRecoveryController.onPageLoad())
       }
     }
 
   // adds a numbered vehicle collection for the import in the URL
-  def onSubmit(importNumber: ImportNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
       vehicleService.addForImport(request.userAnswers, importNumber).map { vehicleNumber =>
-        Redirect(vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(importNumber, vehicleNumber, NormalMode))
+        Redirect(vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(draftId, importNumber, vehicleNumber, NormalMode))
       }
     }
 }

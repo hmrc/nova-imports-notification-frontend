@@ -19,7 +19,7 @@ package controllers.utils
 import connectors.NovaImportsBackendConnector
 import controllers.routes
 import models.requests.DataRequest
-import models.{AddressJourney, SupplierNumber, UserAnswers}
+import models.{AddressJourney, DraftId, SupplierNumber, UserAnswers}
 import pages.sections.supplierdetails.SupplierEuMemberStatesPage
 import play.api.Logging
 import play.api.mvc.Result
@@ -37,6 +37,7 @@ object SupplierAlfUtil extends Logging {
     backendConnector: NovaImportsBackendConnector,
     addressLookupService: AddressLookupService,
     sessionRepository: SessionRepository,
+    draftId: DraftId,
     supplierNumber: SupplierNumber,
     userAnswers: UserAnswers
   )(implicit
@@ -48,7 +49,7 @@ object SupplierAlfUtil extends Logging {
 
     backendConnector.getEuMemberStates().flatMap {
       case Right(states) =>
-        addressLookupService.initJourney(journey, false, states.countries.map(_.code).toSeq).flatMap {
+        addressLookupService.initJourney(draftId, journey, false, states.countries.map(_.code).toSeq).flatMap {
           case Right(journeyUrl) =>
             for {
               ua <- Future.fromTry(userAnswers.set(SupplierEuMemberStatesPage(supplierNumber), states.countries))

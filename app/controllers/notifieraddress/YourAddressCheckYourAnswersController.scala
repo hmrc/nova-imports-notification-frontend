@@ -19,7 +19,7 @@ package controllers.notifieraddress
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import controllers.{BaseController, notifieraddress, routes}
-import models.NormalMode
+import models.{DraftId, NormalMode}
 import models.requests.DataRequest
 import pages.sections.notifieraddress.AddressPage
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -36,16 +36,17 @@ class YourAddressCheckYourAnswersController @Inject() (
 
   import YourAddressCheckYourAnswersController.*
 
-  def onPageLoad: Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view(request.userAnswers))
+  def onPageLoad(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+    Ok(view(draftId, request.userAnswers))
   }
 
-  def onChangeAddress: Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    Future.successful(Redirect(notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode)))
-  }
+  def onChangeAddress(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      Future.successful(Redirect(notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(draftId, NormalMode)))
+    }
 
-  def onSubmit: Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { _ =>
-    Redirect(routes.NotificationTaskListController.onPageLoadCurrentDraft())
+  def onSubmit(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { _ =>
+    Redirect(routes.NotificationTaskListController.onPageLoad(draftId))
   }
 }
 

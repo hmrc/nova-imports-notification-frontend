@@ -19,7 +19,7 @@
         govukButton: GovukButton
 )
 
-@(tryAgainUrl: Call)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, tryAgainUrl: Call)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("uploadSpreadsheetErrorUnknown.title"))) {
 
@@ -35,6 +35,6 @@
                 .asLink(tryAgainUrl.url)
         )
 
-        <a class="govuk-link" href="@controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url">@messages("uploadSpreadsheetErrorUnknown.link")</a>
+        <a class="govuk-link" href="@controllers.routes.NotificationTaskListController.onPageLoad(draftId).url">@messages("uploadSpreadsheetErrorUnknown.link")</a>
     </div>
 }

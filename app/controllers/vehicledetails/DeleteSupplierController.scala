@@ -22,7 +22,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.DeleteSupplierFormProvider
 import models.requests.DataRequest
-import models.{SupplierNumber, UserAnswers}
+import models.{DraftId, SupplierNumber, UserAnswers}
 import pages.{DraftIdPage, DraftVersionIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.SupplierVatRegistrationNumberPage
@@ -56,28 +56,28 @@ class DeleteSupplierController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
       supplierDetails(request.userAnswers, supplierNumber, supplierService, vehicleService).map { supplierDetailsSeq =>
-        Ok(view(form, supplierDetailsSeq, routes.DeleteSupplierController.onSubmit(supplierNumber)))
+        Ok(view(form, supplierDetailsSeq, routes.DeleteSupplierController.onSubmit(draftId, supplierNumber)))
       }
     }
 
-  def onSubmit(supplierNumber: SupplierNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
           formWithErrors =>
             supplierDetails(request.userAnswers, supplierNumber, supplierService, vehicleService).map { supplierDetailsSeq =>
               BadRequest(
-                view(formWithErrors, supplierDetailsSeq, routes.DeleteSupplierController.onSubmit(supplierNumber))
+                view(formWithErrors, supplierDetailsSeq, routes.DeleteSupplierController.onSubmit(draftId, supplierNumber))
               )
             },
           {
-            case true  => deleteSupplier(supplierNumber, routes.AddVehicleDetailsController.onPageLoad())
-            case false => Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad()))
+            case true  => deleteSupplier(supplierNumber, routes.AddVehicleDetailsController.onPageLoad(draftId))
+            case false => Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId)))
           }
         )
     }

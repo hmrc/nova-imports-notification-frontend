@@ -39,12 +39,12 @@ class AddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val result = AddressSummary.row(userAnswers).value
+      val result = AddressSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("yourAddressCheckYourAnswers.checkYourAnswersLabel"))
       value mustBe "12 High Street<br>Reading<br>RE12 9GC"
-      result.actions.value.items.head.href mustBe routes.YourAddressCheckYourAnswersController.onChangeAddress().url
+      result.actions.value.items.head.href mustBe routes.YourAddressCheckYourAnswersController.onChangeAddress(testDraftId).url
     }
 
     "must format an overseas address with the postcode at end and then the country name afterwards" in {
@@ -56,7 +56,7 @@ class AddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val value = AddressSummary.row(userAnswers).value.value.content.asHtml.toString
+      val value = AddressSummary.row(testDraftId, userAnswers).value.value.content.asHtml.toString
 
       value mustBe "Musterstrasse 12<br>Mitte<br>Berlin<br>10115<br>Germany"
     }
@@ -70,7 +70,7 @@ class AddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val value = AddressSummary.row(userAnswers).value.value.content.asHtml.toString
+      val value = AddressSummary.row(testDraftId, userAnswers).value.value.content.asHtml.toString
 
       value mustBe "24 Rue de Rivoli<br>Paris<br>France"
     }
@@ -84,13 +84,13 @@ class AddressSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).unsafeSet(AddressPage, address)
 
-      val value = AddressSummary.row(userAnswers).value.value.content.asHtml.toString
+      val value = AddressSummary.row(testDraftId, userAnswers).value.value.content.asHtml.toString
 
       value mustBe "Some Street<br>Kabul<br>Afghanistan"
     }
 
     "must return None when the answer is not present" in {
-      AddressSummary.row(UserAnswers(userAnswersId)) mustBe None
+      AddressSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

@@ -53,14 +53,14 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
   val form         = formProvider()
 
   lazy val usePurchaserDetailsAsSupplierRoute =
-    supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(1), NormalMode).url
+    supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
   lazy val usePurchaserDetailsAsSupplierSubmitRoute =
-    supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onSubmit(SupplierNumber(1), NormalMode).url
+    supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onSubmit(testDraftId, SupplierNumber(1), NormalMode).url
 
   // A non-agent individual who bought on behalf of the purchaser (IQ3 = OnBehalfOfPurchaser).
   private val answersSatisfyingGuard: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -71,7 +71,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
   // An agent without a selected client needs no IQ3 answer to pass the guard.
   private val agentWithoutClientAnswersSatisfyingGuard: UserAnswers =
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -85,7 +85,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def vatTraderApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
@@ -97,7 +97,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "UsePurchaserDetailsAsSupplierController" - {
@@ -114,7 +114,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
         val purchaserDetails = SupplierPurchaserDetailsSummary.fromSession(answersSatisfyingGuard)(msgs)
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+        contentAsString(result) mustEqual view(testDraftId, form, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
       }
     }
 
@@ -131,7 +131,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
         val purchaserDetails = SupplierPurchaserDetailsSummary.fromSession(userAnswers)(msgs)
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(true), SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
       }
     }
 
@@ -164,7 +164,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
     "must redirect to Unauthorised for a non-agent who answered IQ3 as the purchaser (they belong on the personal-details page)" in {
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
@@ -181,7 +181,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
 
     "must redirect to Unauthorised for a non-agent who did not choose to add vehicle details by supplier" in {
 
-      val answers     = emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      val answers     = emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {
@@ -198,8 +198,9 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
       val application = applicationBuilder(userAnswers = Some(answersSatisfyingGuard)).build()
 
       running(application) {
-        val request = FakeRequest(GET, supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(SupplierNumber(2), NormalMode).url)
-        val result  = route(application, request).value
+        val request =
+          FakeRequest(GET, supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onPageLoad(testDraftId, SupplierNumber(2), NormalMode).url)
+        val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
@@ -212,7 +213,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
 
       running(application) {
         val request =
-          FakeRequest(POST, supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onSubmit(SupplierNumber(2), NormalMode).url)
+          FakeRequest(POST, supplierdetails.routes.UsePurchaserDetailsAsSupplierController.onSubmit(testDraftId, SupplierNumber(2), NormalMode).url)
             .withFormUrlEncodedBody(("value", "true"))
         val result = route(application, request).value
 
@@ -224,7 +225,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
     "must redirect to Unauthorised when IQ1 (vehicle from EU) was not answered Yes" in {
 
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AddVehicleDetailsPage, AddVehicleDetails.BySupplier)
         .unsafeSet(VehicleFromEuPage, false)
         .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
@@ -292,7 +293,7 @@ class UsePurchaserDetailsAsSupplierControllerSpec extends SpecBase with MockitoS
         val result           = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, SupplierNumber(1), NormalMode, purchaserDetails)(request, msgs).toString
       }
     }
 

@@ -55,11 +55,14 @@ class LeftOrRightHandDriveControllerSpec extends SpecBase with MockitoSugar {
   val importNumber   = ImportNumber(1)
   val vehicleNumber  = VehicleNumber(1)
 
-  lazy val supplierRoute = vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
-  lazy val importRoute   = vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+  lazy val supplierRoute =
+    vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
+  lazy val importRoute =
+    vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
-  lazy val supplierSubmit = vehicledetails.routes.LeftOrRightHandDriveController.supplierOnSubmit(supplierNumber, vehicleNumber, NormalMode)
-  lazy val importSubmit   = vehicledetails.routes.LeftOrRightHandDriveController.importOnSubmit(importNumber, vehicleNumber, NormalMode)
+  lazy val supplierSubmit =
+    vehicledetails.routes.LeftOrRightHandDriveController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, NormalMode)
+  lazy val importSubmit = vehicledetails.routes.LeftOrRightHandDriveController.importOnSubmit(testDraftId, importNumber, vehicleNumber, NormalMode)
 
   private def withVehicleDetails(answers: UserAnswers): UserAnswers =
     answers
@@ -68,7 +71,7 @@ class LeftOrRightHandDriveControllerSpec extends SpecBase with MockitoSugar {
 
   val supplierAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
       .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("bringingVehicleNI" -> true))))
@@ -76,7 +79,7 @@ class LeftOrRightHandDriveControllerSpec extends SpecBase with MockitoSugar {
 
   val importAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(VehicleFromEuPage, false)
       .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123-456789A")))
       .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("bringingVehicleNI" -> true))))
@@ -90,7 +93,7 @@ class LeftOrRightHandDriveControllerSpec extends SpecBase with MockitoSugar {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def applicationWithMockRepository(builder: GuiceApplicationBuilder): (Application, SessionRepository) = {
@@ -273,7 +276,10 @@ class LeftOrRightHandDriveControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers in session" in {
         mustBeUnauthorised(
           applicationFor(classOf[FakeVatTraderIdentifierAction], Some(supplierAnswers)).build(),
-          FakeRequest(GET, vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
+          )
         )
       }
 
@@ -396,7 +402,10 @@ class LeftOrRightHandDriveControllerSpec extends SpecBase with MockitoSugar {
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         mustBeUnauthorised(
           applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers)).build(),
-          FakeRequest(GET, vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
+          )
         )
       }
 

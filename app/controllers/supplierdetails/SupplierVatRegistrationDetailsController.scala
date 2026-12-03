@@ -23,7 +23,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.{BaseController, routes}
 import forms.SupplierVatRegistrationDetailsFormProvider
 import models.requests.DataRequest
-import models.{CheckMode, Country, Mode, NovaUserType, SupplierNumber, UserAnswers, VatNumberDetails}
+import models.{CheckMode, Country, DraftId, Mode, NovaUserType, SupplierNumber, UserAnswers, VatNumberDetails}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplieraddress.SupplierAddressJourneyIdPage
@@ -59,12 +59,13 @@ class SupplierVatRegistrationDetailsController @Inject() (
 
   private def form(euCountries: Seq[Country]): Form[VatNumberDetails] = formProvider(euCountries, appConfig.vrnValidationList)
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber, mode)).async { implicit request =>
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber, mode)).async { implicit request =>
       withEuMemberStates(supplierNumber, request.userAnswers) { (euCountries, answers) =>
         Future.successful(
           Ok(
             view(
+              draftId,
               euCountries,
               form(euCountries).withDefault(answers.get(SupplierVatRegistrationNumberPage(supplierNumber))),
               supplierNumber,
@@ -75,13 +76,13 @@ class SupplierVatRegistrationDetailsController @Inject() (
       }
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber, mode)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber, mode)).async { implicit request =>
       withEuMemberStates(supplierNumber, request.userAnswers) { (euCountries, answers) =>
         form(euCountries)
           .bindFromRequest()
           .fold(
-            formWithErrors => Future.successful(BadRequest(view(euCountries, formWithErrors, supplierNumber, mode))),
+            formWithErrors => Future.successful(BadRequest(view(draftId, euCountries, formWithErrors, supplierNumber, mode))),
             supplierVatNumberDetails =>
               for {
                 updatedAnswers  <- Future.fromTry(answers.set(SupplierVatRegistrationNumberPage(supplierNumber), supplierVatNumberDetails))

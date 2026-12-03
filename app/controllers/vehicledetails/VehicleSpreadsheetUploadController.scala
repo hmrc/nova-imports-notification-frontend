@@ -22,7 +22,7 @@ import controllers.BaseController
 import controllers.actions.Actions
 import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.VehicleSpreadsheetUploadController.{continueUrlFor, errorRedirectFor, guardPredicate, isFinal, removeUrlFor}
-import models.NormalMode
+import models.{DraftId, NormalMode}
 import models.requests.DataRequest
 import pages.DraftIdPage
 import pages.sections.initialquestions.VehicleFromEuPage
@@ -46,14 +46,14 @@ class VehicleSpreadsheetUploadController @Inject() (
     extends BaseController
     with Logging {
 
-  def onPageLoad(remove: Boolean): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
+  def onPageLoad(draftId: DraftId, remove: Boolean): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val draftId = request.userAnswers.get(DraftIdPage).get
 
       if (remove) {
-        val removeUrl = removeUrlFor(request.userAnswers.get(VehicleFromEuPage).contains(true))
+        val removeUrl = removeUrlFor(draftId, request.userAnswers.get(VehicleFromEuPage).contains(true))
         connector
           .deleteFileUpload(draftId)
           .map {
@@ -68,18 +68,19 @@ class VehicleSpreadsheetUploadController @Inject() (
             logger.warn(s"Expected a spreadsheet upload in progress for draftId ${draftId.value} but found ${summary.kind}")
             Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
           case Right(summary) =>
-            errorRedirectFor(summary.fileStatus, summary.failureReason) match {
+            errorRedirectFor(draftId, summary.fileStatus, summary.failureReason) match {
               case Some(call) => Redirect(call)
               case None       =>
                 Ok(
                   view(
+                    draftId,
                     isFinal = isFinal(summary.fileStatus),
                     fileName = summary.fileName,
-                    removeUrl = routes.VehicleSpreadsheetUploadController.onPageLoad(remove = true),
-                    statusUrl = routes.VehicleSpreadsheetUploadController.status().url,
+                    removeUrl = routes.VehicleSpreadsheetUploadController.onPageLoad(draftId, remove = true),
+                    statusUrl = routes.VehicleSpreadsheetUploadController.status(draftId).url,
                     refreshIntervalSeconds = appConfig.uploadStatusRefreshIntervalSeconds,
                     maxPollSeconds = appConfig.uploadStatusMaxPollSeconds,
-                    continueUrl = continueUrlFor(summary.fileStatus)
+                    continueUrl = continueUrlFor(draftId, summary.fileStatus)
                   )
                 )
             }
@@ -90,8 +91,8 @@ class VehicleSpreadsheetUploadController @Inject() (
       }
     }
 
-  def status(): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
+  def status(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       val lang = messagesApi.preferred(request)
@@ -101,7 +102,7 @@ class VehicleSpreadsheetUploadController @Inject() (
           logger.warn(s"Expected a spreadsheet upload in progress but found ${summary.kind}")
           InternalServerError
         case Right(summary) =>
-          errorRedirectFor(summary.fileStatus, summary.failureReason) match {
+          errorRedirectFor(draftId, summary.fileStatus, summary.failureReason) match {
             case Some(call) =>
               Ok(Json.obj("redirectUrl" -> call.url))
             case None =>
@@ -112,7 +113,7 @@ class VehicleSpreadsheetUploadController @Inject() (
                   ),
                   "isFinal"     -> isFinal(summary.fileStatus),
                   "fileName"    -> summary.fileName,
-                  "continueUrl" -> continueUrlFor(summary.fileStatus).map(_.url)
+                  "continueUrl" -> continueUrlFor(draftId, summary.fileStatus).map(_.url)
                 )
               )
           }
@@ -134,22 +135,22 @@ object VehicleSpreadsheetUploadController {
 
   def isFinal(fileStatus: String): Boolean = terminalStatuses.contains(fileStatus)
 
-  def continueUrlFor(fileStatus: String): Option[Call] = fileStatus match {
-    case "VALIDATED"         => Some(routes.CheckVehicleSpreadsheetDetailsController.onPageLoad())
-    case "VALIDATION_FAILED" => Some(routes.CheckVehicleSpreadsheetErrorsController.onPageLoad())
+  def continueUrlFor(draftId: DraftId, fileStatus: String): Option[Call] = fileStatus match {
+    case "VALIDATED"         => Some(routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(draftId))
+    case "VALIDATION_FAILED" => Some(routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(draftId))
     case _                   => None
   }
 
-  def errorRedirectFor(fileStatus: String, failureReason: Option[String]): Option[Call] =
+  def errorRedirectFor(draftId: DraftId, fileStatus: String, failureReason: Option[String]): Option[Call] =
     if (fileStatus != "VERIFICATION_FAILED") None
     else
       failureReason match {
-        case Some("QUARANTINE") => Some(routes.UploadSpreadsheetErrorQuarantineController.onPageLoad())
-        case Some("REJECTED")   => Some(routes.UploadSpreadsheetErrorRejectedController.onPageLoad())
-        case _                  => Some(routes.UploadSpreadsheetErrorUnknownController.onPageLoad())
+        case Some("QUARANTINE") => Some(routes.UploadSpreadsheetErrorQuarantineController.onPageLoad(draftId))
+        case Some("REJECTED")   => Some(routes.UploadSpreadsheetErrorRejectedController.onPageLoad(draftId))
+        case _                  => Some(routes.UploadSpreadsheetErrorUnknownController.onPageLoad(draftId))
       }
 
-  def removeUrlFor(vehicleFromEu: Boolean): Call =
-    if (vehicleFromEu) routes.AddVehicleDetailsController.onPageLoad()
-    else routes.AddImportVehicleDetailsController.onPageLoad(NormalMode)
+  def removeUrlFor(draftId: DraftId, vehicleFromEu: Boolean): Call =
+    if (vehicleFromEu) routes.AddVehicleDetailsController.onPageLoad(draftId)
+    else routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)
 }

@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.EmailAddressFormProvider
 import javax.inject.Inject
-import models.{CheckMode, Mode, NovaUserType}
+import models.{CheckMode, DraftId, Mode, NovaUserType}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.sections.initialquestions.AgentClientVehicleBusinessUsePage
@@ -62,22 +62,24 @@ class EmailAddressController @Inject() (
     }
   }
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate(mode)) { implicit request =>
-    Ok(view(form.withDefault(request.userAnswers.get(EmailAddressPage)), mode))
-  }
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(mode)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(EmailAddressPage)), mode))
+    }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate(mode)).async { implicit request =>
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
-        value =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(EmailAddressPage, value))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(EmailAddressPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
-          )
-      )
-  }
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(mode)).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode))),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(EmailAddressPage, value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator.nextPage(EmailAddressPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
+            )
+        )
+    }
 }

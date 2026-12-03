@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.SupplierBusinessOrIndividualFormProvider
 import models.requests.DataRequest
-import models.{BusinessOrPrivateIndividual, CheckMode, Mode, SupplierNumber, UserAnswers}
+import models.{BusinessOrPrivateIndividual, CheckMode, DraftId, Mode, SupplierNumber, UserAnswers}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.SupplierBusinessOrIndividualPage
 import play.api.data.Form
@@ -48,17 +48,17 @@ class SupplierBusinessOrIndividualController @Inject() (
 
   val form: Form[BusinessOrPrivateIndividual] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)) { implicit request =>
-      Ok(view(form.withDefault(request.userAnswers.get(SupplierBusinessOrIndividualPage(supplierNumber))), supplierNumber, mode))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(SupplierBusinessOrIndividualPage(supplierNumber))), supplierNumber, mode))
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, supplierNumber, mode))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, supplierNumber, mode))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(saveSessionDataOnAnswerChange(value, request.userAnswers, supplierNumber, mode))
@@ -66,9 +66,9 @@ class SupplierBusinessOrIndividualController @Inject() (
             } yield Redirect(
               value match {
                 case BusinessOrPrivateIndividual.Business =>
-                  controllers.supplierdetails.routes.SupplierBusinessNameController.onPageLoad(supplierNumber, mode)
+                  controllers.supplierdetails.routes.SupplierBusinessNameController.onPageLoad(draftId, supplierNumber, mode)
                 case BusinessOrPrivateIndividual.PrivateIndividual =>
-                  controllers.supplierdetails.routes.SupplierNameController.onPageLoad(supplierNumber, mode)
+                  controllers.supplierdetails.routes.SupplierNameController.onPageLoad(draftId, supplierNumber, mode)
               }
             )
         )

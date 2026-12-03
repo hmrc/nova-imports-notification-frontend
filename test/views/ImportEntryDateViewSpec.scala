@@ -50,10 +50,10 @@ class ImportEntryDateViewSpec extends SpecBase with Matchers with BeforeAndAfter
   val form: Form[LocalDate] = app.injector.instanceOf[ImportEntryDateFormProvider].apply()
 
   val submitCall: Call =
-    vehicledetails.routes.ImportEntryDateController.onSubmit(ImportNumber(1), NormalMode)
+    vehicledetails.routes.ImportEntryDateController.onSubmit(testDraftId, ImportNumber(1), NormalMode)
 
   private def render(form: Form[LocalDate] = form, mode: Mode = NormalMode): String =
-    view(form, ImportNumber(1), mode)(request, msgs).toString
+    view(testDraftId, form, ImportNumber(1), mode)(request, msgs).toString
 
   private def bind(day: String, month: String, year: String): Form[LocalDate] =
     form.bind(Map("value.day" -> day, "value.month" -> month, "value.year" -> year))
@@ -141,7 +141,7 @@ class ImportEntryDateViewSpec extends SpecBase with Matchers with BeforeAndAfter
 
     "must post the form to the import 1 in CheckMode submit call" in {
       val checkModeSubmitCall =
-        vehicledetails.routes.ImportEntryDateController.onSubmit(ImportNumber(1), CheckMode)
+        vehicledetails.routes.ImportEntryDateController.onSubmit(testDraftId, ImportNumber(1), CheckMode)
 
       Jsoup.parse(render(mode = CheckMode)).select("form").attr("action") mustEqual checkModeSubmitCall.url
     }

@@ -50,9 +50,9 @@ class AddVehicleTypeViewSpec extends SpecBase with Matchers with BeforeAndAfterA
   val form: Form[AddVehicleType] = new AddVehicleTypeFormProvider()()
 
   val supplierSubmitCall: Call =
-    vehicledetails.routes.AddVehicleTypeController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.AddVehicleTypeController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
   val importSubmitCall: Call =
-    vehicledetails.routes.AddVehicleTypeController.importOnSubmit(ImportNumber(1), VehicleNumber(1), NormalMode)
+    vehicledetails.routes.AddVehicleTypeController.importOnSubmit(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
   private def render(form: Form[AddVehicleType] = form, submitCall: Call = supplierSubmitCall): String =
     view(form, submitCall)(request, msgs).toString

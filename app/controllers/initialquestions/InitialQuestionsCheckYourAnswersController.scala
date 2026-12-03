@@ -28,7 +28,7 @@ import models.{DraftId, NovaUserType, PurchaserOrOnBehalf, UserAnswers, UserCont
 import pages.*
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import pages.sections.introduction.{AgentActingOnBehalfOfClientPage, AmendSubmittedNotificationPage, IntroductionAcknowledgePage, NotDeregisteredPage}
-import play.api.libs.json.{JsObject, Json}
+import play.api.libs.json.{Format, JsObject, Json}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
@@ -38,6 +38,7 @@ import views.html.InitialQuestionsCheckYourAnswersView
 import play.api.mvc.Results.*
 
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.{Success, Try}
 
 class InitialQuestionsCheckYourAnswersController @Inject() (
   val controllerComponents: MessagesControllerComponents,
@@ -60,7 +61,16 @@ class InitialQuestionsCheckYourAnswersController @Inject() (
 
     request.userAnswers.get(DraftIdPage) match {
       case Some(existingDraftId) =>
-        updateIntroductionSection(request, existingDraftId, request.userAnswers, backendConnector, sessionRepository)
+        // Back here from a notification already created: the changed answers go into that draft's record
+        sessionRepository.getDraft(request.userId, existingDraftId).flatMap {
+          case Some(draftRecord) =>
+            Future
+              .fromTry(withInitialAnswers(draftRecord, request.userAnswers))
+              .flatMap(updateIntroductionSection(request, existingDraftId, _, backendConnector, sessionRepository))
+          case None =>
+            logger.warn(s"No session record for draftId ${existingDraftId.value} when changing initial questions")
+            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+        }
 
       case None =>
         val ctx       = UserContext.from(request.affinityGroup, request.enrolments, request.userAnswers)
@@ -83,12 +93,26 @@ object InitialQuestionsCheckYourAnswersController {
 
   private val logger = play.api.Logger(classOf[InitialQuestionsCheckYourAnswersController])
 
-  def nextPage(userContext: UserContext): play.api.mvc.Call =
-    userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoadCurrentDraft()
-      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoadCurrentDraft()
-      case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoadCurrentDraft()
-    }
+  def nextPage(draftId: DraftId): play.api.mvc.Call =
+    routes.NotificationTaskListController.onPageLoad(draftId)
+
+  // Pre-draft answers are kept on the user's own record; copied with set/remove so each page's cleanup runs
+  def withInitialAnswers(draftRecord: UserAnswers, userRecord: UserAnswers): Try[UserAnswers] = {
+    def copy[A](page: QuestionPage[A])(answers: UserAnswers)(implicit format: Format[A]): Try[UserAnswers] =
+      userRecord.get(page).fold(answers.remove(page))(answers.set(page, _))
+
+    Success(draftRecord)
+      .flatMap(copy(IntroductionAcknowledgePage))
+      .flatMap(copy(AmendSubmittedNotificationPage))
+      .flatMap(copy(AgentActingOnBehalfOfClientPage))
+      .flatMap(copy(NotDeregisteredPage))
+      .flatMap(copy(VehicleFromEuPage))
+      .flatMap(copy(VehicleBusinessUsePage))
+      .flatMap(copy(AgentClientVehicleBusinessUsePage))
+      .flatMap(copy(BusinessOrPrivatePage))
+      .flatMap(copy(NotifyingAsPurchaserPage))
+      .flatMap(copy(PurchaserBusinessOrIndividualPage))
+  }
 
   def guardPredicate(request: DataRequest[?]): Boolean =
     request.userContext.userType match {
@@ -227,7 +251,7 @@ object InitialQuestionsCheckYourAnswersController {
         val sectionJsonBody = Json.toJson(sectionData).as[JsObject] + ("versionId" -> Json.toJson(versionId))
         backendConnector.updateDraftSection(draftId, "initial-questions", sectionJsonBody).flatMap {
           case Right(newVersionId) =>
-            sessionRepository.setPage(updatedAnswers, DraftVersionIdPage, newVersionId).map(_ => Redirect(nextPage(request.userContext)))
+            sessionRepository.setPage(updatedAnswers, DraftVersionIdPage, newVersionId).map(_ => Redirect(nextPage(draftId)))
           case Left(error) =>
             logger.warn(s"Failed to update 'initial-questions' section for draftId ${draftId.value}: $error")
             Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))

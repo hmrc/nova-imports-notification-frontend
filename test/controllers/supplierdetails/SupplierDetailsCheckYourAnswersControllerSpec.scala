@@ -49,13 +49,13 @@ import scala.concurrent.Future
 class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
   private def supplierDetailsCheckYourAnswersRoutePageLoad(supplierNumber: SupplierNumber = SupplierNumber(1)) =
-    supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(supplierNumber).url
+    supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(testDraftId, supplierNumber).url
 
   private def supplierDetailsCheckYourAnswersRouteSubmit(supplierNumber: SupplierNumber = SupplierNumber(1)) =
-    supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onSubmit(supplierNumber).url
+    supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onSubmit(testDraftId, supplierNumber).url
 
   private def supplierDetailsCheckYourAnswersRouteOnChangeAddress(supplierNumber: SupplierNumber = SupplierNumber(1)) =
-    supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onChangeAddress(supplierNumber).url
+    supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onChangeAddress(testDraftId, supplierNumber).url
 
   private def applicationForPageLoad(
     userAnswers: Option[UserAnswers]
@@ -301,7 +301,7 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
           .set(DraftVersionIdPage, 1L)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
           .set(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -324,7 +324,7 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
           .set(DraftVersionIdPage, 1L)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
           .set(VehicleFromEuPage, true)
@@ -500,7 +500,7 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController
-            .onPageLoad(SupplierNumber(1))
+            .onPageLoad(testDraftId, SupplierNumber(1))
             .url
         }
       }
@@ -519,7 +519,7 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController
-            .onPageLoad(SupplierNumber(1))
+            .onPageLoad(testDraftId, SupplierNumber(1))
             .url
         }
       }
@@ -601,7 +601,7 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
           .set(DraftVersionIdPage, 1L)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
           .set(AllSuppliersQuery, Map("1" -> Json.obj()))
@@ -625,7 +625,7 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
           .set(DraftVersionIdPage, 1L)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
           .set(VehicleFromEuPage, true)
@@ -717,7 +717,8 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
 
         val redirectUrl          = "/country-picker"
         val addressLookupService = mock[AddressLookupService]
-        when(addressLookupService.initJourney(any(), any(), any())(any[HeaderCarrier])).thenReturn(Future.successful(Right(redirectUrl)))
+        when(addressLookupService.initJourney(eqTo(testDraftId), any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(redirectUrl)))
         val sessionRepository = stubSessionRepository()
         val connector         = mock[NovaImportsBackendConnector]
         when(connector.getEuMemberStates()(any[HeaderCarrier])).thenReturn(Future.successful(Right(EuMemberStates(Set()))))
@@ -768,7 +769,7 @@ object SupplierDetailsCheckYourAnswersControllerSpec {
     .set(DraftVersionIdPage, 1L)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(VehicleFromEuPage, true)

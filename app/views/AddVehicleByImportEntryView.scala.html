@@ -22,7 +22,7 @@
     govukButton: GovukButton
 )
 
-@(importEntryNumber: String, importNumber: models.ImportNumber)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("addVehicleByImportEntry.title"))) {
 
@@ -39,7 +39,7 @@
 
     <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.2")</p>
 
-    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(importNumber)) {
+    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
         @govukButton(
             ButtonViewModel(messages("addVehicleByImportEntry.addVehicle"))
         )

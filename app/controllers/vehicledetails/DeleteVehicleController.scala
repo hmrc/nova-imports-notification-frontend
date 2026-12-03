@@ -22,7 +22,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.DeleteVehicleFormProvider
 import models.requests.DataRequest
-import models.{AddVehicleType, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
+import models.{AddVehicleType, DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.*
 import pages.{DraftIdPage, DraftVersionIdPage}
@@ -54,36 +54,38 @@ class DeleteVehicleController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
-        handlePageLoad(vehicleNumber, routes.DeleteVehicleController.supplierOnSubmit(supplierNumber, vehicleNumber))
+        handlePageLoad(vehicleNumber, routes.DeleteVehicleController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber))
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(vehicleNumber, routes.DeleteVehicleController.importOnSubmit(importNumber, vehicleNumber))
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(vehicleNumber, routes.DeleteVehicleController.importOnSubmit(draftId, importNumber, vehicleNumber))
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           vehicleNumber,
           s"supplier/${supplierNumber.value}/vehicle/${vehicleNumber.value}",
-          routes.DeleteVehicleController.supplierOnSubmit(supplierNumber, vehicleNumber),
-          routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber)
+          routes.DeleteVehicleController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber),
+          routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)
         )
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handleSubmit(
           vehicleNumber,
           s"import/${importNumber.value}/vehicle/${vehicleNumber.value}",
-          routes.DeleteVehicleController.importOnSubmit(importNumber, vehicleNumber),
-          routes.AddVehicleByImportEntryController.onPageLoad(importNumber)
+          routes.DeleteVehicleController.importOnSubmit(draftId, importNumber, vehicleNumber),
+          routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)
         )
     }
 

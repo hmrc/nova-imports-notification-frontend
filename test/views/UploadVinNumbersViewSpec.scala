@@ -51,7 +51,7 @@ class UploadVinNumbersViewSpec extends SpecBase with Matchers with BeforeAndAfte
   private val uploadUrl = "https://bucketName.s3.eu-west-2.amazonaws.com"
   private val fields    = Map("key" -> "11370e18-6e24-453e-b45a-76d3e32ea33d", "policy" -> "xxxxxxxx==")
 
-  private val draftId              = DraftId("DRAFT-001")
+  private val draftId              = testDraftId
   private val carDetails           = AddVehicleDetailsCar("Land Rover", "Discovery 4", "3.0TD", "XS", "station wagon")
   private val v                    = VehicleNumber(1)
   private val answers: UserAnswers = emptyUserAnswers

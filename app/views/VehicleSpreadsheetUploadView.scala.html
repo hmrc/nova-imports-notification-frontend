@@ -25,7 +25,7 @@
     govukTag: GovukTag
 )
 
-@(isFinal: Boolean, fileName: Option[String], removeUrl: Call, statusUrl: String, refreshIntervalSeconds: Int, maxPollSeconds: Int, continueUrl: Option[Call] = None)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, isFinal: Boolean, fileName: Option[String], removeUrl: Call, statusUrl: String, refreshIntervalSeconds: Int, maxPollSeconds: Int, continueUrl: Option[Call] = None)(implicit request: Request[?], messages: Messages)
 
 @statusTag = @{
     val base = TagViewModel(Text(messages(if (isFinal) "vehicleSpreadsheetUpload.status.uploaded" else "vehicleSpreadsheetUpload.status.uploading")))
@@ -37,12 +37,12 @@
 @actionItem = @{
     val (text, href) =
         if (isFinal) (messages("site.remove"), removeUrl.url)
-        else (messages("site.cancel"), routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url)
+        else (messages("site.cancel"), routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true).url)
 
     ActionItemViewModel(Text(text), href)
         .withVisuallyHiddenText(messages("vehicleSpreadsheetUpload.heading"))
         .withAttribute("id" -> "upload-action-link")
-        .withAttribute("data-cancel-href" -> routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url)
+        .withAttribute("data-cancel-href" -> routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true).url)
         .withAttribute("data-remove-href" -> removeUrl.url)
         .withAttribute("data-cancel-text" -> messages("site.cancel"))
         .withAttribute("data-remove-text" -> messages("site.remove"))
@@ -55,7 +55,7 @@
 
     @if(!isFinal) {
         <p class="govuk-body" id="refreshLink">
-            <a href="@routes.VehicleSpreadsheetUploadController.onPageLoad().url" class="govuk-link">@messages("vehicleSpreadsheetUpload.refreshPageLink")</a>
+            <a href="@routes.VehicleSpreadsheetUploadController.onPageLoad(draftId).url" class="govuk-link">@messages("vehicleSpreadsheetUpload.refreshPageLink")</a>
         </p>
     }
 
@@ -117,7 +117,7 @@
 
         function scheduleNextCheck() {
             if (Date.now() - pollStartedAt >= maxPollDurationMs) {
-                window.location.href = '@routes.UploadSpreadsheetErrorUnknownController.onPageLoad().url';
+                window.location.href = '@routes.UploadSpreadsheetErrorUnknownController.onPageLoad(draftId).url';
                 return;
             }
             window.setTimeout(checkUploadStatus, refreshIntervalMs);

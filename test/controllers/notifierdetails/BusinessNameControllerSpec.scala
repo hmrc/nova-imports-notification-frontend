@@ -46,12 +46,12 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
 
   val formProvider                 = new BusinessNameFormProvider()
   val form                         = formProvider()
-  lazy val businessNameRoute       = notifierdetails.routes.BusinessNameController.onPageLoad(NormalMode).url
-  lazy val businessNameChangeRoute = notifierdetails.routes.BusinessNameController.onPageLoad(CheckMode).url
+  lazy val businessNameRoute       = notifierdetails.routes.BusinessNameController.onPageLoad(testDraftId, NormalMode).url
+  lazy val businessNameChangeRoute = notifierdetails.routes.BusinessNameController.onPageLoad(testDraftId, CheckMode).url
   val validName                    = "Acme Trading Co Ltd"
 
   val requiredAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
 
   private def agentApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
@@ -63,7 +63,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "BusinessName Controller" - {
@@ -80,7 +80,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[BusinessNameView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -98,7 +98,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(validName), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(validName), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -173,7 +173,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -194,7 +194,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -214,13 +214,13 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised for a GET when the user did not answer Business to IQ2.0" in {
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
@@ -235,7 +235,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to Unauthorised for a GET when IQ2.0 has not been answered" in {
-      val answers     = emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      val answers     = emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {
@@ -307,7 +307,7 @@ class BusinessNameControllerSpec extends SpecBase with MockitoSugar {
 
     "must redirect to Unauthorised for a POST when the breadcrumb is missing" in {
       val answers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 

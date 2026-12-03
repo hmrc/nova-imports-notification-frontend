@@ -17,6 +17,7 @@
 package controllers.vehicledetails
 
 import connectors.NovaImportsBackendConnector
+import models.DraftId
 import controllers.BaseController
 import controllers.actions.Actions
 import controllers.vehicledetails.VehicleSpreadsheetUploadController.guardPredicate
@@ -40,16 +41,16 @@ class CheckVehicleSpreadsheetErrorsController @Inject() (
     extends BaseController
     with Logging {
 
-  def onPageLoad(page: Int): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
+  def onPageLoad(draftId: DraftId, page: Int): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       connector.getUploadResult(request.userAnswers.get(DraftIdPage).get).map {
         case Right(result) if result.fileStatus == "VALIDATION_FAILED" =>
-          Ok(view(Pager.page(result.errors, page), p => routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(p).url))
+          Ok(view(draftId, Pager.page(result.errors, page), p => routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(draftId, p).url))
         case Right(result) if result.fileStatus == "VALIDATED" =>
-          Redirect(routes.CheckVehicleSpreadsheetDetailsController.onPageLoad())
-        case Right(_)    => Redirect(routes.VehicleSpreadsheetUploadController.onPageLoad())
+          Redirect(routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(draftId))
+        case Right(_)    => Redirect(routes.VehicleSpreadsheetUploadController.onPageLoad(draftId))
         case Left(error) =>
           logger.warn(s"Could not retrieve the vehicle spreadsheet errors: $error")
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

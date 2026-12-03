@@ -53,32 +53,32 @@ class AddVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAndAft
   "AddVehicleDetailsView" - {
 
     "must render the correct page title" in {
-      val html: String = view(form, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, form, spreadsheetUrl)(request, msgs).toString
 
       html must include(msgs("addVehicleDetails.title"))
     }
 
     "must render the correct heading" in {
-      val html: String = view(form, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, form, spreadsheetUrl)(request, msgs).toString
 
       html must include(msgs("addVehicleDetails.heading"))
     }
 
     "must render the correct page caption" in {
-      val html: String = view(form, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, form, spreadsheetUrl)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("addVehicleDetails.caption"))
     }
 
     "must render the introductory paragraph" in {
-      val html: String = view(form, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, form, spreadsheetUrl)(request, msgs).toString
 
       html must include(msgs("addVehicleDetails.paragraph.1"))
     }
 
     "must render the method heading and both radio options with hints" in {
-      val html: String = view(form, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, form, spreadsheetUrl)(request, msgs).toString
 
       html must include(msgs("addVehicleDetails.method.heading"))
       html must include(msgs("addVehicleDetails.radio.bySupplier"))
@@ -88,7 +88,7 @@ class AddVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAndAft
     }
 
     "must render the spreadsheet inset text with the embedded link opening in a new tab" in {
-      val html: String = view(form, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, form, spreadsheetUrl)(request, msgs).toString
 
       val expectedLink =
         hmrcNewTabLinkHelper(LinkViewModel(msgs("addVehicleDetails.inset.findSpreadsheet.linkText"), spreadsheetUrl))
@@ -101,7 +101,7 @@ class AddVehicleDetailsViewSpec extends SpecBase with Matchers with BeforeAndAft
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, spreadsheetUrl)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, spreadsheetUrl)(request, msgs).toString
 
       html must include(msgs("addVehicleDetails.error.required"))
     }

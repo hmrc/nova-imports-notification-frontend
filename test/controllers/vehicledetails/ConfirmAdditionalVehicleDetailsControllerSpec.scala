@@ -50,12 +50,12 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
   private val s     = SupplierNumber(1)
   private val i     = ImportNumber(1)
   private val v     = VehicleNumber(1)
-  private val draft = DraftId("DRAFT-001")
+  private val draft = testDraftId
 
-  private lazy val supplierRoute       = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(s, v).url
-  private lazy val importRoute         = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(i, v).url
-  private lazy val supplierSubmitRoute = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(s, v).url
-  private lazy val importSubmitRoute   = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnSubmit(i, v).url
+  private lazy val supplierRoute       = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(testDraftId, s, v).url
+  private lazy val importRoute         = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(testDraftId, i, v).url
+  private lazy val supplierSubmitRoute = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(testDraftId, s, v).url
+  private lazy val importSubmitRoute   = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnSubmit(testDraftId, i, v).url
 
   private val supplierSectionId = "supplier/1/vehicle/1/additional-information"
   private val importSectionId   = "import/1/vehicle/1/additional-information"
@@ -205,12 +205,18 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         )
 
         changeLinks(doc) mustEqual Seq(
-          "how many vehicles this notification is for" -> vehicledetails.routes.NumberOfVehiclesController.supplierOnPageLoad(s, v, CheckMode).url,
-          "vehicle identification number" -> vehicledetails.routes.VehicleIdentificationNumberController.supplierOnPageLoad(s, v, CheckMode).url,
+          "how many vehicles this notification is for" -> vehicledetails.routes.NumberOfVehiclesController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url,
+          "vehicle identification number" -> vehicledetails.routes.VehicleIdentificationNumberController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url,
           "whether you know the current vehicle registration number" ->
-            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(s, v, CheckMode).url,
-          "mileage"                                             -> vehicledetails.routes.MileageController.supplierOnPageLoad(s, v, CheckMode).url,
-          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController.supplierOnPageLoad(s, v, CheckMode).url
+            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, s, v, CheckMode).url,
+          "mileage" -> vehicledetails.routes.MileageController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
+          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url
         )
       }
 
@@ -222,7 +228,7 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
 
         rows(doc).head mustEqual ("Notification reference" -> "NOVA26E123456")
         changeLinks(doc).head mustEqual
-          ("notification reference" -> vehicledetails.routes.NotificationReferenceController.supplierOnPageLoad(s, v, CheckMode).url)
+          ("notification reference" -> vehicledetails.routes.NotificationReferenceController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url)
       }
 
       "must not show the notification reference when the notification is not an amendment" in {
@@ -242,12 +248,16 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         )
 
         changeLinks(doc) mustEqual Seq(
-          "notification reference"        -> vehicledetails.routes.NotificationReferenceController.supplierOnPageLoad(s, v, CheckMode).url,
-          "vehicle identification number" -> vehicledetails.routes.VehicleIdentificationNumberController.supplierOnPageLoad(s, v, CheckMode).url,
+          "notification reference" -> vehicledetails.routes.NotificationReferenceController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
+          "vehicle identification number" -> vehicledetails.routes.VehicleIdentificationNumberController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url,
           "whether you know the current vehicle registration number" ->
-            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(s, v, CheckMode).url,
-          "mileage"                                             -> vehicledetails.routes.MileageController.supplierOnPageLoad(s, v, CheckMode).url,
-          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController.supplierOnPageLoad(s, v, CheckMode).url
+            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, s, v, CheckMode).url,
+          "mileage" -> vehicledetails.routes.MileageController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
+          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url
         )
       }
 
@@ -282,17 +292,23 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         )
 
         changeLinks(doc).drop(3) mustEqual Seq(
-          "current vehicle registration number" -> vehicledetails.routes.VehicleRegistrationNumberController.onPageLoad(s, v, CheckMode).url,
-          "when the vehicle arrived in the UK"  -> vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(s, v, CheckMode).url,
-          "mileage"                             -> vehicledetails.routes.MileageController.supplierOnPageLoad(s, v, CheckMode).url,
+          "current vehicle registration number" -> vehicledetails.routes.VehicleRegistrationNumberController
+            .onPageLoad(testDraftId, s, v, CheckMode)
+            .url,
+          "when the vehicle arrived in the UK" -> vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
+          "mileage"                            -> vehicledetails.routes.MileageController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
           "whether the vehicle is left-hand drive or right-hand drive" ->
-            vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(s, v, CheckMode).url,
-          "total value of options for the vehicle" -> vehicledetails.routes.TotalValueOfOptionsController.onPageLoad(s, v, CheckMode).url,
+            vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
+          "total value of options for the vehicle" -> vehicledetails.routes.TotalValueOfOptionsController
+            .onPageLoad(testDraftId, s, v, CheckMode)
+            .url,
           "whether the vehicle was supplied by a business that could not reclaim VAT" ->
-            vehicledetails.routes.CouldNotClaimVatController.onPageLoad(s, v, CheckMode).url,
+            vehicledetails.routes.CouldNotClaimVatController.onPageLoad(testDraftId, s, v, CheckMode).url,
           "whether the vehicle was sold to you under the VAT margin scheme" ->
-            vehicledetails.routes.VatMarginSchemeController.onPageLoad(s, v, CheckMode).url,
-          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController.supplierOnPageLoad(s, v, CheckMode).url
+            vehicledetails.routes.VatMarginSchemeController.onPageLoad(testDraftId, s, v, CheckMode).url,
+          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url
         )
       }
 
@@ -322,9 +338,11 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
           "Why are you claiming relief from VAT for the vehicle?" -> "Vehicle adapted for a disabled person"
         )
         changeLinks(doc).takeRight(2) mustEqual Seq(
-          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController.supplierOnPageLoad(s, v, CheckMode).url,
-          "why you are claiming VAT relief for the vehicle"     -> vehicledetails.routes.VatReliefReasonController
-            .supplierOnPageLoad(s, v, CheckMode)
+          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url,
+          "why you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefReasonController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
             .url
         )
       }
@@ -358,13 +376,13 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
           "Are you claiming relief from VAT for the vehicle?" -> "No"
         )
         changeLinks(doc).map(_._2) mustEqual Seq(
-          vehicledetails.routes.NumberOfVehiclesController.importOnPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.VehicleIdentificationNumberController.importOnPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.DateOfArrivalController.importOnPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.MileageController.importOnPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(i, v, CheckMode).url,
-          vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.VatReliefController.importOnPageLoad(i, v, CheckMode).url
+          vehicledetails.routes.NumberOfVehiclesController.importOnPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.VehicleIdentificationNumberController.importOnPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.DateOfArrivalController.importOnPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.MileageController.importOnPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.VatReliefController.importOnPageLoad(testDraftId, i, v, CheckMode).url
         )
       }
 
@@ -386,13 +404,13 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         )
 
         changeLinks(doc).map(_._2).slice(2, 5) mustEqual Seq(
-          vehicledetails.routes.DateOfArrivalController.importOnPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.CommodityCodeController.onPageLoad(i, v, CheckMode).url,
-          vehicledetails.routes.MileageController.importOnPageLoad(i, v, CheckMode).url
+          vehicledetails.routes.DateOfArrivalController.importOnPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.CommodityCodeController.onPageLoad(testDraftId, i, v, CheckMode).url,
+          vehicledetails.routes.MileageController.importOnPageLoad(testDraftId, i, v, CheckMode).url
         )
         changeLinks(doc)(5) mustEqual
           ("whether the vehicle is left-hand drive or right-hand drive" ->
-            vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(i, v, CheckMode).url)
+            vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(testDraftId, i, v, CheckMode).url)
       }
 
       "must show the VAT relief question and reason, with change links, when claiming relief" in {
@@ -403,9 +421,11 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
           "Why are you claiming relief from VAT for the vehicle?" -> "Inherited goods"
         )
         changeLinks(doc).takeRight(2) mustEqual Seq(
-          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController.importOnPageLoad(i, v, CheckMode).url,
-          "why you are claiming VAT relief for the vehicle"     -> vehicledetails.routes.VatReliefReasonController
-            .importOnPageLoad(i, v, CheckMode)
+          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController
+            .importOnPageLoad(testDraftId, i, v, CheckMode)
+            .url,
+          "why you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefReasonController
+            .importOnPageLoad(testDraftId, i, v, CheckMode)
             .url
         )
       }
@@ -504,7 +524,7 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
           val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(s).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, s).url
 
           capturedBodies(connector, 1) mustEqual Seq(
             supplierSectionId -> Json.obj(
@@ -715,7 +735,7 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
           val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(s).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, s).url
 
           val body = capturedBodies(connector, 1).head._2
           (body \ "isAmendment").as[Boolean] mustBe true

@@ -32,10 +32,10 @@ import views.html.UploadSuccessfulView
 
 class UploadSuccessfulControllerSpec extends SpecBase {
 
-  private lazy val onPageLoadRoute = vehicledetails.routes.UploadSuccessfulController.onPageLoad().url
+  private lazy val onPageLoadRoute = vehicledetails.routes.UploadSuccessfulController.onPageLoad(testDraftId).url
 
   private val answersWithoutSavedSpreadsheet: UserAnswers =
-    emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001")).unsafeSet(VehicleFromEuPage, true)
+    emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId).unsafeSet(VehicleFromEuPage, true)
 
   private val answersWithDraftIdAndEuAnswer: UserAnswers =
     answersWithoutSavedSpreadsheet.unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
@@ -49,7 +49,7 @@ class UploadSuccessfulControllerSpec extends SpecBase {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -64,7 +64,7 @@ class UploadSuccessfulControllerSpec extends SpecBase {
         val view    = application.injector.instanceOf[UploadSuccessfulView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft())(
+        contentAsString(result) mustEqual view(controllers.routes.NotificationTaskListController.onPageLoad(testDraftId))(
           request,
           messages(application)
         ).toString
@@ -81,7 +81,7 @@ class UploadSuccessfulControllerSpec extends SpecBase {
         val view    = application.injector.instanceOf[UploadSuccessfulView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(routes.NotificationTaskListController.onPageLoadCurrentDraft())(
+        contentAsString(result) mustEqual view(routes.NotificationTaskListController.onPageLoad(testDraftId))(
           request,
           messages(application)
         ).toString
@@ -151,7 +151,7 @@ class UploadSuccessfulControllerSpec extends SpecBase {
     }
 
     "must redirect to Unauthorised when the vehicle from EU question has not been answered" in {
-      val answersWithoutEuAnswer = emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      val answersWithoutEuAnswer = emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)
       val application            = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithoutEuAnswer))
 
       running(application) {

@@ -33,23 +33,23 @@ class ImportEntryNumberSummarySpec extends SpecBase {
     "must return a summary row with the import entry number and a change link to AVD-IE1.0" in {
       val userAnswers = UserAnswers(userAnswersId).set(ImportEntryNumberPage(ImportNumber(1)), "12GB3456ACD789EF21").success.value
 
-      val result = ImportEntryNumberSummary.row(userAnswers, ImportNumber(1)).value
+      val result = ImportEntryNumberSummary.row(testDraftId, userAnswers, ImportNumber(1)).value
 
       result.key.content.asHtml.toString   must include(msgs("importEntryNumber.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include("12GB3456ACD789EF21")
-      result.actions.value.items.head.href mustBe routes.ImportEntryNumberController.onPageLoad(ImportNumber(1), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(1), CheckMode).url
     }
 
     "must escape the import entry number only once" in {
       val userAnswers = UserAnswers(userAnswersId).set(ImportEntryNumberPage(ImportNumber(1)), "123&456").success.value
 
-      val result = ImportEntryNumberSummary.row(userAnswers, ImportNumber(1)).value
+      val result = ImportEntryNumberSummary.row(testDraftId, userAnswers, ImportNumber(1)).value
 
       result.value.content.asHtml.toString mustBe "123&amp;456"
     }
 
     "must return None when import 1 has no import entry number" in {
-      ImportEntryNumberSummary.row(UserAnswers(userAnswersId), ImportNumber(1)) mustBe None
+      ImportEntryNumberSummary.row(testDraftId, UserAnswers(userAnswersId), ImportNumber(1)) mustBe None
     }
   }
 }

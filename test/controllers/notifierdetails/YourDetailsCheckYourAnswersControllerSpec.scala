@@ -44,7 +44,7 @@ import YourDetailsCheckYourAnswersControllerSpec.*
 
 class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val yourDetailsCheckYourAnswersRoute = notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad().url
+  private lazy val yourDetailsCheckYourAnswersRoute = notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(testDraftId).url
 
   private def applicationForPageLoad(
     identifierAction: Class[? <: IdentifierAction],
@@ -65,7 +65,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
@@ -364,7 +364,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(PhoneNumberPage, contactNumbers)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -391,7 +391,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -424,7 +424,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -451,7 +451,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -484,7 +484,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -511,7 +511,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -541,7 +541,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -573,7 +573,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -591,7 +591,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -608,7 +608,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -626,7 +626,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -797,7 +797,7 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           .set(EmailAddressPage, email)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -840,7 +840,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -860,7 +860,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -880,7 +880,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -900,7 +900,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -924,7 +924,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(AgentSelectedClientPage, sampleClient)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -945,7 +945,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(AgentSelectedClientPage, sampleClient)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -965,7 +965,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(AgentSelectedClientPage, sampleClient)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -982,7 +982,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1005,7 +1005,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1025,7 +1025,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1045,7 +1045,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1068,7 +1068,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1091,7 +1091,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1114,7 +1114,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(EmailAddressPage, email)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -1131,7 +1131,7 @@ object YourDetailsCheckYourAnswersControllerSpec {
     .set(AgentSelectedClientPage, sampleClient)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)

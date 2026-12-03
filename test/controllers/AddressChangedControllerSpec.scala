@@ -45,11 +45,11 @@ import scala.concurrent.Future
 
 class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val onPageLoadRoute: String      = routes.AddressChangedController.onPageLoad().url
-  private lazy val onSubmitRoute: String        = routes.AddressChangedController.onSubmit().url
-  private lazy val onChangeAddressRoute: String = routes.AddressChangedController.onChangeAddress().url
+  private lazy val onPageLoadRoute: String      = routes.AddressChangedController.onPageLoad(testDraftId).url
+  private lazy val onSubmitRoute: String        = routes.AddressChangedController.onSubmit(testDraftId).url
+  private lazy val onChangeAddressRoute: String = routes.AddressChangedController.onChangeAddress(testDraftId).url
 
-  private val draftId = DraftId("DRAFT-001")
+  private val draftId = testDraftId
   private val address = Address(
     lines = Seq("12 High Street", "Reading"),
     postcode = Some("RE12 9GC"),
@@ -107,8 +107,8 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           address,
           "addressChanged",
-          routes.AddressChangedController.onChangeAddress(),
-          routes.AddressChangedController.onSubmit()
+          routes.AddressChangedController.onChangeAddress(testDraftId),
+          routes.AddressChangedController.onSubmit(testDraftId)
         )(request, messages(application)).toString
       }
     }
@@ -134,7 +134,7 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
         val body = ArgumentCaptor.forClass(classOf[JsObject])
         verify(backendConnector).updateDraftSection(eqTo(draftId), eqTo("notifier-address"), body.capture())(any[HeaderCarrier])
@@ -185,7 +185,7 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode).url
+        redirectLocation(result).value mustEqual notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -211,9 +211,9 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
 
     val supplierNumber = SupplierNumber(1)
 
-    lazy val supplierPageLoadRoute      = routes.AddressChangedController.supplierOnPageLoad(supplierNumber).url
-    lazy val supplierSubmitRoute        = routes.AddressChangedController.supplierOnSubmit(supplierNumber).url
-    lazy val supplierChangeAddressRoute = routes.AddressChangedController.supplierOnChangeAddress(supplierNumber).url
+    lazy val supplierPageLoadRoute      = routes.AddressChangedController.supplierOnPageLoad(testDraftId, supplierNumber).url
+    lazy val supplierSubmitRoute        = routes.AddressChangedController.supplierOnSubmit(testDraftId, supplierNumber).url
+    lazy val supplierChangeAddressRoute = routes.AddressChangedController.supplierOnChangeAddress(testDraftId, supplierNumber).url
 
     val supplierAnswers: UserAnswers =
       emptyUserAnswers
@@ -248,8 +248,8 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           address,
           "supplierAddressChanged",
-          routes.AddressChangedController.supplierOnChangeAddress(supplierNumber),
-          routes.AddressChangedController.supplierOnSubmit(supplierNumber)
+          routes.AddressChangedController.supplierOnChangeAddress(testDraftId, supplierNumber),
+          routes.AddressChangedController.supplierOnSubmit(testDraftId, supplierNumber)
         )(request, messages(application)).toString
       }
     }
@@ -276,7 +276,7 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual supplierdetails.routes.IsSupplierVatRegisteredController
-          .onPageLoad(supplierNumber, NormalMode)
+          .onPageLoad(testDraftId, supplierNumber, NormalMode)
           .url
       }
     }
@@ -289,7 +289,9 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, FakeRequest(GET, supplierChangeAddressRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController.onPageLoad(supplierNumber, CheckMode).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierBusinessNameController
+          .onPageLoad(testDraftId, supplierNumber, CheckMode)
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -302,7 +304,7 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationWith(userAnswers = Some(supplierAnswers))
 
       running(application) {
-        val route9 = routes.AddressChangedController.supplierOnPageLoad(SupplierNumber(9)).url
+        val route9 = routes.AddressChangedController.supplierOnPageLoad(testDraftId, SupplierNumber(9)).url
         val result = route(application, FakeRequest(GET, route9)).value
 
         status(result) mustEqual SEE_OTHER
@@ -325,9 +327,9 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
 
   "AddressChanged Controller with Purchaser" - {
 
-    lazy val purchaserPageLoadRoute      = routes.AddressChangedController.purchaserOnPageLoad().url
-    lazy val purchaserSubmitRoute        = routes.AddressChangedController.purchaserOnSubmit().url
-    lazy val purchaserChangeAddressRoute = routes.AddressChangedController.purchaserOnChangeAddress().url
+    lazy val purchaserPageLoadRoute      = routes.AddressChangedController.purchaserOnPageLoad(testDraftId).url
+    lazy val purchaserSubmitRoute        = routes.AddressChangedController.purchaserOnSubmit(testDraftId).url
+    lazy val purchaserChangeAddressRoute = routes.AddressChangedController.purchaserOnChangeAddress(testDraftId).url
 
     val purchaserAnswers: UserAnswers =
       emptyUserAnswers
@@ -356,8 +358,8 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) mustEqual view(
           address,
           "purchaserAddressChanged",
-          routes.AddressChangedController.purchaserOnChangeAddress(),
-          routes.AddressChangedController.purchaserOnSubmit()
+          routes.AddressChangedController.purchaserOnChangeAddress(testDraftId),
+          routes.AddressChangedController.purchaserOnSubmit(testDraftId)
         )(request, messages(application)).toString
       }
     }
@@ -385,7 +387,7 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, FakeRequest(GET, purchaserChangeAddressRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(NormalMode).url
+        redirectLocation(result).value mustEqual purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())

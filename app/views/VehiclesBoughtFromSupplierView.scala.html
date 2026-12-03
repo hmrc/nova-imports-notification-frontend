@@ -33,7 +33,7 @@
     hmrcNewTabLinkHelper: HmrcNewTabLinkHelper
 )
 
-@(form: Form[_], vehicles: PageOf[VehicleVinSummary], urlForPage: Int => String, supplierName: Option[String], supplierNumber: SupplierNumber, personalTransportUnitUrl: String)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[_], vehicles: PageOf[VehicleVinSummary], urlForPage: Int => String, supplierName: Option[String], supplierNumber: SupplierNumber, personalTransportUnitUrl: String)(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
     
@@ -42,7 +42,7 @@
     <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad().url">@messages("vehiclesBoughtFromSupplier.action.edit")
         <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.edit.hidden", vehicle.vin)</span></a>
     <span class="table-link-separator" aria-hidden="true"> | </span>
-    <a class="govuk-link" href="@routes.DeleteVehicleController.supplierOnPageLoad(supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.delete")
+    <a class="govuk-link" href="@routes.DeleteVehicleController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.delete")
         <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.delete.hidden", vehicle.vin)</span></a>
 }
 
@@ -102,7 +102,7 @@
 
         @if(vehicles.total == 0) {
             <div class="govuk-grid-column-two-thirds">
-                @formHelper(action = routes.VehiclesBoughtFromSupplierController.onSubmit(supplierNumber)) {
+                @formHelper(action = routes.VehiclesBoughtFromSupplierController.onSubmit(draftId, supplierNumber)) {
                     @govukButton(
                         ButtonViewModel(messages("vehiclesBoughtFromSupplier.addVehicle"))
                     )
@@ -115,7 +115,7 @@
             </div>
 
             <div class="govuk-grid-column-two-thirds">
-                @formHelper(action = routes.VehiclesBoughtFromSupplierController.onSubmit(supplierNumber), Symbol("autoComplete") -> "off") {
+                @formHelper(action = routes.VehiclesBoughtFromSupplierController.onSubmit(draftId, supplierNumber), Symbol("autoComplete") -> "off") {
                     @govukRadios(
                         RadiosViewModel.yesNo(
                             field  = form("value"),

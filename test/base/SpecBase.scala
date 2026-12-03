@@ -17,7 +17,7 @@
 package base
 
 import controllers.actions.*
-import models.UserAnswers
+import models.{DraftId, UserAnswers}
 import play.api.libs.json.Writes
 import queries.Settable
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
@@ -34,6 +34,9 @@ import play.api.test.FakeRequest
 trait SpecBase extends AnyFreeSpec with Matchers with TryValues with OptionValues with ScalaFutures with IntegrationPatience {
 
   val userAnswersId: String = "id"
+
+  // Draft ids are digits, as in the /notification/:draftId URLs
+  val testDraftId: DraftId = DraftId("12345")
 
   def emptyUserAnswers: UserAnswers = UserAnswers(userAnswersId)
 
@@ -63,7 +66,6 @@ trait SpecBase extends AnyFreeSpec with Matchers with TryValues with OptionValue
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
         bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(userAnswers)),
         bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
@@ -76,7 +78,6 @@ trait SpecBase extends AnyFreeSpec with Matchers with TryValues with OptionValue
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
         bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(userAnswers)),
         bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )

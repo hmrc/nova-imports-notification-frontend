@@ -64,19 +64,21 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
   )
 
   lazy val supplierRoute =
-    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController
+      .supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode)
+      .url
   lazy val importRoute =
-    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   val supplierJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("vehicleType" -> "AGRICULTURAL_TRACTOR"))))
     .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.AgriculturalTractor)
 
   val importJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("vehicleType" -> "AGRICULTURAL_TRACTOR"))))
@@ -86,10 +88,10 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
     application.injector.instanceOf[AddVehicleDetailsAgriculturalTractorFormProvider].apply()
 
   private def supplierSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, mode)
 
   private def importSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.importOnSubmit(importNumber, vehicleNumber, mode)
+    vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.importOnSubmit(testDraftId, importNumber, vehicleNumber, mode)
 
   private def applicationWithMockRepository(userAnswers: UserAnswers): (Application, SessionRepository) = {
 
@@ -146,7 +148,7 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -204,7 +206,9 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
           val request =
             FakeRequest(
               GET,
-              vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode).url
+              vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController
+                .supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode)
+                .url
             )
 
           val result = route(application, request).value
@@ -333,14 +337,18 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController
+            .supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode)
+            .url
         )
       }
 
       "must redirect to Unauthorised for a GET if the vehicle number in the URL is not one of the user's vehicles" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.supplierOnPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url
+          vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController
+            .supplierOnPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode)
+            .url
         )
       }
 
@@ -390,7 +398,9 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
           val request =
             FakeRequest(
               GET,
-              vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(importNumber, vehicleNumber, CheckMode).url
+              vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController
+                .importOnPageLoad(testDraftId, importNumber, vehicleNumber, CheckMode)
+                .url
             )
 
           val result = route(application, request).value
@@ -458,7 +468,9 @@ class AddVehicleDetailsAgriculturalTractorControllerSpec extends SpecBase with M
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         assertUnauthorisedOnGet(
           Some(importJourneyAnswers),
-          vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.AddVehicleDetailsAgriculturalTractorController
+            .importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode)
+            .url
         )
       }
 

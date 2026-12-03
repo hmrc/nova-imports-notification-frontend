@@ -33,23 +33,23 @@ class BusinessNameSummarySpec extends SpecBase {
     "must return a summary row with the business name and a change link" in {
       val userAnswers = UserAnswers(userAnswersId).set(BusinessNamePage, "ABC Trading").success.value
 
-      val result = BusinessNameSummary.row(userAnswers).value
+      val result = BusinessNameSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("businessName.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include("ABC Trading")
-      result.actions.value.items.head.href mustBe routes.BusinessNameController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.BusinessNameController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must escape special characters in the business name only once" in {
       val userAnswers = UserAnswers(userAnswersId).set(BusinessNamePage, "Smith & Sons O'Brien").success.value
 
-      val result = BusinessNameSummary.row(userAnswers).value
+      val result = BusinessNameSummary.row(testDraftId, userAnswers).value
 
       result.value.content.asHtml.toString mustBe "Smith &amp; Sons O&#x27;Brien"
     }
 
     "must return None when the answer is not present" in {
-      BusinessNameSummary.row(UserAnswers(userAnswersId)) mustBe None
+      BusinessNameSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

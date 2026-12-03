@@ -18,7 +18,7 @@ package controllers.notifierdetails
 
 import base.SpecBase
 import com.google.inject.name.Names
-import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DataRetrievalAction, FakeAgentIdentifierAction, FakeAgentNoEnrolmentsIdentifierAction, FakeDataRetrievalAction, FakeIdentifierAction, IdentifierAction}
+import controllers.actions.{DataRequiredAction, DataRequiredActionImpl, DraftDataRetrieval, FakeAgentIdentifierAction, FakeAgentNoEnrolmentsIdentifierAction, FakeDraftDataRetrieval, FakeIdentifierAction, IdentifierAction}
 import controllers.{notifierdetails, routes}
 import forms.AddYourNameFormProvider
 import models.{BusinessOrPrivateIndividual, CheckMode, ContactNumbers, DraftId, NameDetails, NormalMode, UserAnswers}
@@ -47,8 +47,8 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new AddYourNameFormProvider()
   val form         = formProvider()
 
-  lazy val addYourNameRoute       = notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode).url
-  lazy val addYourNameChangeRoute = notifierdetails.routes.AddYourNameController.onPageLoad(CheckMode).url
+  lazy val addYourNameRoute       = notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, NormalMode).url
+  lazy val addYourNameChangeRoute = notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, CheckMode).url
 
   val validTitle     = "Mr"
   val validFirstName = "John"
@@ -57,7 +57,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
   // A private-individual user reaches /name directly from the initial questions
   // (no NotificationTaskList / AYD1.0 stop) — AYD1.0 is VAT-org only.
   private val requiredPreviousAnswers = emptyUserAnswers
-    .set(pages.DraftIdPage, DraftId("DRAFT-001"))
+    .set(pages.DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -68,7 +68,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
     .value
 
   private val cyaCompleteAnswers = emptyUserAnswers
-    .set(pages.DraftIdPage, DraftId("DRAFT-001"))
+    .set(pages.DraftIdPage, testDraftId)
     .success
     .value
     .set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
@@ -93,7 +93,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def nonVatAgentApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
@@ -105,7 +105,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentNoEnrolmentsIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "AddYourName Controller" - {
@@ -122,7 +122,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[AddYourNameView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -141,7 +141,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(answer), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(answer), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -224,13 +224,13 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised when upstream initial-question answers are missing" in {
 
-      val answers = emptyUserAnswers.set(pages.DraftIdPage, DraftId("DRAFT-001")).success.value
+      val answers = emptyUserAnswers.set(pages.DraftIdPage, testDraftId).success.value
 
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
@@ -274,7 +274,7 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a non-VAT agent without a client who answered business" in {
 
       val businessAnswers = emptyUserAnswers
-        .unsafeSet(pages.DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(pages.DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
 

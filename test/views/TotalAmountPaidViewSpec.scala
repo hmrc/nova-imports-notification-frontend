@@ -50,8 +50,9 @@ class TotalAmountPaidViewSpec extends SpecBase with Matchers with BeforeAndAfter
   val form: Form[String] = new TotalAmountPaidFormProvider()()
 
   val supplierPostAction =
-    controllers.vehicledetails.routes.TotalAmountPaidController.onSubmitSupplier(SupplierNumber(1), VehicleNumber(1), NormalMode)
-  val importPostAction = controllers.vehicledetails.routes.TotalAmountPaidController.onSubmitImport(ImportNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.TotalAmountPaidController.onSubmitSupplier(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
+  val importPostAction =
+    controllers.vehicledetails.routes.TotalAmountPaidController.onSubmitImport(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Make Model BodyType</strong>")
 

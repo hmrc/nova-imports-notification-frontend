@@ -54,16 +54,16 @@ class CommodityCodeControllerSpec extends SpecBase with MockitoSugar {
   val importNumber  = ImportNumber(1)
   val vehicleNumber = VehicleNumber(1)
 
-  lazy val pageRoute = vehicledetails.routes.CommodityCodeController.onPageLoad(importNumber, vehicleNumber, NormalMode).url
+  lazy val pageRoute = vehicledetails.routes.CommodityCodeController.onPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   val importJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("bringingVehicleNI" -> true))))
 
   private def submitCall(mode: Mode): Call =
-    vehicledetails.routes.CommodityCodeController.onSubmit(importNumber, vehicleNumber, mode)
+    vehicledetails.routes.CommodityCodeController.onSubmit(testDraftId, importNumber, vehicleNumber, mode)
 
   private def expectedView(application: Application, form: play.api.data.Form[String], answers: UserAnswers, mode: Mode)(
     request: Request[?]
@@ -83,7 +83,7 @@ class CommodityCodeControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -150,7 +150,7 @@ class CommodityCodeControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(GET, vehicledetails.routes.CommodityCodeController.onPageLoad(importNumber, vehicleNumber, CheckMode).url)
+          FakeRequest(GET, vehicledetails.routes.CommodityCodeController.onPageLoad(testDraftId, importNumber, vehicleNumber, CheckMode).url)
 
         val result = route(application, request).value
 
@@ -323,14 +323,14 @@ class CommodityCodeControllerSpec extends SpecBase with MockitoSugar {
     "must redirect a GET to Unauthorised if the import number in the URL is not one of the user's imports" in {
       assertUnauthorisedOnGet(
         vatTrader(Some(importJourneyAnswers)),
-        vehicledetails.routes.CommodityCodeController.onPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+        vehicledetails.routes.CommodityCodeController.onPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
       )
     }
 
     "must redirect a GET to Unauthorised if the vehicle number in the URL is not one of the user's vehicles" in {
       assertUnauthorisedOnGet(
         vatTrader(Some(importJourneyAnswers)),
-        vehicledetails.routes.CommodityCodeController.onPageLoad(importNumber, VehicleNumber(999), NormalMode).url
+        vehicledetails.routes.CommodityCodeController.onPageLoad(testDraftId, importNumber, VehicleNumber(999), NormalMode).url
       )
     }
 

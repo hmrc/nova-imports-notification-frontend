@@ -49,7 +49,8 @@ class EnterVinNumbersViewSpec extends SpecBase with Matchers with BeforeAndAfter
 
   val form: Form[String] = new EnterVinNumbersFormProvider()()
 
-  val postAction: Call = controllers.vehicledetails.routes.EnterVinNumbersController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+  val postAction: Call =
+    controllers.vehicledetails.routes.EnterVinNumbersController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Land Rover Discovery 4</strong>")
 

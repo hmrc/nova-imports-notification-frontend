@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.PurchaseInvoiceDateFormProvider
 import models.requests.DataRequest
-import models.{Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.PurchaseInvoiceDatePage
@@ -47,31 +47,41 @@ class PurchaseInvoiceDateController @Inject() (
 
   import PurchaseInvoiceDateController.*
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      val form = formProvider()
-      Ok(view(form.withDefault(request.userAnswers.get(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber))), supplierNumber, vehicleNumber, mode))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        val form = formProvider()
+        Ok(
+          view(
+            draftId,
+            form.withDefault(request.userAnswers.get(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber))),
+            supplierNumber,
+            vehicleNumber,
+            mode
+          )
+        )
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async { implicit request =>
-      formProvider()
-        .bindFromRequest()
-        .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, supplierNumber, vehicleNumber, mode))),
-          value =>
-            for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber), value))
-              _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(
-              navigator.nextPage(
-                PurchaseInvoiceDatePage(supplierNumber, vehicleNumber),
-                mode,
-                updatedAnswers,
-                NovaUserType.from(request.affinityGroup, request.enrolments)
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+      implicit request =>
+        formProvider()
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, supplierNumber, vehicleNumber, mode))),
+            value =>
+              for {
+                updatedAnswers <- Future.fromTry(request.userAnswers.set(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber), value))
+                _              <- sessionRepository.set(updatedAnswers)
+              } yield Redirect(
+                navigator.nextPage(
+                  PurchaseInvoiceDatePage(supplierNumber, vehicleNumber),
+                  mode,
+                  updatedAnswers,
+                  NovaUserType.from(request.affinityGroup, request.enrolments)
+                )
               )
-            )
-        )
+          )
     }
 }
 

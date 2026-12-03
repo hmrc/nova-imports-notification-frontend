@@ -21,7 +21,7 @@ import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.PurchaserNameFormProvider
-import models.{CheckMode, Mode, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf}
+import models.{CheckMode, DraftId, Mode, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf}
 import models.requests.DataRequest
 import navigation.Navigator
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage}
@@ -66,22 +66,24 @@ class PurchaserNameController @Inject() (
       case _                                   => false
     }
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate(mode)) { implicit request =>
-    Ok(view(form.withDefault(request.userAnswers.get(PurchaserNamePage)), mode))
-  }
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(mode)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(PurchaserNamePage)), mode))
+    }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate(mode)).async { implicit request =>
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
-        purchaserName =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(PurchaserNamePage, purchaserName))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(PurchaserNamePage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
-          )
-      )
-  }
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(mode)).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode))),
+          purchaserName =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(PurchaserNamePage, purchaserName))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator.nextPage(PurchaserNamePage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
+            )
+        )
+    }
 }

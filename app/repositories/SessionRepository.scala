@@ -98,21 +98,6 @@ class SessionRepository @Inject() (
       result <- get(answers.id)
     } yield result.getOrElse(answers)
 
-  // TODO - will be removed in last PR
-  def getCurrent(userId: String): Future[Option[UserAnswers]] =
-    get(userId).flatMap {
-      case Some(userRecord) =>
-        userRecord.get(DraftIdPage) match {
-          case None          => Future.successful(Some(userRecord))
-          case Some(draftId) =>
-            get(UserAnswers.draftRecordId(userId, draftId)).flatMap {
-              case Some(draftRecord) => Future.successful(Some(draftRecord))
-              case None              => startDraft(userId, userRecord, userRecord, draftId).map(Some(_))
-            }
-        }
-      case None => Future.successful(None)
-    }
-
   def startDraft(userId: String, userAnswers: UserAnswers, draftAnswers: UserAnswers, draftId: DraftId): Future[UserAnswers] =
     for {
       userRecord  <- Future.fromTry(userAnswers.copy(id = userId).set(DraftIdPage, draftId))
@@ -124,26 +109,31 @@ class SessionRepository @Inject() (
   def getDraft(userId: String, draftId: DraftId): Future[Option[UserAnswers]] =
     get(UserAnswers.draftRecordId(userId, draftId))
 
-  // TODO - will be removed in last PR
-  def makeCurrent(userId: String, draftId: DraftId): Future[Boolean] =
-    get(userId).flatMap {
-      case Some(userRecord) if userRecord.get(DraftIdPage).contains(draftId) => Future.successful(true)
-      case existing                                                          =>
-        Future.fromTry(existing.getOrElse(UserAnswers(userId)).set(DraftIdPage, draftId)).flatMap(set)
-    }
-
   def clearDraft(userId: String, draftId: DraftId): Future[Boolean] =
     clear(UserAnswers.draftRecordId(userId, draftId))
+
+  // The user's own record and every one of their draft records
+  private def allRecords(userId: String): Bson =
+    Filters.or(
+      byId(userId),
+      Filters.regex("_id", "^" + Pattern.quote(userId + UserAnswers.draftRecordSeparator))
+    )
+
+  def keepAliveAll(userId: String): Future[Boolean] =
+    Mdc.preservingMdc {
+      collection
+        .updateMany(
+          filter = allRecords(userId),
+          update = Updates.set("lastUpdated", Instant.now(clock))
+        )
+        .toFuture()
+        .map(_ => true)
+    }
 
   def clearAll(userId: String): Future[Boolean] =
     Mdc.preservingMdc {
       collection
-        .deleteMany(
-          Filters.or(
-            byId(userId),
-            Filters.regex("_id", "^" + Pattern.quote(userId + UserAnswers.draftRecordSeparator))
-          )
-        )
+        .deleteMany(allRecords(userId))
         .toFuture()
         .map(_ => true)
     }

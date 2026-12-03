@@ -43,12 +43,12 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
   private val form         = formProvider()
 
   private lazy val isSupplierVatRegisteredRoute =
-    supplierdetails.routes.IsSupplierVatRegisteredController.onPageLoad(SupplierNumber(1), NormalMode).url
+    supplierdetails.routes.IsSupplierVatRegisteredController.onPageLoad(testDraftId, SupplierNumber(1), NormalMode).url
   private def isSupplierVatRegisteredSubmitRoute(supplierNumber: SupplierNumber, mode: Mode = NormalMode) =
-    supplierdetails.routes.IsSupplierVatRegisteredController.onSubmit(supplierNumber, mode).url
+    supplierdetails.routes.IsSupplierVatRegisteredController.onSubmit(testDraftId, supplierNumber, mode).url
 
   private val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -96,7 +96,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[IsSupplierVatRegisteredView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, SupplierNumber(1), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, SupplierNumber(1), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -111,7 +111,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[IsSupplierVatRegisteredView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), SupplierNumber(1), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(true), SupplierNumber(1), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -131,7 +131,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual supplierdetails.routes.SupplierVatRegistrationDetailsController
-          .onPageLoad(SupplierNumber(1), NormalMode)
+          .onPageLoad(testDraftId, SupplierNumber(1), NormalMode)
           .url
       }
     }
@@ -170,7 +170,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
         val result    = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, SupplierNumber(1), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, SupplierNumber(1), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -204,7 +204,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a GET if IQ1 was answered No for data guard" in {
 
       val answersIq1No = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, false)
@@ -281,7 +281,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a GET if there is no supplier number in session" in {
 
       val answersWithoutSupplierNumber = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, true)
@@ -315,7 +315,9 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(SupplierNumber(1)).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierDetailsCheckYourAnswersController
+          .onPageLoad(testDraftId, SupplierNumber(1))
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -339,7 +341,9 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(SupplierNumber(1)).url
+        redirectLocation(result).value mustEqual supplierdetails.routes.SupplierDetailsCheckYourAnswersController
+          .onPageLoad(testDraftId, SupplierNumber(1))
+          .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(captor.capture())
@@ -365,7 +369,7 @@ class IsSupplierVatRegisteredControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual supplierdetails.routes.SupplierVatRegistrationDetailsController
-          .onPageLoad(SupplierNumber(1), CheckMode)
+          .onPageLoad(testDraftId, SupplierNumber(1), CheckMode)
           .url
 
         val captor = ArgumentCaptor.forClass(classOf[UserAnswers])

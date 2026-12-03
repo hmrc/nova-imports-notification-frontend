@@ -23,7 +23,7 @@ import controllers.actions.Actions
 import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.UploadVinNumbersController.{importGuardPredicate, supplierGuardPredicate}
 import models.requests.DataRequest
-import models.{ImportNumber, NormalMode, SupplierNumber, VehicleNumber}
+import models.{DraftId, ImportNumber, NormalMode, SupplierNumber, VehicleNumber}
 import pages.DraftIdPage
 import play.api.Logging
 import play.api.libs.json.Json
@@ -54,85 +54,94 @@ class VinUploadStatusController @Inject() (
 
   import VinUploadStatusController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, remove: Boolean): Action[AnyContent] =
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, remove: Boolean): Action[AnyContent] =
     actions
-      .authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
       .async { implicit request =>
         handlePageLoad(
           remove,
-          cancelUrl = routes.UploadVinNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber, restart = true),
-          removeUrl = routes.VinUploadStatusController.supplierOnPageLoad(supplierNumber, vehicleNumber, remove = true),
-          continueUrl = routes.EnterVinNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode),
-          removeDestination = routes.VehicleIdentificationNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber),
+          cancelUrl = routes.UploadVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, restart = true),
+          removeUrl = routes.VinUploadStatusController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, remove = true),
+          continueUrl = routes.EnterVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode),
+          removeDestination = routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber),
           statusUrl = routes.VinUploadStatusController.status(
-            RedirectUrl(routes.EnterVinNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url),
+            draftId,
+            RedirectUrl(routes.EnterVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode).url),
             supplierNumber = Some(supplierNumber.value),
             importNumber = None,
             vehicleNumber = vehicleNumber.value
           ),
-          errorUrls = errorUrlsFor(supplierNumber = Some(supplierNumber.value), importNumber = None, vehicleNumber = vehicleNumber.value),
+          errorUrls = errorUrlsFor(draftId, supplierNumber = Some(supplierNumber.value), importNumber = None, vehicleNumber = vehicleNumber.value),
           vehicleNumber = vehicleNumber
         )
       }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, remove: Boolean): Action[AnyContent] =
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, remove: Boolean): Action[AnyContent] =
     actions
-      .authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber))
+      .authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber))
       .async { implicit request =>
         handlePageLoad(
           remove,
-          cancelUrl = routes.UploadVinNumbersController.importOnPageLoad(importNumber, vehicleNumber, restart = true),
-          removeUrl = routes.VinUploadStatusController.importOnPageLoad(importNumber, vehicleNumber, remove = true),
-          continueUrl = routes.EnterVinNumbersController.importOnPageLoad(importNumber, vehicleNumber, NormalMode),
-          removeDestination = routes.VehicleIdentificationNumbersController.importOnPageLoad(importNumber, vehicleNumber),
+          cancelUrl = routes.UploadVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, restart = true),
+          removeUrl = routes.VinUploadStatusController.importOnPageLoad(draftId, importNumber, vehicleNumber, remove = true),
+          continueUrl = routes.EnterVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode),
+          removeDestination = routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber),
           statusUrl = routes.VinUploadStatusController.status(
-            RedirectUrl(routes.EnterVinNumbersController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url),
+            draftId,
+            RedirectUrl(routes.EnterVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, NormalMode).url),
             supplierNumber = None,
             importNumber = Some(importNumber.value),
             vehicleNumber = vehicleNumber.value
           ),
-          errorUrls = errorUrlsFor(supplierNumber = None, importNumber = Some(importNumber.value), vehicleNumber = vehicleNumber.value),
+          errorUrls = errorUrlsFor(draftId, supplierNumber = None, importNumber = Some(importNumber.value), vehicleNumber = vehicleNumber.value),
           vehicleNumber = vehicleNumber
         )
       }
 
-  def status(continueUrl: RedirectUrl, supplierNumber: Option[Int], importNumber: Option[Int], vehicleNumber: Int): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard((request: DataRequest[?]) => IsDraftIdDefined(request.userAnswers)).async { implicit request =>
-      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+  def status(
+    draftId: DraftId,
+    continueUrl: RedirectUrl,
+    supplierNumber: Option[Int],
+    importNumber: Option[Int],
+    vehicleNumber: Int
+  ): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, (request: DataRequest[?]) => IsDraftIdDefined(request.userAnswers)).async {
+      implicit request =>
+        implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-      val lang = messagesApi.preferred(request)
+        val lang = messagesApi.preferred(request)
 
-      val safeContinueUrl = continueUrl.getEither(OnlyRelative) match {
-        case Right(safeUrl) => safeUrl.url
-        case Left(message)  =>
-          logger.warn(s"Rejected unsafe continueUrl on VIN upload status poll: $message")
-          controllers.routes.JourneyRecoveryController.onPageLoad().url
-      }
+        val safeContinueUrl = continueUrl.getEither(OnlyRelative) match {
+          case Right(safeUrl) => safeUrl.url
+          case Left(message)  =>
+            logger.warn(s"Rejected unsafe continueUrl on VIN upload status poll: $message")
+            controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
 
-      connector.getFileUploadSummary(request.userAnswers.get(DraftIdPage).get).map {
-        case Right(summary) if summary.kind != "VIN" =>
-          logger.warn(s"Expected a VIN upload in progress for draftId ${request.userAnswers.get(DraftIdPage).get.value} but found ${summary.kind}")
-          InternalServerError
-        case Right(summary) =>
-          errorRedirectFor(summary.fileStatus, summary.failureReason, errorUrlsFor(supplierNumber, importNumber, vehicleNumber)) match {
-            case Some(call) =>
-              Ok(Json.obj("redirectUrl" -> call.url))
-            case None =>
-              Ok(
-                Json.obj(
-                  "statusText" -> lang(
-                    if (isFinal(summary.fileStatus)) "vinUploadStatus.status.uploaded" else "vinUploadStatus.status.uploading"
-                  ),
-                  "isFinal"     -> isFinal(summary.fileStatus),
-                  "fileName"    -> summary.fileName,
-                  "continueUrl" -> safeContinueUrl
+        connector.getFileUploadSummary(request.userAnswers.get(DraftIdPage).get).map {
+          case Right(summary) if summary.kind != "VIN" =>
+            logger.warn(s"Expected a VIN upload in progress for draftId ${request.userAnswers.get(DraftIdPage).get.value} but found ${summary.kind}")
+            InternalServerError
+          case Right(summary) =>
+            errorRedirectFor(summary.fileStatus, summary.failureReason, errorUrlsFor(draftId, supplierNumber, importNumber, vehicleNumber)) match {
+              case Some(call) =>
+                Ok(Json.obj("redirectUrl" -> call.url))
+              case None =>
+                Ok(
+                  Json.obj(
+                    "statusText" -> lang(
+                      if (isFinal(summary.fileStatus)) "vinUploadStatus.status.uploaded" else "vinUploadStatus.status.uploading"
+                    ),
+                    "isFinal"     -> isFinal(summary.fileStatus),
+                    "fileName"    -> summary.fileName,
+                    "continueUrl" -> safeContinueUrl
+                  )
                 )
-              )
-          }
-        case Left(error) =>
-          logger.warn(s"Could not retrieve the VIN upload summary: $error")
-          InternalServerError
-      }
+            }
+          case Left(error) =>
+            logger.warn(s"Could not retrieve the VIN upload summary: $error")
+            InternalServerError
+        }
     }
 
   private def handlePageLoad(
@@ -205,13 +214,13 @@ object VinUploadStatusController {
     }
   }
 
-  def errorUrlsFor(supplierNumber: Option[Int], importNumber: Option[Int], vehicleNumber: Int): ErrorUrls =
+  def errorUrlsFor(draftId: DraftId, supplierNumber: Option[Int], importNumber: Option[Int], vehicleNumber: Int): ErrorUrls =
     ErrorUrls(
       quarantine = routes.UploadSpreadsheetErrorQuarantineController
-        .onPageLoad(from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
+        .onPageLoad(draftId, from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
       rejected = routes.UploadSpreadsheetErrorRejectedController
-        .onPageLoad(from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
+        .onPageLoad(draftId, from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
       unknown = routes.UploadSpreadsheetErrorUnknownController
-        .onPageLoad(from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber))
+        .onPageLoad(draftId, from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber))
     )
 }

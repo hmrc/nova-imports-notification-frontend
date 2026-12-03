@@ -26,7 +26,7 @@
     govukButton: GovukButton
 )
 
-@(vehicles: PageOf[VehicleSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, vehicles: PageOf[VehicleSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
 @pageTitle = @{
     if(vehicles.totalPages > 1) messages("checkVehicleSpreadsheetDetails.pagination.title", vehicles.page, vehicles.totalPages)
     else messages("checkVehicleSpreadsheetDetails.title")
@@ -63,15 +63,15 @@
             }
 
             <p class="govuk-body">
-                <a class="govuk-link" href="@controllers.vehicledetails.routes.DownloadSpreadsheetDataController.download().url">@messages("checkVehicleSpreadsheetDetails.downloadLink")</a>
+                <a class="govuk-link" href="@controllers.vehicledetails.routes.DownloadSpreadsheetDataController.download(draftId).url">@messages("checkVehicleSpreadsheetDetails.downloadLink")</a>
             </p>
 
         <br>
 
-        @formHelper(action = controllers.vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onSubmit()) {
+        @formHelper(action = controllers.vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onSubmit(draftId)) {
         <div class="govuk-button-group">
                 @govukButton(ButtonViewModel(messages("checkVehicleSpreadsheetDetails.saveAndContinue")))
-                <a class="govuk-link" href="@controllers.vehicledetails.routes.UpdateVehicleSpreadsheetController.onPageLoad().url">@messages("checkVehicleSpreadsheetDetails.updateSpreadsheetLink")</a>
+                <a class="govuk-link" href="@controllers.vehicledetails.routes.UpdateVehicleSpreadsheetController.onPageLoad(draftId).url">@messages("checkVehicleSpreadsheetDetails.updateSpreadsheetLink")</a>
             </div>
         }
         </div>

@@ -22,7 +22,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.ImportEntryDateController.*
 import forms.ImportEntryDateFormProvider
 import models.requests.DataRequest
-import models.{ImportNumber, Mode, NovaUserType}
+import models.{DraftId, ImportNumber, Mode, NovaUserType}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.ImportEntryDatePage
@@ -45,17 +45,17 @@ class ImportEntryDateController @Inject() (
 )(implicit ec: ExecutionContext)
     extends BaseController {
 
-  def onPageLoad(importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)) { implicit request =>
-      Ok(view(formProvider().withDefault(request.userAnswers.get(ImportEntryDatePage(importNumber))), importNumber, mode))
+  def onPageLoad(draftId: DraftId, importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
+      Ok(view(draftId, formProvider().withDefault(request.userAnswers.get(ImportEntryDatePage(importNumber))), importNumber, mode))
     }
 
-  def onSubmit(importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, importNumber: ImportNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
       formProvider()
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, importNumber, mode))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, importNumber, mode))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(ImportEntryDatePage(importNumber), value))

@@ -40,8 +40,9 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
   val importNumber   = ImportNumber(1)
   val vehicleNumber  = VehicleNumber(1)
 
-  lazy val supplierRoute = vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(supplierNumber, vehicleNumber).url
-  lazy val importRoute   = vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(importNumber, vehicleNumber).url
+  lazy val supplierRoute =
+    vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber).url
+  lazy val importRoute = vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(testDraftId, importNumber, vehicleNumber).url
 
   private def withVehicleDetails(answers: UserAnswers): UserAnswers =
     answers
@@ -50,7 +51,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
 
   val supplierAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(VehicleFromEuPage, true)
       .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
       .unsafeSet(
@@ -64,7 +65,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
 
   val importAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
-      .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+      .unsafeSet(DraftIdPage, testDraftId)
       .unsafeSet(VehicleFromEuPage, false)
       .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123-456789A")))
       .unsafeSet(
@@ -84,7 +85,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -116,7 +117,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual view(
-            vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber)
+            vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber)
           )(request, messages(application)).toString
         }
       }
@@ -176,7 +177,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers in session" in {
         mustBeUnauthorised(
           applicationFor(classOf[FakeVatTraderIdentifierAction], Some(supplierAnswers)),
-          vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber).url
+          vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber).url
         )
       }
 
@@ -259,7 +260,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         mustBeUnauthorised(
           applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers)),
-          vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(ImportNumber(2), vehicleNumber).url
+          vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber).url
         )
       }
 

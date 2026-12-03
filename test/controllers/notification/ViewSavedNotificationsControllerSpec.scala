@@ -83,7 +83,6 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
       new GuiceApplicationBuilder()
         .overrides(
           bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeAgentIdentifierAction],
-          bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(answers))),
           bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(answers))),
           bind[NovaImportsBackendConnector].toInstance(connector)
         )

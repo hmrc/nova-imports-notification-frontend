@@ -22,7 +22,7 @@ import controllers.routes
 import controllers.utils.IsDraftIdDefined
 import forms.IsYourAddressInTheUkFormProvider
 import models.requests.DataRequest
-import models.{AddressJourney, Mode}
+import models.{AddressJourney, DraftId, Mode}
 import pages.NotificationTaskListPage
 import pages.sections.initialquestions.VehicleBusinessUsePage
 import pages.sections.notifieraddress.IsYourAddressInTheUkPage
@@ -62,29 +62,31 @@ class IsYourAddressInTheUkController @Inject() (
     }
   }
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view(form.withDefault(request.userAnswers.get(IsYourAddressInTheUkPage)), mode))
-  }
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(IsYourAddressInTheUkPage)), mode))
+    }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
-        ukMode =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(IsYourAddressInTheUkPage, ukMode))
-            _              <- sessionRepository.set(updatedAnswers)
-            initResult     <- addressLookupService.initJourney(AddressJourney.Notifier, ukMode)
-          } yield initResult match {
-            case Right(journeyUrl) =>
-              Redirect(journeyUrl)
-            case Left(error) =>
-              logger.warn(s"Failed to init ALF journey (ukMode=$ukMode): $error")
-              Redirect(routes.JourneyRecoveryController.onPageLoad())
-          }
-      )
-  }
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode))),
+          ukMode =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(IsYourAddressInTheUkPage, ukMode))
+              _              <- sessionRepository.set(updatedAnswers)
+              initResult     <- addressLookupService.initJourney(draftId, AddressJourney.Notifier, ukMode)
+            } yield initResult match {
+              case Right(journeyUrl) =>
+                Redirect(journeyUrl)
+              case Left(error) =>
+                logger.warn(s"Failed to init ALF journey (ukMode=$ukMode): $error")
+                Redirect(routes.JourneyRecoveryController.onPageLoad())
+            }
+        )
+    }
 }

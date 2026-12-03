@@ -35,7 +35,8 @@ import javax.inject.{Inject, Singleton}
 @Singleton
 class Navigator @Inject() () {
 
-  private val normalRoutes: Page => (UserAnswers, NovaUserType) => Call = {
+  // Initial questions come before the draft exists, so they are routed without a draftId
+  private val preDraftNormalRoutes: PartialFunction[Page, (UserAnswers, NovaUserType) => Call] = {
     case VehicleFromEuPage =>
       (userAnswers, userType) =>
         userType match {
@@ -61,21 +62,6 @@ class Navigator @Inject() () {
               case _           => routes.JourneyRecoveryController.onPageLoad()
             }
         }
-    case AboutYourDetailsPage =>
-      (userAnswers, _) =>
-        userAnswers.get(VehicleBusinessUsePage) match {
-          case Some(true)  => notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode)
-          case Some(false) => notifierdetails.routes.AddYourNameController.onPageLoad(NormalMode)
-          case _           => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case NameDetailsPage =>
-      (_, _) => notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode)
-    case BusinessNamePage =>
-      (_, _) => notifierdetails.routes.PhoneNumberController.onPageLoad(NormalMode)
-    case PurchaserNamePage =>
-      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad()
-    case PhoneNumberPage =>
-      (_, _) => notifierdetails.routes.EmailAddressController.onPageLoad(NormalMode)
     case VehicleBusinessUsePage =>
       (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
     case AgentClientVehicleBusinessUsePage =>
@@ -91,376 +77,9 @@ class Navigator @Inject() () {
       (_, _) => initialquestions.routes.PurchaserOrOnBehalfController.onPageLoad(NormalMode)
     case PurchaserBusinessOrIndividualPage =>
       (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
-    case AddVehicleDetailsPage =>
-      // adding by supplier is routed by the controller with the newly allocated supplierNumber set up
-      (userAnswers, _) =>
-        userAnswers.get(AddVehicleDetailsPage) match {
-          case Some(AddVehicleDetails.BySpreadsheet) =>
-            vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad()
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case AddImportVehicleDetailsPage =>
-      (userAnswers, _) =>
-        userAnswers.get(AddImportVehicleDetailsPage) match {
-          // ByImportEntryNumber is handled in AddImportVehicleDetailsController, it needs an import number allocated
-          case Some(AddImportVehicleDetails.BySpreadsheet) =>
-            vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad()
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: UsePersonalDetailsAsSupplierPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(true) =>
-            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(page.supplierNumber)
-          case Some(false) =>
-            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(page.supplierNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: UsePurchaserDetailsAsSupplierPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(true) =>
-            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(page.supplierNumber)
-          case Some(false) =>
-            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(page.supplierNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: UseClientDetailsAsSupplierPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(true) =>
-            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(page.supplierNumber)
-          case Some(false) =>
-            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(page.supplierNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case IsYourAddressInTheUkPage =>
-      (userAnswers, _) =>
-        userAnswers.get(IsYourAddressInTheUkPage) match {
-          case Some(true)  => routes.LandingPageController.onPageLoad() // TODO: navigate to address-lookup-service - to be added later
-          case Some(false) => routes.LandingPageController.onPageLoad() // TODO: navigate to AYA1.1 - to be added later
-          case _           => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case EmailAddressPage =>
-      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad()
-    case PurchaserBusinessNamePage =>
-      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad()
-    case page: SupplierBusinessOrIndividualPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(BusinessOrPrivateIndividual.Business) =>
-            supplierdetails.routes.SupplierBusinessNameController.onPageLoad(page.supplierNumber, NormalMode)
-          case Some(BusinessOrPrivateIndividual.PrivateIndividual) =>
-            supplierdetails.routes.SupplierNameController.onPageLoad(page.supplierNumber, NormalMode)
-          case _ =>
-            routes.JourneyRecoveryController.onPageLoad()
-        }
-    case IsPurchaserAddressInTheUkPage =>
-      (userAnswers, _) =>
-        userAnswers.get(IsPurchaserAddressInTheUkPage) match {
-          case Some(true)  => routes.LandingPageController.onPageLoad() // TODO: navigate to APA2.0 when built
-          case Some(false) => routes.LandingPageController.onPageLoad() // TODO: navigate to APA1.2 when built
-          case _           => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: IsSupplierVatRegisteredPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(true) =>
-            supplierdetails.routes.SupplierVatRegistrationDetailsController
-              .onPageLoad(page.supplierNumber, NormalMode)
-          case Some(false) =>
-            supplierdetails.routes.SupplierDetailsCheckYourAnswersController
-              .onPageLoad(page.supplierNumber)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: SupplierVatRegistrationNumberPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(vatNumberDetails) =>
-            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(page.supplierNumber)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VehicleDatesPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(dates) if dates.contains(VehicleDates.NoDates) =>
-            vehicledetails.routes.NoVehicleDatesController.onPageLoad(page.supplierNumber, page.vehicleNumber)
-          case Some(dates) if dates.contains(VehicleDates.FirstRegistration) =>
-            vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case Some(dates) if dates.contains(VehicleDates.MadeAvailable) =>
-            vehicledetails.routes.DateOfAvailabilityController.onPageLoad(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case Some(dates) if dates.contains(VehicleDates.PurchaseInvoiceDate) =>
-            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: PurchaseInvoiceDatePage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) =>
-            vehicledetails.routes.PurchaseInvoiceNumberController.onPageLoad(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: PurchaseInvoiceNumberPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) =>
-            vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: DateOfAvailabilityPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) if purchaseInvoiceDateSelected(userAnswers, page.supplierNumber, page.vehicleNumber) =>
-            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case Some(_) =>
-            vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: DateOfFirstRegistrationKnownPage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(true), Some(importNumber)) =>
-            vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case (Some(false), Some(importNumber)) =>
-            vehicledetails.routes.AddVehicleTypeController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: DateOfFirstRegistrationPage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.CountryOfFirstRegistrationController
-              .supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.CountryOfFirstRegistrationController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: CountryOfFirstRegistrationPage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(_), Some(supplierNumber), _) if madeAvailableSelected(userAnswers, supplierNumber, page.vehicleNumber) =>
-            vehicledetails.routes.DateOfAvailabilityController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.AddVehicleTypeController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: NoPurchaseInvoiceReasonPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) =>
-            vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(page.supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: TotalAmountPaidPage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: PaymentCurrencyPage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.AddVehicleTypeController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.VatReliefController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: ImportEntryNumberPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) => vehicledetails.routes.ImportEntryDateController.onPageLoad(page.importNumber, NormalMode)
-          case _       => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: ImportEntryDatePage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(page.importNumber)
-          case _       => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: NotificationReferencePage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) => vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, NormalMode)
-          case _       => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: CommodityCodePage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(importNumber)) =>
-            vehicledetails.routes.MileageController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VehicleIdentificationNumbersPage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(EnterManually), Some(supplierNumber), _) =>
-            vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(EnterManually), None, Some(importNumber)) =>
-            vehicledetails.routes.EnterVinNumbersController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case (Some(UploadCsv), Some(supplierNumber), _) =>
-            vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, restart = false)
-          case (Some(UploadCsv), None, Some(importNumber)) =>
-            vehicledetails.routes.UploadVinNumbersController.importOnPageLoad(importNumber, page.vehicleNumber, restart = false)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: NumberOfVehiclesPage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page).map(_.oneMultiVehicle),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(OneMultiVehicle.One), _, _)                     => vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, NormalMode)
-          case (Some(OneMultiVehicle.More), Some(supplierNumber), _) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(supplierNumber, page.vehicleNumber)
-          case (Some(OneMultiVehicle.More), None, Some(importNumber)) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(importNumber, page.vehicleNumber)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VehicleRegistrationNumberKnownPage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
-          case (Some(true), Some(supplierNumber)) =>
-            vehicledetails.routes.VehicleRegistrationNumberController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(false), Some(supplierNumber)) =>
-            vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: DateOfArrivalPage =>
-      (userAnswers, _) =>
-        (userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(supplierNumber), _) => vehicledetails.routes.MileageController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (_, Some(importNumber))   => vehicledetails.routes.CommodityCodeController.onPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _                         => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VehicleRegistrationNumberPage =>
-      (userAnswers, _) =>
-        userAnswers
-          .vehicleSupplierNumber(page.vehicleNumber)
-          .fold(routes.JourneyRecoveryController.onPageLoad())(supplierNumber =>
-            vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          )
-    case page: MileagePage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: LeftOrRightHandDrivePage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.TotalValueOfOptionsController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VehicleIdentificationNumberPage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.DateOfArrivalController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: TotalValueOfOptionsPage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(supplierNumber)) =>
-            userAnswers.get(IsSupplierVatRegisteredPage(supplierNumber)) match {
-              case Some(true) =>
-                vehicledetails.routes.CouldNotClaimVatController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-              case _ =>
-                vehicledetails.routes.VatReliefController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-            }
-
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: CouldNotClaimVatPage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(supplierNumber)) =>
-            vehicledetails.routes.VatMarginSchemeController.onPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VatMarginSchemePage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
-          case (Some(_), Some(supplierNumber)) =>
-            vehicledetails.routes.VatReliefController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VatReliefPage =>
-      (userAnswers, _) =>
-        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
-          case (Some(false), _, _) =>
-            confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
-          case (Some(true), Some(supplierNumber), _) =>
-            vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, NormalMode)
-          case (Some(true), _, Some(importNumber)) =>
-            vehicledetails.routes.VatReliefReasonController.importOnPageLoad(importNumber, page.vehicleNumber, NormalMode)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: VatReliefReasonPage =>
-      (userAnswers, _) =>
-        userAnswers.get(page) match {
-          case Some(_) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
-          case _       => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: AddVehicleTypePage =>
-      (userAnswers, _) =>
-        (
-          userAnswers.get(page),
-          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
-          userAnswers.vehicleImportNumber(page.vehicleNumber)
-        ) match {
-          case (Some(_), Some(supplierNumber), _) =>
-            vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnPageLoad(supplierNumber, page.vehicleNumber)
-          case (Some(_), None, Some(importNumber)) =>
-            vehicledetails.routes.ConfirmVehicleDetailsController.importOnPageLoad(importNumber, page.vehicleNumber)
-          case _ => routes.JourneyRecoveryController.onPageLoad()
-        }
-    case page: AddVehicleDetailsCarPage                 => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: AddVehicleDetailsLightCommercialPage     => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: AddVehicleDetailsHeavyCommercialPage     => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: AddVehicleDetailsMotorcyclePage          => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: AddVehicleDetailsMotorCaravanPage        => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: AddVehicleDetailsAgriculturalTractorPage => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: AddVehicleDetailsContractorsPlantPage    => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case _                                              => (_, _) => routes.LandingPageController.onPageLoad()
   }
 
-  private val checkRouteMap: Page => (UserAnswers, NovaUserType) => Call = {
+  private val preDraftCheckRoutes: PartialFunction[Page, (UserAnswers, NovaUserType) => Call] = {
     case VehicleFromEuPage =>
       (userAnswers, userType) =>
         userType match {
@@ -481,25 +100,415 @@ class Navigator @Inject() () {
           case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) => initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(CheckMode)
           case _                                             => routes.JourneyRecoveryController.onPageLoad()
         }
+  }
+
+  private def normalRoutes(using draftId: DraftId): Page => (UserAnswers, NovaUserType) => Call = {
+    case AboutYourDetailsPage =>
+      (userAnswers, _) =>
+        userAnswers.get(VehicleBusinessUsePage) match {
+          case Some(true)  => notifierdetails.routes.PhoneNumberController.onPageLoad(draftId, NormalMode)
+          case Some(false) => notifierdetails.routes.AddYourNameController.onPageLoad(draftId, NormalMode)
+          case _           => routes.JourneyRecoveryController.onPageLoad()
+        }
     case NameDetailsPage =>
-      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad()
+      (_, _) => notifierdetails.routes.PhoneNumberController.onPageLoad(draftId, NormalMode)
     case BusinessNamePage =>
-      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad()
+      (_, _) => notifierdetails.routes.PhoneNumberController.onPageLoad(draftId, NormalMode)
     case PurchaserNamePage =>
-      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad()
+      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad(draftId)
     case PhoneNumberPage =>
-      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad()
+      (_, _) => notifierdetails.routes.EmailAddressController.onPageLoad(draftId, NormalMode)
+    case AddVehicleDetailsPage =>
+      // adding by supplier is routed by the controller with the newly allocated supplierNumber set up
+      (userAnswers, _) =>
+        userAnswers.get(AddVehicleDetailsPage) match {
+          case Some(AddVehicleDetails.BySpreadsheet) =>
+            vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(draftId)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case AddImportVehicleDetailsPage =>
+      (userAnswers, _) =>
+        userAnswers.get(AddImportVehicleDetailsPage) match {
+          // ByImportEntryNumber is handled in AddImportVehicleDetailsController, it needs an import number allocated
+          case Some(AddImportVehicleDetails.BySpreadsheet) =>
+            vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(draftId)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: UsePersonalDetailsAsSupplierPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(true) =>
+            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, page.supplierNumber)
+          case Some(false) =>
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(draftId, page.supplierNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: UsePurchaserDetailsAsSupplierPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(true) =>
+            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, page.supplierNumber)
+          case Some(false) =>
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(draftId, page.supplierNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: UseClientDetailsAsSupplierPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(true) =>
+            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, page.supplierNumber)
+          case Some(false) =>
+            supplierdetails.routes.SupplierBusinessOrIndividualController.onPageLoad(draftId, page.supplierNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case IsYourAddressInTheUkPage =>
+      (userAnswers, _) =>
+        userAnswers.get(IsYourAddressInTheUkPage) match {
+          case Some(true)  => routes.LandingPageController.onPageLoad() // TODO: navigate to address-lookup-service - to be added later
+          case Some(false) => routes.LandingPageController.onPageLoad() // TODO: navigate to AYA1.1 - to be added later
+          case _           => routes.JourneyRecoveryController.onPageLoad()
+        }
     case EmailAddressPage =>
-      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad()
+      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(draftId)
     case PurchaserBusinessNamePage =>
-      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad()
+      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad(draftId)
     case page: SupplierBusinessOrIndividualPage =>
       (userAnswers, _) =>
         userAnswers.get(page) match {
           case Some(BusinessOrPrivateIndividual.Business) =>
-            supplierdetails.routes.SupplierBusinessNameController.onPageLoad(page.supplierNumber, CheckMode)
+            supplierdetails.routes.SupplierBusinessNameController.onPageLoad(draftId, page.supplierNumber, NormalMode)
           case Some(BusinessOrPrivateIndividual.PrivateIndividual) =>
-            supplierdetails.routes.SupplierNameController.onPageLoad(page.supplierNumber, CheckMode)
+            supplierdetails.routes.SupplierNameController.onPageLoad(draftId, page.supplierNumber, NormalMode)
+          case _ =>
+            routes.JourneyRecoveryController.onPageLoad()
+        }
+    case IsPurchaserAddressInTheUkPage =>
+      (userAnswers, _) =>
+        userAnswers.get(IsPurchaserAddressInTheUkPage) match {
+          case Some(true)  => routes.LandingPageController.onPageLoad() // TODO: navigate to APA2.0 when built
+          case Some(false) => routes.LandingPageController.onPageLoad() // TODO: navigate to APA1.2 when built
+          case _           => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: IsSupplierVatRegisteredPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(true) =>
+            supplierdetails.routes.SupplierVatRegistrationDetailsController
+              .onPageLoad(draftId, page.supplierNumber, NormalMode)
+          case Some(false) =>
+            supplierdetails.routes.SupplierDetailsCheckYourAnswersController
+              .onPageLoad(draftId, page.supplierNumber)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: SupplierVatRegistrationNumberPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(vatNumberDetails) =>
+            supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, page.supplierNumber)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VehicleDatesPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(dates) if dates.contains(VehicleDates.NoDates) =>
+            vehicledetails.routes.NoVehicleDatesController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber)
+          case Some(dates) if dates.contains(VehicleDates.FirstRegistration) =>
+            vehicledetails.routes.DateOfFirstRegistrationController.supplierOnPageLoad(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case Some(dates) if dates.contains(VehicleDates.MadeAvailable) =>
+            vehicledetails.routes.DateOfAvailabilityController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case Some(dates) if dates.contains(VehicleDates.PurchaseInvoiceDate) =>
+            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: PurchaseInvoiceDatePage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) =>
+            vehicledetails.routes.PurchaseInvoiceNumberController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: PurchaseInvoiceNumberPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) =>
+            vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: DateOfAvailabilityPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) if purchaseInvoiceDateSelected(userAnswers, page.supplierNumber, page.vehicleNumber) =>
+            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case Some(_) =>
+            vehicledetails.routes.NoPurchaseInvoiceReasonController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: DateOfFirstRegistrationKnownPage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(true), Some(importNumber)) =>
+            vehicledetails.routes.DateOfFirstRegistrationController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case (Some(false), Some(importNumber)) =>
+            vehicledetails.routes.AddVehicleTypeController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: DateOfFirstRegistrationPage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.CountryOfFirstRegistrationController
+              .supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.CountryOfFirstRegistrationController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: CountryOfFirstRegistrationPage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(_), Some(supplierNumber), _) if madeAvailableSelected(userAnswers, supplierNumber, page.vehicleNumber) =>
+            vehicledetails.routes.DateOfAvailabilityController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.AddVehicleTypeController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: NoPurchaseInvoiceReasonPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) =>
+            vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(draftId, page.supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: TotalAmountPaidPage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.PaymentCurrencyController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.PaymentCurrencyController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: PaymentCurrencyPage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.AddVehicleTypeController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.VatReliefController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: ImportEntryNumberPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) => vehicledetails.routes.ImportEntryDateController.onPageLoad(draftId, page.importNumber, NormalMode)
+          case _       => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: ImportEntryDatePage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, page.importNumber)
+          case _       => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: NotificationReferencePage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) => vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, NormalMode)
+          case _       => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: CommodityCodePage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(importNumber)) =>
+            vehicledetails.routes.MileageController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VehicleIdentificationNumbersPage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(EnterManually), Some(supplierNumber), _) =>
+            vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(EnterManually), None, Some(importNumber)) =>
+            vehicledetails.routes.EnterVinNumbersController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case (Some(UploadCsv), Some(supplierNumber), _) =>
+            vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, restart = false)
+          case (Some(UploadCsv), None, Some(importNumber)) =>
+            vehicledetails.routes.UploadVinNumbersController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, restart = false)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: NumberOfVehiclesPage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page).map(_.oneMultiVehicle),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(OneMultiVehicle.One), _, _)                     => vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, NormalMode)
+          case (Some(OneMultiVehicle.More), Some(supplierNumber), _) =>
+            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber)
+          case (Some(OneMultiVehicle.More), None, Some(importNumber)) =>
+            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, importNumber, page.vehicleNumber)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VehicleRegistrationNumberKnownPage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
+          case (Some(true), Some(supplierNumber)) =>
+            vehicledetails.routes.VehicleRegistrationNumberController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(false), Some(supplierNumber)) =>
+            vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: DateOfArrivalPage =>
+      (userAnswers, _) =>
+        (userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(supplierNumber), _) =>
+            vehicledetails.routes.MileageController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (_, Some(importNumber)) =>
+            vehicledetails.routes.CommodityCodeController.onPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VehicleRegistrationNumberPage =>
+      (userAnswers, _) =>
+        userAnswers
+          .vehicleSupplierNumber(page.vehicleNumber)
+          .fold(routes.JourneyRecoveryController.onPageLoad())(supplierNumber =>
+            vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          )
+    case page: MileagePage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.LeftOrRightHandDriveController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: LeftOrRightHandDrivePage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.TotalValueOfOptionsController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VehicleIdentificationNumberPage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.DateOfArrivalController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: TotalValueOfOptionsPage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(supplierNumber)) =>
+            userAnswers.get(IsSupplierVatRegisteredPage(supplierNumber)) match {
+              case Some(true) =>
+                vehicledetails.routes.CouldNotClaimVatController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+              case _ =>
+                vehicledetails.routes.VatReliefController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+            }
+
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: CouldNotClaimVatPage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(supplierNumber)) =>
+            vehicledetails.routes.VatMarginSchemeController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VatMarginSchemePage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
+          case (Some(_), Some(supplierNumber)) =>
+            vehicledetails.routes.VatReliefController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VatReliefPage =>
+      (userAnswers, _) =>
+        (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
+          case (Some(false), _, _) =>
+            confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
+          case (Some(true), Some(supplierNumber), _) =>
+            vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
+          case (Some(true), _, Some(importNumber)) =>
+            vehicledetails.routes.VatReliefReasonController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: VatReliefReasonPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(_) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
+          case _       => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: AddVehicleTypePage =>
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(_), Some(supplierNumber), _) =>
+            vehicledetails.routes.ConfirmVehicleDetailsController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber)
+          case (Some(_), None, Some(importNumber)) =>
+            vehicledetails.routes.ConfirmVehicleDetailsController.importOnPageLoad(draftId, importNumber, page.vehicleNumber)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
+    case page: AddVehicleDetailsCarPage                 => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case page: AddVehicleDetailsLightCommercialPage     => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case page: AddVehicleDetailsHeavyCommercialPage     => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case page: AddVehicleDetailsMotorcyclePage          => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case page: AddVehicleDetailsMotorCaravanPage        => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case page: AddVehicleDetailsAgriculturalTractorPage => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case page: AddVehicleDetailsContractorsPlantPage    => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+    case _                                              => (_, _) => routes.LandingPageController.onPageLoad()
+  }
+
+  private def checkRouteMap(using draftId: DraftId): Page => (UserAnswers, NovaUserType) => Call = {
+    case NameDetailsPage =>
+      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(draftId)
+    case BusinessNamePage =>
+      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(draftId)
+    case PurchaserNamePage =>
+      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad(draftId)
+    case PhoneNumberPage =>
+      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(draftId)
+    case EmailAddressPage =>
+      (_, _) => notifierdetails.routes.YourDetailsCheckYourAnswersController.onPageLoad(draftId)
+    case PurchaserBusinessNamePage =>
+      (_, _) => purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad(draftId)
+    case page: SupplierBusinessOrIndividualPage =>
+      (userAnswers, _) =>
+        userAnswers.get(page) match {
+          case Some(BusinessOrPrivateIndividual.Business) =>
+            supplierdetails.routes.SupplierBusinessNameController.onPageLoad(draftId, page.supplierNumber, CheckMode)
+          case Some(BusinessOrPrivateIndividual.PrivateIndividual) =>
+            supplierdetails.routes.SupplierNameController.onPageLoad(draftId, page.supplierNumber, CheckMode)
           case _ =>
             routes.JourneyRecoveryController.onPageLoad()
         }
@@ -508,17 +517,17 @@ class Navigator @Inject() () {
         userAnswers.get(page) match {
           case Some(true) =>
             supplierdetails.routes.SupplierVatRegistrationDetailsController
-              .onPageLoad(page.supplierNumber, CheckMode)
+              .onPageLoad(draftId, page.supplierNumber, CheckMode)
           case Some(false) =>
             supplierdetails.routes.SupplierDetailsCheckYourAnswersController
-              .onPageLoad(page.supplierNumber)
+              .onPageLoad(draftId, page.supplierNumber)
           case _ => routes.JourneyRecoveryController.onPageLoad()
         }
     case page: SupplierQuestionPage[?]
         if page.isInstanceOf[SupplierNamePage] ||
           page.isInstanceOf[SupplierBusinessNamePage] ||
           page.isInstanceOf[SupplierVatRegistrationNumberPage] =>
-      (_, _) => supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(page.supplierNumber)
+      (_, _) => supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, page.supplierNumber)
     case page: NotificationReferencePage =>
       (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
     case page: NumberOfVehiclesPage =>
@@ -531,16 +540,16 @@ class Navigator @Inject() () {
           case (Some(OneMultiVehicle.One), _, _) =>
             confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
           case (Some(OneMultiVehicle.More), Some(supplierNumber), _) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(supplierNumber, page.vehicleNumber)
+            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber)
           case (Some(OneMultiVehicle.More), None, Some(importNumber)) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(importNumber, page.vehicleNumber)
+            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, importNumber, page.vehicleNumber)
           case _ => routes.JourneyRecoveryController.onPageLoad()
         }
     case page: VehicleRegistrationNumberKnownPage =>
       (userAnswers, _) =>
         (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {
           case (Some(true), Some(supplierNumber)) =>
-            vehicledetails.routes.VehicleRegistrationNumberController.onPageLoad(supplierNumber, page.vehicleNumber, CheckMode)
+            vehicledetails.routes.VehicleRegistrationNumberController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, CheckMode)
           case (Some(false), _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
           case _                => routes.JourneyRecoveryController.onPageLoad()
         }
@@ -559,83 +568,97 @@ class Navigator @Inject() () {
           case (Some(false), _, _) =>
             confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
           case (Some(true), Some(supplierNumber), _) =>
-            vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(supplierNumber, page.vehicleNumber, CheckMode)
+            vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, CheckMode)
           case (Some(true), _, Some(importNumber)) =>
-            vehicledetails.routes.VatReliefReasonController.importOnPageLoad(importNumber, page.vehicleNumber, CheckMode)
+            vehicledetails.routes.VatReliefReasonController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, CheckMode)
           case _ => routes.JourneyRecoveryController.onPageLoad()
         }
     case page: VatReliefReasonPage => (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
     case page: VehicleDatesPage    =>
       (userAnswers, _) =>
         if (userAnswers.get(page).exists(_.contains(VehicleDates.NoDates)))
-          vehicledetails.routes.NoVehicleDatesController.onPageLoad(page.supplierNumber, page.vehicleNumber)
-        else ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: PurchaseInvoiceDatePage          => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: PurchaseInvoiceNumberPage        => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: DateOfAvailabilityPage           => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: DateOfFirstRegistrationKnownPage => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: DateOfFirstRegistrationPage      => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: CountryOfFirstRegistrationPage   => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: NoPurchaseInvoiceReasonPage      => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: TotalAmountPaidPage              => (userAnswers, _) => paymentCheckModeRoute(userAnswers, page.vehicleNumber)
-    case page: PaymentCurrencyPage              => (userAnswers, _) => paymentCheckModeRoute(userAnswers, page.vehicleNumber)
-    case page: AddVehicleTypePage               => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, page.vehicleNumber)
-    case page: AddVehicleDetailsCarPage         => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
+          vehicledetails.routes.NoVehicleDatesController.onPageLoad(draftId, page.supplierNumber, page.vehicleNumber)
+        else ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: PurchaseInvoiceDatePage   => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: PurchaseInvoiceNumberPage => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: DateOfAvailabilityPage    => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: DateOfFirstRegistrationKnownPage =>
+      (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: DateOfFirstRegistrationPage =>
+      (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: CountryOfFirstRegistrationPage =>
+      (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: NoPurchaseInvoiceReasonPage =>
+      (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: TotalAmountPaidPage      => (userAnswers, _) => paymentCheckModeRoute(userAnswers, page.vehicleNumber)
+    case page: PaymentCurrencyPage      => (userAnswers, _) => paymentCheckModeRoute(userAnswers, page.vehicleNumber)
+    case page: AddVehicleTypePage       => (userAnswers, _) => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, page.vehicleNumber)
+    case page: AddVehicleDetailsCarPage => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsLightCommercialPage     => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsHeavyCommercialPage     => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsMotorcyclePage          => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsMotorCaravanPage        => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsAgriculturalTractorPage => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsContractorsPlantPage    => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case page: ImportEntryNumberPage => (_, _) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(page.importNumber)
-    case page: ImportEntryDatePage   => (_, _) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(page.importNumber)
+    case page: ImportEntryNumberPage => (_, _) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, page.importNumber)
+    case page: ImportEntryDatePage   => (_, _) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, page.importNumber)
     case _                           =>
       (_, _) => routes.LandingPageController.onPageLoad()
   }
 
-  private def confirmAdditionalVehicleDetailsRoute(userAnswers: UserAnswers, vehicleNumber: VehicleNumber): Call =
+  private def confirmAdditionalVehicleDetailsRoute(userAnswers: UserAnswers, vehicleNumber: VehicleNumber)(using draftId: DraftId): Call =
     (userAnswers.vehicleSupplierNumber(vehicleNumber), userAnswers.vehicleImportNumber(vehicleNumber)) match {
       case (Some(supplierNumber), _) =>
-        vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(supplierNumber, vehicleNumber)
+        vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber)
       case (None, Some(importNumber)) =>
-        vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(importNumber, vehicleNumber)
+        vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(draftId, importNumber, vehicleNumber)
       case _ => routes.JourneyRecoveryController.onPageLoad()
     }
 
-  private def paymentCheckModeRoute(userAnswers: UserAnswers, vehicleNumber: VehicleNumber): Call =
+  private def paymentCheckModeRoute(userAnswers: UserAnswers, vehicleNumber: VehicleNumber)(using draftId: DraftId): Call =
     (userAnswers.vehicleSupplierNumber(vehicleNumber), userAnswers.vehicleImportNumber(vehicleNumber)) match {
       case (None, Some(importNumber)) =>
-        vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(importNumber, vehicleNumber)
-      case _ => ConfirmVehicleDetailsJourney.checkModeRoute(userAnswers, vehicleNumber)
+        vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(draftId, importNumber, vehicleNumber)
+      case _ => ConfirmVehicleDetailsJourney.checkModeRoute(draftId, userAnswers, vehicleNumber)
     }
 
-  private def vehicleIdentificationNumberRoute(vehicleNumber: VehicleNumber, userAnswers: UserAnswers, mode: Mode): Call =
+  private def vehicleIdentificationNumberRoute(vehicleNumber: VehicleNumber, userAnswers: UserAnswers, mode: Mode)(using draftId: DraftId): Call =
     (userAnswers.vehicleSupplierNumber(vehicleNumber), userAnswers.vehicleImportNumber(vehicleNumber)) match {
       case (Some(supplierNumber), _) =>
-        vehicledetails.routes.VehicleIdentificationNumberController.supplierOnPageLoad(supplierNumber, vehicleNumber, mode)
+        vehicledetails.routes.VehicleIdentificationNumberController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, mode)
       case (None, Some(importNumber)) =>
-        vehicledetails.routes.VehicleIdentificationNumberController.importOnPageLoad(importNumber, vehicleNumber, mode)
+        vehicledetails.routes.VehicleIdentificationNumberController.importOnPageLoad(draftId, importNumber, vehicleNumber, mode)
       case _ => routes.JourneyRecoveryController.onPageLoad()
     }
 
-  private def addVehicleDetailsRoute[A](page: AddVehicleDetailsQuestionPage[A], userAnswers: UserAnswers)(implicit rds: Reads[A]): Call =
+  private def addVehicleDetailsRoute[A](page: AddVehicleDetailsQuestionPage[A], userAnswers: UserAnswers)(implicit
+    rds: Reads[A],
+    draftId: DraftId
+  ): Call =
     (
       userAnswers.get(page),
       userAnswers.vehicleSupplierNumber(page.vehicleNumber),
       userAnswers.vehicleImportNumber(page.vehicleNumber)
     ) match {
       case (Some(_), Some(supplierNumber), _) =>
-        vehicledetails.routes.ConfirmVehicleTypeDetailsController.supplierOnPageLoad(supplierNumber, page.vehicleNumber)
+        vehicledetails.routes.ConfirmVehicleTypeDetailsController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber)
       case (Some(_), None, Some(importNumber)) =>
-        vehicledetails.routes.ConfirmVehicleTypeDetailsController.importOnPageLoad(importNumber, page.vehicleNumber)
+        vehicledetails.routes.ConfirmVehicleTypeDetailsController.importOnPageLoad(draftId, importNumber, page.vehicleNumber)
       case _ => routes.JourneyRecoveryController.onPageLoad()
     }
 
-  def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers, userType: NovaUserType): Call = mode match {
-    case NormalMode =>
-      normalRoutes(page)(userAnswers, userType)
-    case CheckMode =>
-      checkRouteMap(page)(userAnswers, userType)
+  // Pages inside a notification are routed to the draft whose record holds the answers
+  def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers, userType: NovaUserType): Call = {
+    val preDraftRoutes = if (mode == NormalMode) preDraftNormalRoutes else preDraftCheckRoutes
+    preDraftRoutes.lift(page) match {
+      case Some(route) => route(userAnswers, userType)
+      case None        =>
+        userAnswers.get(DraftIdPage) match {
+          case Some(draftId) if mode == NormalMode => normalRoutes(using draftId)(page)(userAnswers, userType)
+          case Some(draftId)                       => checkRouteMap(using draftId)(page)(userAnswers, userType)
+          case None                                => routes.JourneyRecoveryController.onPageLoad()
+        }
+    }
   }
 
   private def purchaseInvoiceDateSelected(userAnswers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Boolean =

@@ -44,10 +44,10 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
   private val i = ImportNumber(1)
   private val v = VehicleNumber(1)
 
-  private lazy val supplierRoute = vehicledetails.routes.CheckVinNumbersController.supplierOnPageLoad(s, v, page = 1).url
-  private lazy val importRoute   = vehicledetails.routes.CheckVinNumbersController.importOnPageLoad(i, v, page = 1).url
+  private lazy val supplierRoute = vehicledetails.routes.CheckVinNumbersController.supplierOnPageLoad(testDraftId, s, v, page = 1).url
+  private lazy val importRoute   = vehicledetails.routes.CheckVinNumbersController.importOnPageLoad(testDraftId, i, v, page = 1).url
 
-  private val draftId    = DraftId("DRAFT-001")
+  private val draftId    = testDraftId
   private val carDetails = AddVehicleDetailsCar("Land Rover", "Discovery 4", "3.0TD", "XS", "station wagon")
   private val vins       = Seq("VIN1", "VIN2")
 
@@ -136,9 +136,11 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) must include("VIN1")
         contentAsString(result) must include("VIN2")
         contentAsString(result) must include(messages(app)("addVehicleType.radio.car"))
-        contentAsString(result) must include(s"""action="${vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url}"""")
         contentAsString(result) must include(
-          s"""href="${vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(s, v).url}""""
+          s"""action="${vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url}""""
+        )
+        contentAsString(result) must include(
+          s"""href="${vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, s, v).url}""""
         )
       }
     }
@@ -159,7 +161,10 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
 
       running(app) {
         val result =
-          route(app, FakeRequest(GET, vehicledetails.routes.CheckVinNumbersController.supplierOnPageLoad(SupplierNumber(2), v, page = 1).url)).value
+          route(
+            app,
+            FakeRequest(GET, vehicledetails.routes.CheckVinNumbersController.supplierOnPageLoad(testDraftId, SupplierNumber(2), v, page = 1).url)
+          ).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
@@ -176,7 +181,9 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         val result = route(app, FakeRequest(GET, importRoute)).value
 
         status(result) mustEqual OK
-        contentAsString(result) must include(s"""href="${vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(i, v).url}"""")
+        contentAsString(result) must include(
+          s"""href="${vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(testDraftId, i, v).url}""""
+        )
       }
     }
   }
@@ -189,7 +196,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app        = application(Some(supplierWithVins), connector, repository)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
 
@@ -234,7 +241,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app        = application(Some(supplierWithVins), connector, repository)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
 
@@ -255,7 +262,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app        = application(Some(supplierWithVins), connector, repository)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
       }
@@ -267,7 +274,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app        = application(Some(supplierWithVins), connector, repository)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
@@ -284,7 +291,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app = application(Some(supplierWithVins), connector)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
@@ -302,7 +309,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app = application(Some(supplierWithVins), connector)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
@@ -316,7 +323,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app = application(Some(supplierWithVins), connector)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
@@ -328,7 +335,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app       = application(Some(supplierBase), connector)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(s, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
@@ -345,7 +352,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       val app        = application(Some(importWithVins), connector, repository)
 
       running(app) {
-        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.importOnSubmit(i, v).url)).value
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.importOnSubmit(testDraftId, i, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         verify(connector).updateDraftSection(eqTo(draftId), eqTo("import/1/vehicle/1/multiple-vehicles"), any[JsObject])(using any[HeaderCarrier])

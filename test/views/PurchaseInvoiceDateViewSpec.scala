@@ -49,7 +49,7 @@ class PurchaseInvoiceDateViewSpec extends SpecBase with Matchers with BeforeAndA
   val form: Form[LocalDate] = new PurchaseInvoiceDateFormProvider()()
 
   private def render(form: Form[LocalDate] = form): String =
-    view(form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
+    view(testDraftId, form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
 
   private def bind(day: String, month: String, year: String): Form[LocalDate] =
     form.bind(Map("value.day" -> day, "value.month" -> month, "value.year" -> year))

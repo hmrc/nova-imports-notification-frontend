@@ -20,7 +20,7 @@ import com.google.inject.Inject
 import connectors.{AddressLookupConnector, NovaImportsBackendConnector}
 import controllers.actions.*
 import models.requests.DataRequest
-import models.{Address, AddressJourney, SupplierNumber, UserAnswers}
+import models.{Address, AddressJourney, DraftId, SupplierNumber, UserAnswers}
 import pages.{DraftIdPage, DraftVersionIdPage}
 import play.api.Logging
 import play.api.libs.json.Json
@@ -43,19 +43,19 @@ class AddressLookupCallbackController @Inject() (
     extends BaseController
     with Logging {
 
-  def callback(id: Option[String]): Action[AnyContent] =
-    handleCallback(AddressJourney.Notifier, id)
+  def callback(draftId: DraftId, id: Option[String]): Action[AnyContent] =
+    handleCallback(draftId, AddressJourney.Notifier, id)
 
-  def supplierCallback(supplierNumber: SupplierNumber, id: Option[String]): Action[AnyContent] =
-    handleCallback(AddressJourney.Supplier(supplierNumber), id)
+  def supplierCallback(draftId: DraftId, supplierNumber: SupplierNumber, id: Option[String]): Action[AnyContent] =
+    handleCallback(draftId, AddressJourney.Supplier(supplierNumber), id)
 
-  def purchaserCallback(id: Option[String]): Action[AnyContent] =
-    handleCallback(AddressJourney.Purchaser, id)
+  def purchaserCallback(draftId: DraftId, id: Option[String]): Action[AnyContent] =
+    handleCallback(draftId, AddressJourney.Purchaser, id)
 
-  private def handleCallback(journey: AddressJourney, id: Option[String]): Action[AnyContent] = {
-    val binding = AddressJourneyBinding(journey, supplierService)
+  private def handleCallback(draftId: DraftId, journey: AddressJourney, id: Option[String]): Action[AnyContent] = {
+    val binding = AddressJourneyBinding(draftId, journey, supplierService)
 
-    actions.authAndGetDataWithUserTypeGuard(binding.guard).async { implicit request =>
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, binding.guard).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
       id match {

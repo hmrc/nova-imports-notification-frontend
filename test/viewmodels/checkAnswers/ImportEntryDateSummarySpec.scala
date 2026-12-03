@@ -35,15 +35,15 @@ class ImportEntryDateSummarySpec extends SpecBase {
     "must return a summary row with the import entry date as 27/03/2026 and a change link to AVD-IE2.0" in {
       val userAnswers = UserAnswers(userAnswersId).set(ImportEntryDatePage(ImportNumber(1)), LocalDate.of(2026, 3, 27)).success.value
 
-      val result = ImportEntryDateSummary.row(userAnswers, ImportNumber(1)).value
+      val result = ImportEntryDateSummary.row(testDraftId, userAnswers, ImportNumber(1)).value
 
       result.key.content.asHtml.toString   must include(msgs("importEntryDate.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include("27/03/2026")
-      result.actions.value.items.head.href mustBe routes.ImportEntryDateController.onPageLoad(ImportNumber(1), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.ImportEntryDateController.onPageLoad(testDraftId, ImportNumber(1), CheckMode).url
     }
 
     "must return None when import 1 has no import entry date" in {
-      ImportEntryDateSummary.row(UserAnswers(userAnswersId), ImportNumber(1)) mustBe None
+      ImportEntryDateSummary.row(testDraftId, UserAnswers(userAnswersId), ImportNumber(1)) mustBe None
     }
   }
 }

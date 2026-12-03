@@ -36,14 +36,17 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.http.HeaderCarrier
 
+import repositories.SessionRepository
+
 import scala.concurrent.Future
+import scala.util.chaining.*
 
 class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
   private lazy val initialQuestionsCyaRoute =
     initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad().url
 
-  private val draftId = "DRAFT-001"
+  private val draftId = testDraftId.value
 
   private val orgUserAnswers = emptyUserAnswers
     .set(VehicleFromEuPage, true)
@@ -187,10 +190,21 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
+      .tap(seedDraftRecord(userAnswers))
+
+  // A user record that points at a draft has a record for that draft too
+  private def seedDraftRecord(userAnswers: Option[UserAnswers])(application: Application): Unit =
+    for {
+      answers <- userAnswers
+      draftId <- answers.get(DraftIdPage)
+    } application.injector
+      .instanceOf[SessionRepository]
+      .set(answers.copy(id = UserAnswers.draftRecordId(answers.id, draftId)))
+      .futureValue
 
   "InitialQuestionsCheckYourAnswersController" - {
 
@@ -421,7 +435,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -438,7 +452,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -455,7 +469,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -472,7 +486,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
           verify(connector, never()).createDraft(any[Option[String]])(any[HeaderCarrier])
           verify(connector, times(2)).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
@@ -492,7 +506,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
           verify(connector, times(1)).createDraft(any[Option[String]])(any[HeaderCarrier])
         }
@@ -591,6 +605,45 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+
+      "must copy changed initial answers into the existing draft's record" in {
+        val connector = connectorWithSuccessfulSubmit()
+
+        given application: Application =
+          applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(orgUserAnswers), connector)
+
+        val repository    = application.injector.instanceOf[SessionRepository]
+        val draftRecordId = UserAnswers.draftRecordId(orgUserAnswers.id, testDraftId)
+        repository.set(orgUserAnswers.copy(id = draftRecordId).set(VehicleBusinessUsePage, false).success.value).futureValue
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, initialQuestionsCyaRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+          repository.get(draftRecordId).futureValue.value.get(VehicleBusinessUsePage) mustBe Some(true)
+        }
+      }
+
+      "must redirect to Journey Recovery when the user record points at a draft with no record" in {
+        val connector = connectorWithSuccessfulSubmit()
+
+        given application: Application =
+          applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(orgUserAnswers), connector)
+
+        application.injector
+          .instanceOf[SessionRepository]
+          .clearDraft(orgUserAnswers.id, testDraftId)
+          .futureValue
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, initialQuestionsCyaRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+          verify(connector, never()).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
         }
       }
     }

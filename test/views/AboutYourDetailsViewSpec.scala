@@ -44,43 +44,43 @@ class AboutYourDetailsViewSpec extends SpecBase with Matchers with BeforeAndAfte
   "AboutYourDetailsView" - {
 
     "must render the correct heading" in {
-      val html: String = view().toString
+      val html: String = view(testDraftId).toString
       html must include(msgs("aboutYourDetails.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view().toString
+      val html: String = view(testDraftId).toString
       html must include(msgs("aboutYourDetails.title"))
     }
 
     "must render the correct page caption" in {
-      val html: String = view().toString
+      val html: String = view(testDraftId).toString
       html must include("govuk-caption-l")
       html must include(msgs("aboutYourDetails.caption"))
     }
 
     "must render the first paragraph" in {
-      val html: String = view().toString
+      val html: String = view(testDraftId).toString
       html must include(msgs("aboutYourDetails.paragraph.1"))
     }
 
     "must render the second paragraph" in {
-      val html: String = view().toString
+      val html: String = view(testDraftId).toString
       html must include(msgs("aboutYourDetails.paragraph.2"))
     }
 
     "must render the Continue button" in {
-      val html: String = view().toString
+      val html: String = view(testDraftId).toString
       html must include(msgs("site.continue"))
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(request, msgs).toString
+      val html: String = view.render(testDraftId, request, msgs).toString
       html must include(msgs("aboutYourDetails.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(request, msgs).toString
+      val html: String = view.f(testDraftId)(request, msgs).toString
       html must include(msgs("aboutYourDetails.heading"))
     }
 

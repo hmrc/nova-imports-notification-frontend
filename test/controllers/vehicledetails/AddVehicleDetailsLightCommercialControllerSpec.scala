@@ -65,19 +65,19 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
   )
 
   private lazy val supplierRoute =
-    vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(supplierNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
   private lazy val importRoute =
-    vehicledetails.routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(importNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   private val supplierJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("vehicleType" -> "LCV"))))
     .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Lcv)
 
   private val importJourneyAnswers: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(AllImportsQuery, Map("1" -> Json.obj("importEntryNumber" -> "123456789A")))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1, "details" -> Json.obj("vehicleType" -> "LCV"))))
@@ -87,10 +87,10 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
     application.injector.instanceOf[AddVehicleDetailsLightCommercialFormProvider].apply()
 
   private def supplierSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnSubmit(supplierNumber, vehicleNumber, mode)
+    vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnSubmit(testDraftId, supplierNumber, vehicleNumber, mode)
 
   private def importSubmitCall(mode: Mode): Call =
-    vehicledetails.routes.AddVehicleDetailsLightCommercialController.importOnSubmit(importNumber, vehicleNumber, mode)
+    vehicledetails.routes.AddVehicleDetailsLightCommercialController.importOnSubmit(testDraftId, importNumber, vehicleNumber, mode)
 
   private def applicationWithMockRepository(userAnswers: UserAnswers): (Application, SessionRepository) = {
 
@@ -147,7 +147,7 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -203,7 +203,9 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
           val request =
             FakeRequest(
               GET,
-              vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(supplierNumber, vehicleNumber, CheckMode).url
+              vehicledetails.routes.AddVehicleDetailsLightCommercialController
+                .supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode)
+                .url
             )
 
           val result = route(application, request).value
@@ -318,14 +320,18 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
       "must redirect to Unauthorised for a GET if the supplier number in the URL is not one of the user's suppliers" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.AddVehicleDetailsLightCommercialController
+            .supplierOnPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode)
+            .url
         )
       }
 
       "must redirect to Unauthorised for a GET if the vehicle number in the URL is not one of the user's vehicles" in {
         assertUnauthorisedOnGet(
           Some(supplierJourneyAnswers),
-          vehicledetails.routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url
+          vehicledetails.routes.AddVehicleDetailsLightCommercialController
+            .supplierOnPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode)
+            .url
         )
       }
 
@@ -375,7 +381,9 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
           val request =
             FakeRequest(
               GET,
-              vehicledetails.routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(importNumber, vehicleNumber, CheckMode).url
+              vehicledetails.routes.AddVehicleDetailsLightCommercialController
+                .importOnPageLoad(testDraftId, importNumber, vehicleNumber, CheckMode)
+                .url
             )
 
           val result = route(application, request).value
@@ -441,7 +449,9 @@ class AddVehicleDetailsLightCommercialControllerSpec extends SpecBase with Mocki
       "must redirect to Unauthorised for a GET if the import number in the URL is not one of the user's imports" in {
         assertUnauthorisedOnGet(
           Some(importJourneyAnswers),
-          vehicledetails.routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(ImportNumber(2), vehicleNumber, NormalMode).url
+          vehicledetails.routes.AddVehicleDetailsLightCommercialController
+            .importOnPageLoad(testDraftId, ImportNumber(2), vehicleNumber, NormalMode)
+            .url
         )
       }
 

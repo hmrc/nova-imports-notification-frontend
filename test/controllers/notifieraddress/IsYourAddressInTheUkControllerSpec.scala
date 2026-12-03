@@ -45,11 +45,11 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new IsYourAddressInTheUkFormProvider()
   val form         = formProvider()
 
-  lazy val isYourAddressInTheUkRoute       = notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(NormalMode).url
-  lazy val isYourAddressInTheUkSubmitRoute = notifieraddress.routes.IsYourAddressInTheUkController.onSubmit(NormalMode).url
+  lazy val isYourAddressInTheUkRoute       = notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(testDraftId, NormalMode).url
+  lazy val isYourAddressInTheUkSubmitRoute = notifieraddress.routes.IsYourAddressInTheUkController.onSubmit(testDraftId, NormalMode).url
 
   private val piAnswersSatisfyingGuard: UserAnswers =
-    emptyUserAnswers.set(DraftIdPage, DraftId("DRAFT-001")).success.value
+    emptyUserAnswers.set(DraftIdPage, testDraftId).success.value
 
   private val vatAnswersSatisfyingGuard: UserAnswers =
     piAnswersSatisfyingGuard
@@ -71,7 +71,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   private def agentApplicationBuilder(userAnswers: Option[UserAnswers]): GuiceApplicationBuilder =
@@ -83,7 +83,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
 
   "IsYourAddressInTheUkController" - {
@@ -98,7 +98,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[IsYourAddressInTheUkView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -113,7 +113,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
         val view    = application.injector.instanceOf[IsYourAddressInTheUkView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(true), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -123,7 +123,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
       val mockSessionRepository = mock[SessionRepository]
       val mockAlfService        = mock[AddressLookupService]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
-      when(mockAlfService.initJourney(eqTo(AddressJourney.Notifier), eqTo(true), any[Seq[String]])(any[HeaderCarrier]))
+      when(mockAlfService.initJourney(eqTo(testDraftId), eqTo(AddressJourney.Notifier), eqTo(true), any[Seq[String]])(any[HeaderCarrier]))
         .thenReturn(Future.successful(Right(journeyUrl)))
 
       val application = applicationBuilder(userAnswers = Some(answersSatisfyingGuard))
@@ -139,7 +139,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual journeyUrl
-        verify(mockAlfService).initJourney(eqTo(AddressJourney.Notifier), eqTo(true), any[Seq[String]])(any[HeaderCarrier])
+        verify(mockAlfService).initJourney(eqTo(testDraftId), eqTo(AddressJourney.Notifier), eqTo(true), any[Seq[String]])(any[HeaderCarrier])
       }
     }
 
@@ -149,7 +149,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
       val mockSessionRepository = mock[SessionRepository]
       val mockAlfService        = mock[AddressLookupService]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
-      when(mockAlfService.initJourney(eqTo(AddressJourney.Notifier), eqTo(false), any[Seq[String]])(any[HeaderCarrier]))
+      when(mockAlfService.initJourney(eqTo(testDraftId), eqTo(AddressJourney.Notifier), eqTo(false), any[Seq[String]])(any[HeaderCarrier]))
         .thenReturn(Future.successful(Right(journeyUrl)))
 
       val application = applicationBuilder(userAnswers = Some(answersSatisfyingGuard))
@@ -165,7 +165,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual journeyUrl
-        verify(mockAlfService).initJourney(eqTo(AddressJourney.Notifier), eqTo(false), any[Seq[String]])(any[HeaderCarrier])
+        verify(mockAlfService).initJourney(eqTo(testDraftId), eqTo(AddressJourney.Notifier), eqTo(false), any[Seq[String]])(any[HeaderCarrier])
       }
     }
 
@@ -174,7 +174,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
       val mockSessionRepository = mock[SessionRepository]
       val mockAlfService        = mock[AddressLookupService]
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
-      when(mockAlfService.initJourney(any[AddressJourney], any[Boolean], any[Seq[String]])(any[HeaderCarrier]))
+      when(mockAlfService.initJourney(any[DraftId], any[AddressJourney], any[Boolean], any[Seq[String]])(any[HeaderCarrier]))
         .thenReturn(Future.successful(Left(AddressLookupError.UpstreamError(500, "boom"))))
 
       val application = applicationBuilder(userAnswers = Some(answersSatisfyingGuard))
@@ -204,7 +204,7 @@ class IsYourAddressInTheUkControllerSpec extends SpecBase with MockitoSugar {
         val result    = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 

@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.PhoneNumberFormProvider
 import models.requests.DataRequest
-import models.{BusinessOrPrivateIndividual, CheckMode, ContactNumbers, Mode, NovaUserType, PurchaserOrOnBehalf}
+import models.{BusinessOrPrivateIndividual, CheckMode, ContactNumbers, DraftId, Mode, NovaUserType, PurchaserOrOnBehalf}
 import navigation.Navigator
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import pages.sections.notifierdetails.{AboutYourDetailsPage, NameDetailsPage, PhoneNumberPage}
@@ -47,24 +47,26 @@ class PhoneNumberController @Inject() (
 
   val form: Form[ContactNumbers] = formProvider()
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate(mode)) { implicit request =>
-    Ok(view(form.withDefault(request.userAnswers.get(PhoneNumberPage)), mode))
-  }
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(mode)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(PhoneNumberPage)), mode))
+    }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate(mode)).async { implicit request =>
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(addRequiredErrorsPerField(formWithErrors), mode))),
-        value =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(PhoneNumberPage, value))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(PhoneNumberPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
-          )
-      )
-  }
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(mode)).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(draftId, addRequiredErrorsPerField(formWithErrors), mode))),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(PhoneNumberPage, value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator.nextPage(PhoneNumberPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
+            )
+        )
+    }
 }
 
 object PhoneNumberController {

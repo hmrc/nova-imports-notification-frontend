@@ -43,7 +43,8 @@ import PurchaserDetailsCheckYourAnswersControllerSpec.*
 
 class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val purchaserDetailsCheckYourAnswersRoute = purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad().url
+  private lazy val purchaserDetailsCheckYourAnswersRoute =
+    purchaserdetails.routes.PurchaserDetailsCheckYourAnswersController.onPageLoad(testDraftId).url
 
   private def applicationForPageLoad(
     identifierAction: Class[? <: IdentifierAction],
@@ -64,7 +65,7 @@ class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
@@ -174,7 +175,7 @@ class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -191,7 +192,7 @@ class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
         }
       }
 
@@ -299,7 +300,7 @@ class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           .set(PurchaserNamePage, name)
           .success
           .value
-          .set(DraftIdPage, DraftId("DRAFT-001"))
+          .set(DraftIdPage, testDraftId)
           .success
           .value
 
@@ -355,7 +356,7 @@ object PurchaserDetailsCheckYourAnswersControllerSpec {
     .set(PurchaserNamePage, name)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -366,7 +367,7 @@ object PurchaserDetailsCheckYourAnswersControllerSpec {
     .set(PurchaserBusinessNamePage, businessName)
     .success
     .value
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)
@@ -374,7 +375,7 @@ object PurchaserDetailsCheckYourAnswersControllerSpec {
     .value
 
   private val onlyDraftIdAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, DraftId("12345"))
     .success
     .value
     .set(DraftVersionIdPage, 1L)

@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.notifierdetails.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.notifierdetails.EmailAddressPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
@@ -27,13 +27,13 @@ import viewmodels.implicits.*
 
 object EmailAddressSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(EmailAddressPage).map { answer =>
       SummaryListRowViewModel(
         key = "emailAddress.checkYourAnswersLabel",
         value = ValueViewModel(Text(answer)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.EmailAddressController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.EmailAddressController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("emailAddress.change.hidden"))
         )
       )

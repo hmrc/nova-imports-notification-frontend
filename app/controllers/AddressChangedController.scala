@@ -19,7 +19,7 @@ package controllers
 import connectors.NovaImportsBackendConnector
 import controllers.actions.*
 import models.requests.DataRequest
-import models.{AddressJourney, SupplierNumber}
+import models.{AddressJourney, DraftId, SupplierNumber}
 import pages.{DraftIdPage, DraftVersionIdPage}
 import play.api.Logging
 import play.api.libs.json.Json
@@ -44,30 +44,30 @@ class AddressChangedController @Inject() (
     extends BaseController
     with Logging {
 
-  def onPageLoad(): Action[AnyContent]      = handlePageLoad(AddressJourney.Notifier)
-  def onChangeAddress(): Action[AnyContent] = handleChangeAddress(AddressJourney.Notifier)
-  def onSubmit(): Action[AnyContent]        = handleSubmit(AddressJourney.Notifier)
+  def onPageLoad(draftId: DraftId): Action[AnyContent]      = handlePageLoad(draftId, AddressJourney.Notifier)
+  def onChangeAddress(draftId: DraftId): Action[AnyContent] = handleChangeAddress(draftId, AddressJourney.Notifier)
+  def onSubmit(draftId: DraftId): Action[AnyContent]        = handleSubmit(draftId, AddressJourney.Notifier)
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber): Action[AnyContent] =
-    handlePageLoad(AddressJourney.Supplier(supplierNumber))
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    handlePageLoad(draftId, AddressJourney.Supplier(supplierNumber))
 
-  def supplierOnChangeAddress(supplierNumber: SupplierNumber): Action[AnyContent] =
-    handleChangeAddress(AddressJourney.Supplier(supplierNumber))
+  def supplierOnChangeAddress(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    handleChangeAddress(draftId, AddressJourney.Supplier(supplierNumber))
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber): Action[AnyContent] =
-    handleSubmit(AddressJourney.Supplier(supplierNumber))
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    handleSubmit(draftId, AddressJourney.Supplier(supplierNumber))
 
-  def purchaserOnPageLoad(): Action[AnyContent]      = handlePageLoad(AddressJourney.Purchaser)
-  def purchaserOnChangeAddress(): Action[AnyContent] = handleChangeAddress(AddressJourney.Purchaser)
-  def purchaserOnSubmit(): Action[AnyContent]        = handleSubmit(AddressJourney.Purchaser)
+  def purchaserOnPageLoad(draftId: DraftId): Action[AnyContent]      = handlePageLoad(draftId, AddressJourney.Purchaser)
+  def purchaserOnChangeAddress(draftId: DraftId): Action[AnyContent] = handleChangeAddress(draftId, AddressJourney.Purchaser)
+  def purchaserOnSubmit(draftId: DraftId): Action[AnyContent]        = handleSubmit(draftId, AddressJourney.Purchaser)
 
   private def dataGuard(binding: AddressJourneyBinding): DataRequest[?] => Boolean =
     request => binding.guard(request) && request.userAnswers.get(binding.addressPage).isDefined
 
-  private def handlePageLoad(journey: AddressJourney): Action[AnyContent] = {
-    val binding = AddressJourneyBinding(journey, supplierService)
+  private def handlePageLoad(draftId: DraftId, journey: AddressJourney): Action[AnyContent] = {
+    val binding = AddressJourneyBinding(draftId, journey, supplierService)
 
-    actions.authAndGetDataWithUserTypeGuard(dataGuard(binding)) { implicit request =>
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, dataGuard(binding)) { implicit request =>
       request.userAnswers.get(binding.addressPage) match {
         case Some(address) =>
           Ok(view(address, binding.messageKeyPrefix, binding.changeAddressLink, binding.addressChangedSubmit))
@@ -76,10 +76,10 @@ class AddressChangedController @Inject() (
     }
   }
 
-  private def handleChangeAddress(journey: AddressJourney): Action[AnyContent] = {
-    val binding = AddressJourneyBinding(journey, supplierService)
+  private def handleChangeAddress(draftId: DraftId, journey: AddressJourney): Action[AnyContent] = {
+    val binding = AddressJourneyBinding(draftId, journey, supplierService)
 
-    actions.authAndGetDataWithUserTypeGuard(dataGuard(binding)).async { implicit request =>
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, dataGuard(binding)).async { implicit request =>
       for {
         cleared <- Future.fromTry(request.userAnswers.remove(binding.addressPage).flatMap(_.remove(binding.journeyIdPage)))
         _       <- sessionRepository.set(cleared)
@@ -87,10 +87,10 @@ class AddressChangedController @Inject() (
     }
   }
 
-  private def handleSubmit(journey: AddressJourney): Action[AnyContent] = {
-    val binding = AddressJourneyBinding(journey, supplierService)
+  private def handleSubmit(draftId: DraftId, journey: AddressJourney): Action[AnyContent] = {
+    val binding = AddressJourneyBinding(draftId, journey, supplierService)
 
-    actions.authAndGetDataWithUserTypeGuard(dataGuard(binding)).async { implicit request =>
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, dataGuard(binding)).async { implicit request =>
       if (!binding.saveAddressToFormP) {
         Future.successful(Redirect(binding.onComplete(request)))
       } else {

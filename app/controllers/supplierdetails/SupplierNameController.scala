@@ -26,7 +26,7 @@ import models.BusinessOrPrivateIndividual.PrivateIndividual
 import models.requests.DataRequest
 
 import javax.inject.Inject
-import models.{BusinessOrPrivateIndividual, CheckMode, Mode, NameDetails, SupplierNumber, UserAnswers}
+import models.{BusinessOrPrivateIndividual, CheckMode, DraftId, Mode, NameDetails, SupplierNumber, UserAnswers}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplieraddress.SupplierAddressPage
 import pages.sections.supplierdetails.{SupplierBusinessOrIndividualPage, SupplierNamePage}
@@ -57,17 +57,17 @@ class SupplierNameController @Inject() (
 
   val form: Form[NameDetails] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber, mode)) { implicit request =>
-      Ok(view(form.withDefault(request.userAnswers.get(SupplierNamePage(supplierNumber))), supplierNumber, mode))
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber, mode)) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(SupplierNamePage(supplierNumber))), supplierNumber, mode))
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber, mode)).async { implicit request =>
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber, mode)).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, supplierNumber, mode))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, supplierNumber, mode))),
           supplierName =>
             for {
               updatedAnswers  <- Future.fromTry(request.userAnswers.set(SupplierNamePage(supplierNumber), supplierName))
@@ -76,9 +76,12 @@ class SupplierNameController @Inject() (
               result          <- (mode, updatedAnswers2.get(SupplierAddressPage(supplierNumber))) match {
                           case (CheckMode, Some(_)) =>
                             Future.successful(
-                              Redirect(controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(supplierNumber))
+                              Redirect(
+                                controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, supplierNumber)
+                              )
                             )
-                          case _ => initialiseAlfJourney(backendConnector, addressLookupService, sessionRepository, supplierNumber, updatedAnswers2)
+                          case _ =>
+                            initialiseAlfJourney(backendConnector, addressLookupService, sessionRepository, draftId, supplierNumber, updatedAnswers2)
                         }
             } yield result
         )

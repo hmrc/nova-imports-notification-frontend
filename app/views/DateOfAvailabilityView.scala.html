@@ -28,14 +28,14 @@
         hmrcNewTabLinkHelper: HmrcNewTabLinkHelper
 )
 
-@(form: Form[?], supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode, importingVehiclesIntoTheUKUrl: String)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[?], supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode, importingVehiclesIntoTheUKUrl: String)(implicit request: Request[?], messages: Messages)
 
 @layout(
     pageTitle = title(form, messages("dateOfAvailability.title")),
     showBackLink = true
 ) {
 
-    @formHelper(action = routes.DateOfAvailabilityController.onSubmit(supplierNumber, vehicleNumber, mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.DateOfAvailabilityController.onSubmit(draftId, supplierNumber, vehicleNumber, mode), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value" -> "value.day")))

@@ -50,46 +50,46 @@ class PhoneNumberViewSpec extends SpecBase with Matchers with BeforeAndAfterAll 
   "PhoneNumberView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.title"))
     }
 
     "must render the 'Add your details' caption" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.caption"))
       html must include("govuk-caption-l")
     }
 
     "must render the paragraph text" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.paragraph"))
     }
 
     "must render the phone number and mobile number labels" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.label.phoneNumber"))
       html must include(msgs("phoneNumber.label.mobileNumber"))
     }
 
     "must render an input field with type tel autocomplete and inputmode" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include("""autocomplete="tel"""")
       html must include("""inputmode="tel"""")
     }
 
     "must render the Continue button" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
@@ -103,7 +103,7 @@ class PhoneNumberViewSpec extends SpecBase with Matchers with BeforeAndAfterAll 
         )
       )
 
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.error.required"))
       html must include(msgs("phoneNumber.error.phoneRequired"))
@@ -112,46 +112,46 @@ class PhoneNumberViewSpec extends SpecBase with Matchers with BeforeAndAfterAll 
 
     "must render the length error when the phone number exceeds 20 characters" in {
       val boundForm    = form.bind(Map("phoneNumber" -> "012345678901234567890"))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.error.length"))
     }
 
     "must render the invalid error when the phone number contains invalid characters" in {
       val boundForm    = form.bind(Map("phoneNumber" -> "020-7946-0958"))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.error.invalid"))
     }
 
     "must render the length error when the mobile number exceeds 20 characters" in {
       val boundForm    = form.bind(Map("mobileNumber" -> "012345678901234567890"))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.error.mobileLength"))
     }
 
     "must render the invalid error when the mobile number contains invalid characters" in {
       val boundForm    = form.bind(Map("mobileNumber" -> "070-0000-0000"))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.error.mobileInvalid"))
     }
 
     "must post to the PhoneNumber submit URL" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
-      html must include(s"""action="${controllers.notifierdetails.routes.PhoneNumberController.onSubmit(NormalMode).url}"""")
+      html must include(s"""action="${controllers.notifierdetails.routes.PhoneNumberController.onSubmit(testDraftId, NormalMode).url}"""")
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(form, NormalMode, request, msgs).toString
+      val html: String = view.render(testDraftId, form, NormalMode, request, msgs).toString
 
       html must include(msgs("phoneNumber.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(form, NormalMode)(request, msgs).toString
+      val html: String = view.f(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("phoneNumber.heading"))
     }

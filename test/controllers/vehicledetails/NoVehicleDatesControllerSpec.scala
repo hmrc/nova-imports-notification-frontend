@@ -36,10 +36,10 @@ class NoVehicleDatesControllerSpec extends SpecBase with MockitoSugar {
   val vehicleNumber: VehicleNumber   = VehicleNumber(1)
 
   lazy val noVehicleDatesRoute: String =
-    vehicledetails.routes.NoVehicleDatesController.onPageLoad(supplierNumber, vehicleNumber).url
+    vehicledetails.routes.NoVehicleDatesController.onPageLoad(testDraftId, supplierNumber, vehicleNumber).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
     .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
@@ -108,7 +108,7 @@ class NoVehicleDatesControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build()
 
       running(application) {
-        val request = FakeRequest(GET, vehicledetails.routes.NoVehicleDatesController.onPageLoad(SupplierNumber(2), vehicleNumber).url)
+        val request = FakeRequest(GET, vehicledetails.routes.NoVehicleDatesController.onPageLoad(testDraftId, SupplierNumber(2), vehicleNumber).url)
 
         val result = route(application, request).value
 
@@ -155,7 +155,7 @@ class NoVehicleDatesControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, vehicledetails.routes.NoVehicleDatesController.onPageLoad(supplierNumber, VehicleNumber(2)).url)
+        val request = FakeRequest(GET, vehicledetails.routes.NoVehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(2)).url)
 
         val result = route(application, request).value
 

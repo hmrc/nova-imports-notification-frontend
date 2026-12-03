@@ -51,7 +51,7 @@ class DateOfAvailabilityViewSpec extends SpecBase with Matchers with BeforeAndAf
   val importingVehiclesIntoTheUKUrl = "http://example.com/importing-vehicles-into-the-uk"
 
   private def render(form: Form[LocalDate] = form): String =
-    view(form, SupplierNumber(1), VehicleNumber(1), NormalMode, importingVehiclesIntoTheUKUrl)(request, msgs).toString
+    view(testDraftId, form, SupplierNumber(1), VehicleNumber(1), NormalMode, importingVehiclesIntoTheUKUrl)(request, msgs).toString
 
   private def bind(day: String, month: String, year: String): Form[LocalDate] =
     form.bind(Map("value.day" -> day, "value.month" -> month, "value.year" -> year))

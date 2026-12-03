@@ -47,12 +47,12 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
   private val i = ImportNumber(1)
   private val v = VehicleNumber(1)
 
-  private lazy val supplierRoute       = vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(s, v).url
-  private lazy val supplierRemoveRoute = vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(s, v, remove = true).url
-  private lazy val importRoute         = vehicledetails.routes.VinUploadStatusController.importOnPageLoad(i, v).url
-  private lazy val importRemoveRoute   = vehicledetails.routes.VinUploadStatusController.importOnPageLoad(i, v, remove = true).url
+  private lazy val supplierRoute       = vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(testDraftId, s, v).url
+  private lazy val supplierRemoveRoute = vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(testDraftId, s, v, remove = true).url
+  private lazy val importRoute         = vehicledetails.routes.VinUploadStatusController.importOnPageLoad(testDraftId, i, v).url
+  private lazy val importRemoveRoute   = vehicledetails.routes.VinUploadStatusController.importOnPageLoad(testDraftId, i, v, remove = true).url
 
-  private val draftId = DraftId("DRAFT-001")
+  private val draftId = testDraftId
 
   private val supplierAnswers: UserAnswers = emptyUserAnswers
     .unsafeSet(DraftIdPage, draftId)
@@ -93,7 +93,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
@@ -126,7 +126,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) must include(messages(application)("vinUploadStatus.status.uploaded"))
         contentAsString(result) must include("vins.csv")
         contentAsString(result) must include(
-          s"""href="${vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(s, v, NormalMode).url}""""
+          s"""href="${vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(testDraftId, s, v, NormalMode).url}""""
         )
       }
     }
@@ -142,7 +142,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorQuarantineController
-          .onPageLoad(from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
+          .onPageLoad(testDraftId, from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
           .url
       }
     }
@@ -158,7 +158,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorRejectedController
-          .onPageLoad(from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
+          .onPageLoad(testDraftId, from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
           .url
       }
     }
@@ -190,7 +190,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
     }
   }
 
-  "VinUploadStatusController.supplierOnPageLoad(remove = true)" - {
+  "VinUploadStatusController.supplierOnPageLoad(testDraftId, remove = true)" - {
 
     "must delete the tracked upload and redirect" in {
       val connector =
@@ -201,7 +201,9 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, FakeRequest(GET, supplierRemoveRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(s, v).url
+        redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController
+          .supplierOnPageLoad(testDraftId, s, v)
+          .url
         verify(connector).deleteVinUpload(eqTo(draftId))(using any[HeaderCarrier])
       }
     }
@@ -219,7 +221,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
     }
   }
 
-  "VinUploadStatusController.importOnPageLoad(remove = true)" - {
+  "VinUploadStatusController.importOnPageLoad(testDraftId, remove = true)" - {
 
     "must delete the tracked upload and redirect to VehicleIdentificationNumbersController AMV1.0" in {
       val connector =
@@ -230,7 +232,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, FakeRequest(GET, importRemoveRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(i, v).url
+        redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(testDraftId, i, v).url
         verify(connector).deleteVinUpload(eqTo(draftId))(using any[HeaderCarrier])
       }
     }
@@ -249,7 +251,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorQuarantineController
-          .onPageLoad(from = "vin", supplierNumber = None, importNumber = Some(1), vehicleNumber = Some(1))
+          .onPageLoad(testDraftId, from = "vin", supplierNumber = None, importNumber = Some(1), vehicleNumber = Some(1))
           .url
       }
     }
@@ -259,7 +261,13 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
     lazy val statusRoute =
       vehicledetails.routes.VinUploadStatusController
-        .status(RedirectUrl(vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(s, v, NormalMode).url), Some(s.value), None, v.value)
+        .status(
+          testDraftId,
+          RedirectUrl(vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(testDraftId, s, v, NormalMode).url),
+          Some(s.value),
+          None,
+          v.value
+        )
         .url
 
     "must report not final while extraction is still in progress" in {
@@ -289,7 +297,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
           "statusText"  -> messages(application)("vinUploadStatus.status.uploaded"),
           "isFinal"     -> true,
           "fileName"    -> "vins.csv",
-          "continueUrl" -> vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(s, v, NormalMode).url
+          "continueUrl" -> vehicledetails.routes.EnterVinNumbersController.supplierOnPageLoad(testDraftId, s, v, NormalMode).url
         )
       }
     }
@@ -302,7 +310,9 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val unsafeRoute =
-          vehicledetails.routes.VinUploadStatusController.status(RedirectUrl("https://evil.example.com/phishing"), Some(s.value), None, v.value).url
+          vehicledetails.routes.VinUploadStatusController
+            .status(testDraftId, RedirectUrl("https://evil.example.com/phishing"), Some(s.value), None, v.value)
+            .url
         val result = route(application, FakeRequest(GET, unsafeRoute)).value
 
         status(result) mustEqual OK

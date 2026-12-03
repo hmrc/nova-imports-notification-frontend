@@ -33,23 +33,23 @@ class PurchaserBusinessNameSummarySpec extends SpecBase {
     "must return a summary row with the business name and a change link" in {
       val userAnswers = UserAnswers(userAnswersId).set(PurchaserBusinessNamePage, "Acme Trading Ltd").success.value
 
-      val result = PurchaserBusinessNameSummary.row(userAnswers).value
+      val result = PurchaserBusinessNameSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("purchaserBusinessName.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include("Acme Trading Ltd")
-      result.actions.value.items.head.href mustBe routes.PurchaserBusinessNameController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PurchaserBusinessNameController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must escape special characters in the business name only once" in {
       val userAnswers = UserAnswers(userAnswersId).set(PurchaserBusinessNamePage, "ASE Infotech&ltd O'Brien").success.value
 
-      val result = PurchaserBusinessNameSummary.row(userAnswers).value
+      val result = PurchaserBusinessNameSummary.row(testDraftId, userAnswers).value
 
       result.value.content.asHtml.toString mustBe "ASE Infotech&amp;ltd O&#x27;Brien"
     }
 
     "must return None when the answer is not present" in {
-      PurchaserBusinessNameSummary.row(UserAnswers(userAnswersId)) mustBe None
+      PurchaserBusinessNameSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

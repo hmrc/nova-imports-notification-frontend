@@ -27,7 +27,7 @@ class IsDraftIdDefinedSpec extends SpecBase with Matchers {
   "IsDraftIdDefined" - {
 
     "must return true when a DraftId is present in user answers" in {
-      val answers = UserAnswers("id").set(DraftIdPage, DraftId("DRAFT-001")).success.value
+      val answers = UserAnswers("id").set(DraftIdPage, testDraftId).success.value
       IsDraftIdDefined(answers) mustBe true
     }
 

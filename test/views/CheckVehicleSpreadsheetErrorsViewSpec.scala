@@ -46,10 +46,10 @@ class CheckVehicleSpreadsheetErrorsViewSpec extends SpecBase with Matchers with 
 
   private val error = ValidationError(field = "make[0]", error = "Enter the make, for example Land Rover", itemNumber = Some(1))
 
-  private def urlForPage(page: Int): String = vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(page).url
+  private def urlForPage(page: Int): String = vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(testDraftId, page).url
 
   private def htmlFor(errors: Seq[ValidationError], page: Int = 1): String =
-    view(Pager.page(errors, page), urlForPage).toString
+    view(testDraftId, Pager.page(errors, page), urlForPage).toString
 
   "CheckVehicleSpreadsheetErrorsView" - {
 
@@ -111,12 +111,12 @@ class CheckVehicleSpreadsheetErrorsViewSpec extends SpecBase with Matchers with 
 
     "must render the upload updated spreadsheet button linking to UVS1.0" in {
       html must include(msgs("spreadsheetErrors.uploadButton"))
-      html must include(s"""href="${vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url}"""")
+      html must include(s"""href="${vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true).url}"""")
     }
 
     "must render the link back to the notification task list" in {
       html must include(msgs("spreadsheetErrors.returnLink"))
-      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoadCurrentDraft().url}"""")
+      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad(testDraftId).url}"""")
     }
 
     "must not render pagination when there is only one page of errors" in {

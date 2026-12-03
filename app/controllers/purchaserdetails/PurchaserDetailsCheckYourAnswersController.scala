@@ -24,7 +24,7 @@ import controllers.routes
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.{PurchaserDetailsBusiness, PurchaserDetailsIndividual}
 import models.requests.DataRequest
-import models.{NovaUserType, UserAnswers, UserContext}
+import models.{DraftId, NovaUserType, UserAnswers, UserContext}
 import pages.*
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
 import play.api.libs.json.{JsObject, Json}
@@ -49,46 +49,47 @@ class PurchaserDetailsCheckYourAnswersController @Inject() (
 
   import PurchaserDetailsCheckYourAnswersController.*
 
-  def onPageLoad: Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate) { implicit request =>
-    Ok(view(request.userContext, request.userAnswers))
+  def onPageLoad(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
+    Ok(view(draftId, request.userContext, request.userAnswers))
   }
 
-  def onSubmit: Action[AnyContent] = actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
-    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+  def onSubmit(draftId: DraftId): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
+      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-    val submissionData = for {
-      draftId     <- request.userAnswers.get(DraftIdPage)
-      versionId   <- request.userAnswers.get(DraftVersionIdPage)
-      sectionData <- buildSectionData(request.userAnswers)
-    } yield (draftId, versionId, sectionData)
+      val submissionData = for {
+        draftId     <- request.userAnswers.get(DraftIdPage)
+        versionId   <- request.userAnswers.get(DraftVersionIdPage)
+        sectionData <- buildSectionData(request.userAnswers)
+      } yield (draftId, versionId, sectionData)
 
-    submissionData match {
-      case None =>
-        logger.warn("Failed to submit 'purchaser-details' — draftId, versionId or section data missing")
-        Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+      submissionData match {
+        case None =>
+          logger.warn("Failed to submit 'purchaser-details' — draftId, versionId or section data missing")
+          Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
 
-      case Some((draftId, versionId, sectionData)) =>
-        val sectionJsonBody = sectionData + ("versionId" -> Json.toJson(versionId))
-        backendConnector.updateDraftSection(draftId, "purchaser-details", sectionJsonBody).flatMap {
-          case Right(newVersionId) =>
-            sessionRepository
-              .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-              .map(_ => Redirect(nextPage(request.userContext)))
-          case Left(error) =>
-            logger.warn(s"Failed to update 'purchaser-details' section for draftId ${draftId.value}: $error")
-            Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-        }
+        case Some((draftId, versionId, sectionData)) =>
+          val sectionJsonBody = sectionData + ("versionId" -> Json.toJson(versionId))
+          backendConnector.updateDraftSection(draftId, "purchaser-details", sectionJsonBody).flatMap {
+            case Right(newVersionId) =>
+              sessionRepository
+                .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
+                .map(_ => Redirect(nextPage(draftId, request.userContext)))
+            case Left(error) =>
+              logger.warn(s"Failed to update 'purchaser-details' section for draftId ${draftId.value}: $error")
+              Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+          }
+      }
     }
-  }
 }
 
 object PurchaserDetailsCheckYourAnswersController {
 
-  def nextPage(userContext: UserContext): play.api.mvc.Call =
+  def nextPage(draftId: DraftId, userContext: UserContext): play.api.mvc.Call =
     userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoadCurrentDraft()
-      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoadCurrentDraft()
-      case NovaUserType.Agent if userContext.isAgentWithoutClient           => routes.NotificationTaskListController.onPageLoadCurrentDraft()
+      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad(draftId)
+      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad(draftId)
+      case NovaUserType.Agent if userContext.isAgentWithoutClient           => routes.NotificationTaskListController.onPageLoad(draftId)
       case _                                                                => routes.LandingPageController.onPageLoad()
     }
 

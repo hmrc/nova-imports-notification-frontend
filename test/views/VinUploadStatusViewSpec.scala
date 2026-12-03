@@ -53,17 +53,18 @@ class VinUploadStatusViewSpec extends SpecBase with Matchers with BeforeAndAfter
   private val s = SupplierNumber(1)
   private val v = VehicleNumber(1)
 
-  private val cancelUrl              = routes.UploadVinNumbersController.supplierOnPageLoad(s, v, restart = true)
-  private val removeUrl              = routes.VinUploadStatusController.supplierOnPageLoad(s, v, remove = true)
-  private val statusUrl              = routes.VinUploadStatusController.status(RedirectUrl(continueUrl.url), Some(s.value), None, v.value).url
+  private val cancelUrl = routes.UploadVinNumbersController.supplierOnPageLoad(testDraftId, s, v, restart = true)
+  private val removeUrl = routes.VinUploadStatusController.supplierOnPageLoad(testDraftId, s, v, remove = true)
+  private val statusUrl = routes.VinUploadStatusController.status(testDraftId, RedirectUrl(continueUrl.url), Some(s.value), None, v.value).url
   private val refreshIntervalSeconds = 3
   private val maxPollSeconds         = 120
   private val timeoutUrl             =
-    routes.UploadSpreadsheetErrorUnknownController.onPageLoad(from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
+    routes.UploadSpreadsheetErrorUnknownController
+      .onPageLoad(testDraftId, from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
 
-  private def continueUrl: Call = routes.EnterVinNumbersController.supplierOnPageLoad(s, v, NormalMode)
+  private def continueUrl: Call = routes.EnterVinNumbersController.supplierOnPageLoad(testDraftId, s, v, NormalMode)
 
-  private val draftId                      = DraftId("DRAFT-001")
+  private val draftId                      = testDraftId
   private val carDetails                   = AddVehicleDetailsCar("Land Rover", "Discovery 4", "3.0TD", "XS", "station wagon")
   private val supplierAnswers: UserAnswers = emptyUserAnswers
     .unsafeSet(DraftIdPage, draftId)

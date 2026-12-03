@@ -49,14 +49,14 @@ class ConfirmAdditionalVehicleDetailsViewSpec extends SpecBase with Matchers wit
 
   private val s      = SupplierNumber(1)
   private val v      = VehicleNumber(1)
-  private val submit = routes.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(s, v)
+  private val submit = routes.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(testDraftId, s, v)
 
   private val answers = emptyUserAnswers
     .unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.One, None))
     .unsafeSet(MileagePage(v), Mileage(MileageUnit.MILES, "25000"))
 
   private val doc: Document =
-    Jsoup.parse(view(ConfirmAdditionalVehicleDetailsHelper.supplierSummaryList(answers, s, v, Seq.empty), submit).toString)
+    Jsoup.parse(view(ConfirmAdditionalVehicleDetailsHelper.supplierSummaryList(testDraftId, answers, s, v, Seq.empty), submit).toString)
 
   "ConfirmAdditionalVehicleDetailsView" - {
 

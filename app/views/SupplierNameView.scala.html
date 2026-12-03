@@ -24,7 +24,7 @@
     govukErrorSummary: GovukErrorSummary
 )
 
-@(form: Form[?], supplierNumber: SupplierNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[?], supplierNumber: SupplierNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
 
 @layout(
     pageTitle = title(form, messages("supplierName.title")),
@@ -39,7 +39,7 @@
     <h1 class="govuk-heading-l">@messages("supplierName.heading")</h1>
 
     @* autocomplete="off" on each field: these are a third party's details, not the user's own *@
-    @formHelper(action = routes.SupplierNameController.onSubmit(supplierNumber, mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.SupplierNameController.onSubmit(draftId, supplierNumber, mode), Symbol("autoComplete") -> "off") {
 
         @govukInput(
             InputViewModel(

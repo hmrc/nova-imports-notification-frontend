@@ -49,10 +49,10 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
   val supplierNumber = SupplierNumber(1)
   val vehicleNumber  = VehicleNumber(1)
 
-  lazy val vehicleDatesRoute = vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, vehicleNumber, NormalMode).url
+  lazy val vehicleDatesRoute = vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -101,7 +101,7 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[VehicleDatesView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -124,7 +124,7 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(answer), supplierNumber, vehicleNumber, NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(answer), supplierNumber, vehicleNumber, NormalMode)(
           request,
           messages(application)
         ).toString
@@ -183,7 +183,10 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, supplierNumber, vehicleNumber, NormalMode)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -239,7 +242,7 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a GET if IQ1 was answered No" in {
 
       val answersIq1No = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, false)
@@ -297,7 +300,8 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build()
 
       running(application) {
-        val request = FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url)
+        val request =
+          FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url)
 
         val result = route(application, request).value
 
@@ -312,7 +316,7 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(POST, vehicledetails.routes.VehicleDatesController.onSubmit(SupplierNumber(2), vehicleNumber, NormalMode).url)
+          FakeRequest(POST, vehicledetails.routes.VehicleDatesController.onSubmit(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url)
             .withFormUrlEncodedBody(("value[]", VehicleDates.PurchaseInvoiceDate.toString))
 
         val result = route(application, request).value
@@ -327,7 +331,8 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(userAnswersWithGuardData)).build()
 
       running(application) {
-        val request = FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url)
+        val request =
+          FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode).url)
 
         val result = route(application, request).value
 
@@ -342,7 +347,7 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(POST, vehicledetails.routes.VehicleDatesController.onSubmit(supplierNumber, VehicleNumber(999), NormalMode).url)
+          FakeRequest(POST, vehicledetails.routes.VehicleDatesController.onSubmit(testDraftId, supplierNumber, VehicleNumber(999), NormalMode).url)
             .withFormUrlEncodedBody(("value[]", VehicleDates.PurchaseInvoiceDate.toString))
 
         val result = route(application, request).value
@@ -365,7 +370,8 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, vehicleNumber, NormalMode).url)
+        val request =
+          FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url)
 
         val result = route(application, request).value
 
@@ -384,7 +390,8 @@ class VehicleDatesControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(answers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(supplierNumber, VehicleNumber(3), NormalMode).url)
+        val request =
+          FakeRequest(GET, vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(3), NormalMode).url)
 
         val result = route(application, request).value
 

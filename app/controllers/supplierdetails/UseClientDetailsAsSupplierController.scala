@@ -23,7 +23,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.UseClientDetailsAsSupplierFormProvider
 import models.requests.DataRequest
-import models.{Mode, NovaUserType, SupplierNumber, TraderInformation}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, TraderInformation}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.UseClientDetailsAsSupplierPage
@@ -61,42 +61,46 @@ class UseClientDetailsAsSupplierController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  private def authenticate(supplierNumber: SupplierNumber) =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, supplierNumber))
+  private def authenticate(draftId: DraftId, supplierNumber: SupplierNumber) =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber))
 
-  def onPageLoad(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] = authenticate(supplierNumber).async { implicit request =>
-    clientDetails.map { details =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(UseClientDetailsAsSupplierPage(supplierNumber))),
-          supplierNumber,
-          mode,
-          details,
-          appConfig.vatNotice728Url
-        )
-      )
-    }
-  }
-
-  def onSubmit(supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] = authenticate(supplierNumber).async { implicit request =>
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => clientDetails.map(details => BadRequest(view(formWithErrors, supplierNumber, mode, details, appConfig.vatNotice728Url))),
-        value =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(UseClientDetailsAsSupplierPage(supplierNumber), value))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(
-              UseClientDetailsAsSupplierPage(supplierNumber),
-              mode,
-              updatedAnswers,
-              NovaUserType.from(request.affinityGroup, request.enrolments)
-            )
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    authenticate(draftId, supplierNumber).async { implicit request =>
+      clientDetails.map { details =>
+        Ok(
+          view(
+            draftId,
+            form.withDefault(request.userAnswers.get(UseClientDetailsAsSupplierPage(supplierNumber))),
+            supplierNumber,
+            mode,
+            details,
+            appConfig.vatNotice728Url
           )
-      )
-  }
+        )
+      }
+    }
+
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, mode: Mode): Action[AnyContent] =
+    authenticate(draftId, supplierNumber).async { implicit request =>
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors =>
+            clientDetails.map(details => BadRequest(view(draftId, formWithErrors, supplierNumber, mode, details, appConfig.vatNotice728Url))),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(UseClientDetailsAsSupplierPage(supplierNumber), value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator.nextPage(
+                UseClientDetailsAsSupplierPage(supplierNumber),
+                mode,
+                updatedAnswers,
+                NovaUserType.from(request.affinityGroup, request.enrolments)
+              )
+            )
+        )
+    }
 
   private def clientDetails(implicit request: DataRequest[?], messages: Messages): Future[SummaryList] = {
     val client = request.userContext.selectedClient

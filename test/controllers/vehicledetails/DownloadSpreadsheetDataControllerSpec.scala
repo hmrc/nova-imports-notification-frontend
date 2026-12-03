@@ -42,9 +42,9 @@ import scala.concurrent.Future
 
 class DownloadSpreadsheetDataControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val downloadRoute = vehicledetails.routes.DownloadSpreadsheetDataController.download().url
+  private lazy val downloadRoute = vehicledetails.routes.DownloadSpreadsheetDataController.download(testDraftId).url
 
-  private val draftId = DraftId("DRAFT-001")
+  private val draftId = testDraftId
 
   private val importAnswers: UserAnswers =
     emptyUserAnswers.unsafeSet(DraftIdPage, draftId).unsafeSet(VehicleFromEuPage, false)
@@ -113,19 +113,19 @@ class DownloadSpreadsheetDataControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
 
   "DownloadSpreadsheetDataController" - {
 
-    "must be served from /check-vehicle-spreadsheet-details/download" in {
+    "must be served from /notification/:draftId/check-vehicle-spreadsheet-details/download" in {
       given app: Application =
         applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers), connectorReturning(Right(validatedNonEuResult(Seq(vehicle)))))
 
       running(app) {
-        downloadRoute mustEqual "/nova-imports/check-vehicle-spreadsheet-details/download"
+        downloadRoute mustEqual "/nova-imports/notification/12345/check-vehicle-spreadsheet-details/download"
       }
     }
 

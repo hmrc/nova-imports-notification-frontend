@@ -23,16 +23,16 @@
     govukButton: GovukButton
 )
 
-@(userContext: models.UserContext, answers: models.UserAnswers, supplierNumber: models.SupplierNumber, traderDetails: Option[TraderInformation])(implicit request: Request[_], messages: Messages)
+@(draftId: DraftId, userContext: models.UserContext, answers: models.UserAnswers, supplierNumber: models.SupplierNumber, traderDetails: Option[TraderInformation])(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("supplierDetailsCheckYourAnswers.title"))) {
 
     <span class="govuk-caption-l">@messages("supplierDetailsCheckYourAnswers.caption")</span>
     <h1 class="govuk-heading-l">@messages("supplierDetailsCheckYourAnswers.heading")</h1>
 
-    @govukSummaryList(viewmodels.checkAnswers.SupplierDetailsCheckYourAnswersHelper.buildSummaryList(userContext, answers, supplierNumber, traderDetails))
+    @govukSummaryList(viewmodels.checkAnswers.SupplierDetailsCheckYourAnswersHelper.buildSummaryList(draftId, userContext, answers, supplierNumber, traderDetails))
 
-    @formHelper(action = routes.SupplierDetailsCheckYourAnswersController.onSubmit(supplierNumber)) {
+    @formHelper(action = routes.SupplierDetailsCheckYourAnswersController.onSubmit(draftId, supplierNumber)) {
         @govukButton(
             ButtonViewModel(messages("site.confirmDetails"))
         )

@@ -51,20 +51,20 @@ class ConfirmVehicleTypeDetailsViewSpec extends SpecBase with Matchers with Befo
   private val s      = SupplierNumber(1)
   private val i      = ImportNumber(1)
   private val v      = VehicleNumber(1)
-  private val submit = routes.ConfirmVehicleTypeDetailsController.supplierOnSubmit(s, v)
+  private val submit = routes.ConfirmVehicleTypeDetailsController.supplierOnSubmit(testDraftId, s, v)
 
   private val carAnswers: UserAnswers = emptyUserAnswers
     .unsafeSet(AddVehicleTypePage(v), AddVehicleType.Car)
     .unsafeSet(AddVehicleDetailsCarPage(v), AddVehicleDetailsCar("Land Rover", "Discovery 4", "3.0TD", "XS", "station wagon"))
 
   private def supplierDoc(answers: UserAnswers): Document =
-    Jsoup.parse(view(ConfirmVehicleTypeDetailsHelper.supplierSummaryList(answers, s, v), submit).toString)
+    Jsoup.parse(view(ConfirmVehicleTypeDetailsHelper.supplierSummaryList(testDraftId, answers, s, v), submit).toString)
 
   private def importDocFor(answers: UserAnswers): Document =
     Jsoup.parse(
       view(
-        ConfirmVehicleTypeDetailsHelper.importSummaryList(answers, i, v),
-        routes.ConfirmVehicleTypeDetailsController.importOnSubmit(i, v)
+        ConfirmVehicleTypeDetailsHelper.importSummaryList(testDraftId, answers, i, v),
+        routes.ConfirmVehicleTypeDetailsController.importOnSubmit(testDraftId, i, v)
       ).toString
     )
 
@@ -114,7 +114,7 @@ class ConfirmVehicleTypeDetailsViewSpec extends SpecBase with Matchers with Befo
 
       Seq("make", "model", "derivative", "trim", "bodyType").foreach { field =>
         val link = changeLinkFor(doc, label(field))
-        link.attr("href") mustEqual routes.AddVehicleDetailsCarController.supplierOnPageLoad(s, v, CheckMode).url
+        link.attr("href") mustEqual routes.AddVehicleDetailsCarController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url
         link.select(".govuk-visually-hidden").text mustEqual msgs(s"confirmVehicleTypeDetails.$field.change.hidden")
       }
     }
@@ -128,7 +128,7 @@ class ConfirmVehicleTypeDetailsViewSpec extends SpecBase with Matchers with Befo
       keys(lcvDoc) mustEqual Seq(label("make"), label("model"), label("derivative"), label("trim"), label("bodyType"))
       valueFor(lcvDoc, label("bodyType")) mustEqual "panel van"
       changeLinkFor(lcvDoc, label("make")).attr("href") mustEqual
-        routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(s, v, CheckMode).url
+        routes.AddVehicleDetailsLightCommercialController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url
     }
 
     "must render the hcvType value under Body type and a Cab type row, with no Trim or Derivative rows, for a heavy commercial vehicle" in {
@@ -144,7 +144,7 @@ class ConfirmVehicleTypeDetailsViewSpec extends SpecBase with Matchers with Befo
       valueFor(hcvDoc, label("bodyType")) mustEqual "midlift axle tractor"
       valueFor(hcvDoc, label("cabType")) mustEqual "sleeper cab"
       changeLinkFor(hcvDoc, label("cabType")).attr("href") mustEqual
-        routes.AddVehicleDetailsHeavyCommercialController.supplierOnPageLoad(s, v, CheckMode).url
+        routes.AddVehicleDetailsHeavyCommercialController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url
     }
 
     "must render all motorcycle rows with human-readable transmission and fuel type text" in {
@@ -247,7 +247,7 @@ class ConfirmVehicleTypeDetailsViewSpec extends SpecBase with Matchers with Befo
 
       keys(importDoc) mustEqual Seq(label("make"), label("model"), label("derivative"), label("trim"), label("bodyType"))
       changeLinkFor(importDoc, label("make")).attr("href") mustEqual
-        routes.AddVehicleDetailsCarController.importOnPageLoad(i, v, CheckMode).url
+        routes.AddVehicleDetailsCarController.importOnPageLoad(testDraftId, i, v, CheckMode).url
     }
 
     "must render no rows when no vehicle type has been answered" in {
@@ -264,7 +264,7 @@ class ConfirmVehicleTypeDetailsViewSpec extends SpecBase with Matchers with Befo
     }
 
     "must render the same content via the render and f methods" in {
-      val list = ConfirmVehicleTypeDetailsHelper.supplierSummaryList(carAnswers, s, v)
+      val list = ConfirmVehicleTypeDetailsHelper.supplierSummaryList(testDraftId, carAnswers, s, v)
 
       view.render(list, submit, request, msgs).toString must include(msgs("confirmVehicleTypeDetails.heading"))
       view.f(list, submit)(request, msgs).toString      must include(msgs("confirmVehicleTypeDetails.heading"))

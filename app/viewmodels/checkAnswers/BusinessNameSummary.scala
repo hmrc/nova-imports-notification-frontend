@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.notifierdetails.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.notifierdetails.BusinessNamePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.Aliases.Text
@@ -27,13 +27,13 @@ import viewmodels.implicits.*
 
 object BusinessNameSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(BusinessNamePage).map { businessName =>
       SummaryListRowViewModel(
         key = "businessName.checkYourAnswersLabel",
         value = ValueViewModel(Text(businessName)),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.BusinessNameController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.BusinessNameController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("businessName.change.hidden"))
         )
       )

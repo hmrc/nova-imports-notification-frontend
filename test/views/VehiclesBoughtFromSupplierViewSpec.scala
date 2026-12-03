@@ -45,7 +45,8 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
   val formProvider = new AdditionalVehicleFormProvider()
   val form         = formProvider()
 
-  val pageUrl = (pageNumber: Int) => controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(1)).url
+  val pageUrl = (pageNumber: Int) =>
+    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1)).url
 
   override def afterAll(): Unit = {
     Await.result(app.stop(), 10.seconds)
@@ -55,7 +56,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
   private val testVinSummaries: Seq[VehicleVinSummary] =
     Seq.tabulate(15)(i => VehicleVinSummary(VehicleNumber(i + 1), s"Vin ${i + 1}", "model make bodyType"))
   private def render(supplierName: Option[String] = None, vinSummarySeq: Seq[VehicleVinSummary] = Seq.empty): String =
-    view(form, Pager.page(vinSummarySeq, 1), pageUrl, supplierName, SupplierNumber(1), personalTransportUnitUrl).toString
+    view(testDraftId, form, Pager.page(vinSummarySeq, 1), pageUrl, supplierName, SupplierNumber(1), personalTransportUnitUrl).toString
 
   "VehiclesBoughtFromSupplierView" - {
 
@@ -120,7 +121,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
     "must post the form back to this page" in {
       val html = render()
 
-      html must include(s"""action="${routes.VehiclesBoughtFromSupplierController.onSubmit(SupplierNumber(1)).url}"""")
+      html must include(s"""action="${routes.VehiclesBoughtFromSupplierController.onSubmit(testDraftId, SupplierNumber(1)).url}"""")
     }
 
     "must set the page title" in {
@@ -188,7 +189,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
     "must post the form back to this page" in {
       val html = render(None, testVinSummaries)
 
-      html must include(s"""action="${routes.VehiclesBoughtFromSupplierController.onSubmit(SupplierNumber(1)).url}"""")
+      html must include(s"""action="${routes.VehiclesBoughtFromSupplierController.onSubmit(testDraftId, SupplierNumber(1)).url}"""")
     }
 
     "must set the page title" in {
@@ -222,7 +223,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
           )} <span class="govuk-visually-hidden"> $expectedEditHiddenText</span></a>""")
 
         val expectedDeleteLink =
-          controllers.vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(SupplierNumber(1), vinSummary.vehicleNumber).url
+          controllers.vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(testDraftId, SupplierNumber(1), vinSummary.vehicleNumber).url
         val expectedDeleteHiddenText = msgs("vehiclesBoughtFromSupplier.action.delete.hidden").replace("{0}", vinSummary.vin)
         html must include(s"""<a class="govuk-link" href="$expectedDeleteLink">${msgs(
             "vehiclesBoughtFromSupplier.action.delete"
@@ -233,13 +234,13 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
     "must render the page numbers and page change links" in {
       val html = render(None, testVinSummaries).replaceAll("\\s+", " ")
 
-      val expectedPage1Link = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(1)).url
+      val expectedPage1Link = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1)).url
       html must include(
         s"""<a class="govuk-link govuk-pagination__link" href="$expectedPage1Link" aria-label="Page 1" aria-current="page" > 1 </a>"""
       )
-      val expectedPage2Link = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(1)).url
+      val expectedPage2Link = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1)).url
       html must include(s"""<a class="govuk-link govuk-pagination__link" href="$expectedPage2Link" aria-label="Page 2" > 2 </a>""")
-      val expectedNextLink = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(1)).url
+      val expectedNextLink = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1)).url
       html must include(s"""<a class="govuk-link govuk-pagination__link" href="$expectedNextLink" rel="next">""".stripMargin)
     }
 

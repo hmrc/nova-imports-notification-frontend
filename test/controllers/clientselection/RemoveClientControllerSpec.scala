@@ -83,7 +83,7 @@ class RemoveClientControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[UnauthorisedIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(answers))),
+        bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(answers))),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()

@@ -44,8 +44,9 @@ class CheckVinNumbersViewSpec extends SpecBase with Matchers with BeforeAndAfter
     super.afterAll()
   }
 
-  private val vins          = Seq.tabulate(12)(n => s"VIN$n")
-  private val submitCall    = controllers.vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1))
+  private val vins       = Seq.tabulate(12)(n => s"VIN$n")
+  private val submitCall =
+    controllers.vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1))
   private val updateLinkUrl = "/foo/update"
 
   private def render(page: Int = 1, vehicleType: Option[String] = Some("Car"), allVins: Seq[String] = vins): String =

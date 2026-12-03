@@ -57,8 +57,9 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
 
   val answer = "15000"
 
-  lazy val supplierRoute = vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(supplierNumber, vehicleNumber, NormalMode).url
-  lazy val importRoute   = vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(importNumber, vehicleNumber, NormalMode).url
+  lazy val supplierRoute =
+    vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
+  lazy val importRoute = vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(testDraftId, importNumber, vehicleNumber, NormalMode).url
 
   private def withVehicleDetails(answers: UserAnswers): UserAnswers =
     answers
@@ -66,7 +67,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
       .unsafeSet(AddVehicleDetailsHeavyCommercialPage(vehicleNumber), AddVehicleDetailsHeavyCommercial("Make", "Model", "HcvType", "CabType"))
 
   val supplierAnswers: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -82,7 +83,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
   val supplierAnswersWithVehicleDetails: UserAnswers = withVehicleDetails(supplierAnswers)
 
   val importAnswersWithoutVehicleDetails: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, false)
@@ -109,7 +110,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -150,7 +151,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             form,
             None,
-            vehicledetails.routes.TotalAmountPaidController.onSubmitSupplier(supplierNumber, vehicleNumber, NormalMode)
+            vehicledetails.routes.TotalAmountPaidController.onSubmitSupplier(testDraftId, supplierNumber, vehicleNumber, NormalMode)
           )(request, messages(application)).toString
         }
       }
@@ -168,7 +169,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             form.fill(answer),
             None,
-            vehicledetails.routes.TotalAmountPaidController.onSubmitSupplier(supplierNumber, vehicleNumber, NormalMode)
+            vehicledetails.routes.TotalAmountPaidController.onSubmitSupplier(testDraftId, supplierNumber, vehicleNumber, NormalMode)
           )(request, messages(application)).toString
         }
       }
@@ -318,7 +319,10 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
 
         running(application) {
           val request =
-            FakeRequest(GET, vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(SupplierNumber(2), vehicleNumber, NormalMode).url)
+            FakeRequest(
+              GET,
+              vehicledetails.routes.TotalAmountPaidController.onPageLoadSupplier(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
+            )
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
@@ -360,7 +364,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             form,
             VehicleDetailsInset(importAnswers, vehicleNumber)(messages(application)),
-            vehicledetails.routes.TotalAmountPaidController.onSubmitImport(importNumber, vehicleNumber, NormalMode)
+            vehicledetails.routes.TotalAmountPaidController.onSubmitImport(testDraftId, importNumber, vehicleNumber, NormalMode)
           )(request, messages(application)).toString
         }
       }
@@ -378,7 +382,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
           contentAsString(result) mustEqual view(
             form.fill(answer),
             VehicleDetailsInset(userAnswers, vehicleNumber)(messages(application)),
-            vehicledetails.routes.TotalAmountPaidController.onSubmitImport(importNumber, vehicleNumber, NormalMode)
+            vehicledetails.routes.TotalAmountPaidController.onSubmitImport(testDraftId, importNumber, vehicleNumber, NormalMode)
           )(request, messages(application)).toString
         }
       }
@@ -395,7 +399,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
             bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
             bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeVatTraderIdentifierAction],
             bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-            bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(importAnswers))),
+            bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(importAnswers))),
             bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
             bind[SessionRepository].toInstance(mockSessionRepository)
           )
@@ -500,7 +504,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
               bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
               bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeVatTraderIdentifierAction],
               bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-              bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(None))
+              bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(None))
             )
             .build()
 
@@ -540,7 +544,10 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
 
         running(application) {
           val request =
-            FakeRequest(GET, vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(ImportNumber(2), vehicleNumber, NormalMode).url)
+            FakeRequest(
+              GET,
+              vehicledetails.routes.TotalAmountPaidController.onPageLoadImport(testDraftId, ImportNumber(2), vehicleNumber, NormalMode).url
+            )
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
@@ -589,7 +596,7 @@ class TotalAmountPaidControllerSpec extends SpecBase with MockitoSugar {
           bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeVatTraderIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeVatTraderIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-          bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(importAnswers))),
+          bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(importAnswers))),
           bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
           bind[SessionRepository].toInstance(mockSessionRepository)
         )

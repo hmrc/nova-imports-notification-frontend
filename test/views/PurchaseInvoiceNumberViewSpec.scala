@@ -48,7 +48,7 @@ class PurchaseInvoiceNumberViewSpec extends SpecBase with Matchers with BeforeAn
   val form: Form[String] = new PurchaseInvoiceNumberFormProvider()()
 
   private def render(form: Form[String] = form): String =
-    view(form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
+    view(testDraftId, form, SupplierNumber(1), VehicleNumber(1), NormalMode)(request, msgs).toString
 
   "PurchaseInvoiceNumberView" - {
 
@@ -91,7 +91,7 @@ class PurchaseInvoiceNumberViewSpec extends SpecBase with Matchers with BeforeAn
 
     "must post to the purchase invoice number submit route" in {
       Jsoup.parse(render()).select("form").attr("action") mustEqual
-        controllers.vehicledetails.routes.PurchaseInvoiceNumberController.onSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode).url
+        controllers.vehicledetails.routes.PurchaseInvoiceNumberController.onSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode).url
     }
 
     "must show an error summary linking to the input when nothing is entered" in {

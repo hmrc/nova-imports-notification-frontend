@@ -24,7 +24,7 @@ import controllers.routes
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.ImportDetails
 import models.requests.DataRequest
-import models.{ImportNumber, UserAnswers}
+import models.{DraftId, ImportNumber, UserAnswers}
 import pages.*
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
@@ -51,13 +51,13 @@ class ConfirmImportEntryDetailsController @Inject() (
 
   import ConfirmImportEntryDetailsController.*
 
-  def onPageLoad(importNumber: ImportNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)) { implicit request =>
-      Ok(view(request.userAnswers, importNumber))
+  def onPageLoad(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
+      Ok(view(draftId, request.userAnswers, importNumber))
     }
 
-  def onSubmit(importNumber: ImportNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(importService, importNumber)).async { implicit request =>
+  def onSubmit(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
       val sectionId = s"import/${importNumber.value}/details"
 
       val submissionData = for {
@@ -77,7 +77,7 @@ class ConfirmImportEntryDetailsController @Inject() (
             case Right(newVersionId) =>
               sessionRepository
                 .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                .map(_ => Redirect(nextPage(importNumber)))
+                .map(_ => Redirect(nextPage(draftId, importNumber)))
             case Left(error) =>
               logger.warn(s"Failed to update '$sectionId' section for draftId ${draftId.value}: $error")
               Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
@@ -90,8 +90,8 @@ object ConfirmImportEntryDetailsController {
 
   private val formPDateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-  def nextPage(importNumber: ImportNumber): play.api.mvc.Call =
-    controllers.vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(importNumber)
+  def nextPage(draftId: DraftId, importNumber: ImportNumber): play.api.mvc.Call =
+    controllers.vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)
 
   def guardPredicate(importService: ImportService, importNumber: ImportNumber)(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) &&

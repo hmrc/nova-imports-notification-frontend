@@ -35,11 +35,13 @@ class SupplierBusinessOrIndividualSummarySpec extends SpecBase {
       val userAnswers =
         UserAnswers(userAnswersId).unsafeSet(SupplierBusinessOrIndividualPage(SupplierNumber(2)), BusinessOrPrivateIndividual.Business)
 
-      val result = SupplierBusinessOrIndividualSummary.row(userAnswers, SupplierNumber(2)).value
+      val result = SupplierBusinessOrIndividualSummary.row(testDraftId, userAnswers, SupplierNumber(2)).value
 
       result.key.content.asHtml.toString   must include(msgs("supplierBusinessOrIndividual.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("supplierBusinessOrIndividual.radio.business"))
-      result.actions.value.items.head.href mustBe routes.SupplierBusinessOrIndividualController.onPageLoad(SupplierNumber(2), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.SupplierBusinessOrIndividualController
+        .onPageLoad(testDraftId, SupplierNumber(2), CheckMode)
+        .url
     }
 
     "must return a summary row with the correct value when the answer is PrivateIndividual" in {
@@ -48,18 +50,20 @@ class SupplierBusinessOrIndividualSummarySpec extends SpecBase {
         UserAnswers(userAnswersId)
           .unsafeSet(SupplierBusinessOrIndividualPage(SupplierNumber(4)), BusinessOrPrivateIndividual.PrivateIndividual)
 
-      val result = SupplierBusinessOrIndividualSummary.row(userAnswers, SupplierNumber(4)).value
+      val result = SupplierBusinessOrIndividualSummary.row(testDraftId, userAnswers, SupplierNumber(4)).value
 
       result.key.content.asHtml.toString   must include(msgs("supplierBusinessOrIndividual.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("supplierBusinessOrIndividual.radio.privateIndividual"))
-      result.actions.value.items.head.href mustBe routes.SupplierBusinessOrIndividualController.onPageLoad(SupplierNumber(4), CheckMode).url
+      result.actions.value.items.head.href mustBe routes.SupplierBusinessOrIndividualController
+        .onPageLoad(testDraftId, SupplierNumber(4), CheckMode)
+        .url
     }
 
     "must return None when the answer is not present" in {
 
       val userAnswers = UserAnswers(userAnswersId)
 
-      SupplierBusinessOrIndividualSummary.row(userAnswers, SupplierNumber(1)) mustBe None
+      SupplierBusinessOrIndividualSummary.row(testDraftId, userAnswers, SupplierNumber(1)) mustBe None
     }
   }
 }

@@ -21,7 +21,7 @@ import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import forms.CouldNotClaimVatFormProvider
 import models.requests.DataRequest
-import models.{Mode, NovaUserType, SupplierNumber, VehicleNumber}
+import models.{DraftId, Mode, NovaUserType, SupplierNumber, VehicleNumber}
 import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.IsSupplierVatRegisteredPage
@@ -52,19 +52,20 @@ class CouldNotClaimVatController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) { implicit request =>
-      Ok(
-        view(
-          form.withDefault(request.userAnswers.get(CouldNotClaimVatPage(vehicleNumber))),
-          VehicleDetailsInset(request.userAnswers, vehicleNumber),
-          routes.CouldNotClaimVatController.onSubmit(supplierNumber, vehicleNumber, mode)
+  def onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+      implicit request =>
+        Ok(
+          view(
+            form.withDefault(request.userAnswers.get(CouldNotClaimVatPage(vehicleNumber))),
+            VehicleDetailsInset(request.userAnswers, vehicleNumber),
+            routes.CouldNotClaimVatController.onSubmit(draftId, supplierNumber, vehicleNumber, mode)
+          )
         )
-      )
     }
 
-  def onSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
+  def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
       implicit request =>
         val page = CouldNotClaimVatPage(vehicleNumber)
         form
@@ -76,7 +77,7 @@ class CouldNotClaimVatController @Inject() (
                   view(
                     formWithErrors,
                     VehicleDetailsInset(request.userAnswers, vehicleNumber),
-                    routes.CouldNotClaimVatController.onSubmit(supplierNumber, vehicleNumber, mode)
+                    routes.CouldNotClaimVatController.onSubmit(draftId, supplierNumber, vehicleNumber, mode)
                   )
                 )
               ),

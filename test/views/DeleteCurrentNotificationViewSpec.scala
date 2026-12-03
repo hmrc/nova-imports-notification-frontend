@@ -49,58 +49,58 @@ class DeleteCurrentNotificationViewSpec extends SpecBase with Matchers with Befo
   "DeleteCurrentNotificationView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form)(request, msgs).toString
+      val html: String = view(testDraftId, form)(request, msgs).toString
 
       html must include(msgs("deleteCurrentNotification.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form)(request, msgs).toString
+      val html: String = view(testDraftId, form)(request, msgs).toString
 
       html must include(msgs("deleteCurrentNotification.title"))
     }
 
     "must render the heading as the page heading" in {
-      val doc = Jsoup.parse(view(form)(request, msgs).toString)
+      val doc = Jsoup.parse(view(testDraftId, form)(request, msgs).toString)
 
       doc.select("h1.govuk-heading-l").text mustEqual msgs("deleteCurrentNotification.heading")
     }
 
     "must render the heading as a visually hidden fieldset legend" in {
-      val legend = Jsoup.parse(view(form)(request, msgs).toString).select("legend")
+      val legend = Jsoup.parse(view(testDraftId, form)(request, msgs).toString).select("legend")
 
       legend.text mustEqual msgs("deleteCurrentNotification.heading")
       legend.hasClass("govuk-visually-hidden") mustBe true
     }
 
     "must render the paragraph as body copy rather than a hint" in {
-      val doc = Jsoup.parse(view(form)(request, msgs).toString)
+      val doc = Jsoup.parse(view(testDraftId, form)(request, msgs).toString)
 
       doc.select("p.govuk-body").eachText must contain(msgs("deleteCurrentNotification.paragraph"))
       doc.select(".govuk-hint").size mustBe 0
     }
 
     "must render the Yes radio option" in {
-      val html: String = view(form)(request, msgs).toString
+      val html: String = view(testDraftId, form)(request, msgs).toString
 
       html must include(msgs("site.yes"))
     }
 
     "must render the No radio option" in {
-      val html: String = view(form)(request, msgs).toString
+      val html: String = view(testDraftId, form)(request, msgs).toString
 
       html must include(msgs("site.no"))
     }
 
     "must render the Continue button" in {
-      val html: String = view(form)(request, msgs).toString
+      val html: String = view(testDraftId, form)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm)(request, msgs).toString
 
       html must include(msgs("deleteCurrentNotification.error.required"))
     }

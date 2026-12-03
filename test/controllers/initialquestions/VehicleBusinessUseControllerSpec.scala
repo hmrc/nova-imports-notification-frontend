@@ -200,7 +200,7 @@ class VehicleBusinessUseControllerSpec extends SpecBase with MockitoSugar {
           bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[UnauthorisedIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-          bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswersWithVehicleFromEu)))
+          bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(userAnswersWithVehicleFromEu)))
         )
         .build()
 
@@ -224,7 +224,7 @@ class VehicleBusinessUseControllerSpec extends SpecBase with MockitoSugar {
           bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[UnauthorisedIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-          bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswersWithVehicleFromEu)))
+          bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(userAnswersWithVehicleFromEu)))
         )
         .build()
 

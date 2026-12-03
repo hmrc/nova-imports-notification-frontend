@@ -40,15 +40,15 @@ class AboutYourDetailsControllerSpec extends SpecBase with MockitoSugar {
 
   def onwardRoute: Call = Call("GET", "/foo")
 
-  private lazy val aboutYourDetailsRoute = notifierdetails.routes.AboutYourDetailsController.onPageLoad().url
+  private lazy val aboutYourDetailsRoute = notifierdetails.routes.AboutYourDetailsController.onPageLoad(testDraftId).url
 
   private val answersWithNtlAndDraft = emptyUserAnswers
     .unsafeSet(NotificationTaskListPage, true)
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
 
   private val answersWithNtlButNoDraft = emptyUserAnswers.unsafeSet(NotificationTaskListPage, true)
 
-  private val answersWithDraftButNoNtl = emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+  private val answersWithDraftButNoNtl = emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)
 
   "AboutYourDetailsController" - {
 
@@ -118,7 +118,7 @@ class AboutYourDetailsControllerSpec extends SpecBase with MockitoSugar {
             bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[UnauthorisedIdentifierAction],
             bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
             bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-            bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(answersWithNtlAndDraft)))
+            bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(answersWithNtlAndDraft)))
           )
           .build()
 

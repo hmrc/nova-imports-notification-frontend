@@ -33,12 +33,12 @@ import views.html.UpdateVehicleSpreadsheetView
 
 class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
 
-  private lazy val pageRoute = vehicledetails.routes.UpdateVehicleSpreadsheetController.onPageLoad().url
+  private lazy val pageRoute = vehicledetails.routes.UpdateVehicleSpreadsheetController.onPageLoad(testDraftId).url
 
   private val form = new UpdateVehicleSpreadsheetFormProvider()()
 
   private val answersWithDraftIdAndEuAnswer: UserAnswers =
-    emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001")).unsafeSet(VehicleFromEuPage, true)
+    emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId).unsafeSet(VehicleFromEuPage, true)
 
   private val agentAnswersWithClient: UserAnswers =
     answersWithDraftIdAndEuAnswer.unsafeSet(AgentSelectedClientPage, AgentSelectedClient("700011916", Some("Client Co")))
@@ -52,7 +52,7 @@ class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers))
       )
       .build()
 
@@ -69,7 +69,7 @@ class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
           val view    = application.injector.instanceOf[UpdateVehicleSpreadsheetView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view(form)(request, messages(application)).toString
+          contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
         }
       }
 
@@ -117,7 +117,7 @@ class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
       }
 
       "must redirect to Unauthorised when the vehicle from EU question has not been answered" in {
-        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("DRAFT-001"))))
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(emptyUserAnswers.unsafeSet(DraftIdPage, testDraftId)))
 
         running(application) {
           val result = route(application, FakeRequest(GET, pageRoute)).value
@@ -160,7 +160,9 @@ class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(restart = true).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetController
+            .onPageLoad(testDraftId, restart = true)
+            .url
         }
       }
 
@@ -172,7 +174,7 @@ class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad().url
+          redirectLocation(result).value mustEqual vehicledetails.routes.CheckVehicleSpreadsheetDetailsController.onPageLoad(testDraftId).url
         }
       }
 
@@ -186,7 +188,7 @@ class UpdateVehicleSpreadsheetControllerSpec extends SpecBase {
           val result    = route(application, request).value
 
           status(result) mustEqual BAD_REQUEST
-          contentAsString(result) mustEqual view(boundForm)(request, messages(application)).toString
+          contentAsString(result) mustEqual view(testDraftId, boundForm)(request, messages(application)).toString
           contentAsString(result) must include(messages(application)("updateVehicleSpreadsheet.error.required"))
         }
       }

@@ -48,7 +48,7 @@ class ImportEntryNumberViewSpec extends SpecBase with Matchers with BeforeAndAft
   val form: Form[String] = new ImportEntryNumberFormProvider()()
 
   private def render(form: Form[String] = form): String =
-    view(form, ImportNumber(1), NormalMode)(request, msgs).toString
+    view(testDraftId, form, ImportNumber(1), NormalMode)(request, msgs).toString
 
   "ImportEntryNumberView" - {
 
@@ -81,7 +81,7 @@ class ImportEntryNumberViewSpec extends SpecBase with Matchers with BeforeAndAft
 
     "must post to the AVD-IE1.0 submit route for import 1" in {
       Jsoup.parse(render()).select("form").attr("action") mustEqual
-        controllers.vehicledetails.routes.ImportEntryNumberController.onSubmit(ImportNumber(1), NormalMode).url
+        controllers.vehicledetails.routes.ImportEntryNumberController.onSubmit(testDraftId, ImportNumber(1), NormalMode).url
     }
 
     "must render the continue button" in {

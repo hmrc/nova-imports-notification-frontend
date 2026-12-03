@@ -26,14 +26,14 @@
         govukButton: GovukButton
 )
 
-@(form: Form[?], importNumber: ImportNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[?], importNumber: ImportNumber, mode: Mode)(implicit request: Request[?], messages: Messages)
 
 @layout(
     pageTitle = title(form, messages("importEntryDate.title")),
     showBackLink = true
 ) {
 
-    @formHelper(action = routes.ImportEntryDateController.onSubmit(importNumber, mode)) {
+    @formHelper(action = routes.ImportEntryDateController.onSubmit(draftId, importNumber, mode)) {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value" -> "value.day")))

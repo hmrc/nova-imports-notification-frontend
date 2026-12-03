@@ -48,11 +48,11 @@ class UploadVinNumbersControllerSpec extends SpecBase with MockitoSugar {
   private val i = ImportNumber(1)
   private val v = VehicleNumber(1)
 
-  private lazy val supplierRoute        = vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(s, v, restart = false).url
-  private lazy val supplierRestartRoute = vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(s, v, restart = true).url
-  private lazy val importRoute          = vehicledetails.routes.UploadVinNumbersController.importOnPageLoad(i, v, restart = false).url
+  private lazy val supplierRoute        = vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(testDraftId, s, v, restart = false).url
+  private lazy val supplierRestartRoute = vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(testDraftId, s, v, restart = true).url
+  private lazy val importRoute          = vehicledetails.routes.UploadVinNumbersController.importOnPageLoad(testDraftId, i, v, restart = false).url
 
-  private val draftId    = DraftId("DRAFT-001")
+  private val draftId    = testDraftId
   private val carDetails = AddVehicleDetailsCar("Land Rover", "Discovery 4", "3.0TD", "XS", "station wagon")
 
   private val uploadTracking = CreateUploadTrackingResponse(
@@ -107,7 +107,7 @@ class UploadVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
@@ -135,8 +135,10 @@ class UploadVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         verify(connector).createVinUploadTracking(
           eqTo(draftId),
           eqTo(None),
-          eqTo(s"http://localhost:10300${vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(s, v).url}"),
-          eqTo(s"http://localhost:10300${vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(s, v, restart = false).url}")
+          eqTo(s"http://localhost:10300${vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(testDraftId, s, v).url}"),
+          eqTo(
+            s"http://localhost:10300${vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(testDraftId, s, v, restart = false).url}"
+          )
         )(using any[HeaderCarrier])
       }
     }
@@ -151,7 +153,7 @@ class UploadVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, FakeRequest(GET, supplierRoute)).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(s, v).url
+        redirectLocation(result).value mustEqual vehicledetails.routes.VinUploadStatusController.supplierOnPageLoad(testDraftId, s, v).url
         verify(connector, never).createVinUploadTracking(any[DraftId], any[Option[Boolean]], any[String], any[String])(using any[HeaderCarrier])
       }
     }

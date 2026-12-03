@@ -16,19 +16,19 @@
 
 package viewmodels.checkAnswers
 
-import models.{ImportNumber, UserAnswers}
+import models.{DraftId, ImportNumber, UserAnswers}
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
 import viewmodels.govuk.summarylist.*
 
 object ConfirmImportEntryDetailsHelper {
 
-  def buildSummaryList(answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages): SummaryList =
-    SummaryListViewModel(rows = buildRows(answers, importNumber))
+  def buildSummaryList(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages): SummaryList =
+    SummaryListViewModel(rows = buildRows(draftId, answers, importNumber))
 
-  private def buildRows(answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages) =
+  private def buildRows(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber)(implicit messages: Messages) =
     Seq(
-      ImportEntryNumberSummary.row(answers, importNumber),
-      ImportEntryDateSummary.row(answers, importNumber)
+      ImportEntryNumberSummary.row(draftId, answers, importNumber),
+      ImportEntryDateSummary.row(draftId, answers, importNumber)
     ).flatten
 }

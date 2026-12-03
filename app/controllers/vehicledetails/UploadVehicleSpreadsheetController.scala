@@ -44,8 +44,8 @@ class UploadVehicleSpreadsheetController @Inject() (
     extends BaseController
     with Logging {
 
-  def onPageLoad(restart: Boolean): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(guardPredicate).async { implicit request =>
+  def onPageLoad(draftId: DraftId, restart: Boolean): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       val draftId = request.userAnswers.get(DraftIdPage).get
 
       val discardExisting =
@@ -62,7 +62,7 @@ class UploadVehicleSpreadsheetController @Inject() (
           case Right(summary) if summary.kind != "SPREADSHEET" =>
             renderUploadForm(draftId)
           case Right(summary) if summary.fileStatus != "AWAITING_UPLOAD" =>
-            Future.successful(Redirect(controllers.vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad()))
+            Future.successful(Redirect(controllers.vehicledetails.routes.VehicleSpreadsheetUploadController.onPageLoad(draftId)))
           case Right(_) =>
             renderUploadForm(draftId)
           case Left(GetFileUploadSummaryError.NotFound) =>
@@ -79,13 +79,21 @@ class UploadVehicleSpreadsheetController @Inject() (
   private def renderUploadForm(draftId: DraftId)(implicit request: DataRequest[?]): Future[Result] = {
     val uploadError = request.getQueryString("errorCode").map(SpreadsheetUploadError.fromUpscanErrorCode)
 
-    connector.createUploadTracking(draftId, request.userAnswers.get(AmendSubmittedNotificationPage)).map {
-      case Right(uploadTracking) =>
-        Ok(view(uploadTracking.uploadUrl, uploadTracking.fields, appConfig.multipleVehiclesSpreadsheetsUrl, uploadError))
-      case Left(error) =>
-        logger.warn(s"Could not start a vehicle spreadsheet upload: $error")
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-    }
+    // Upscan sends the browser back to these, so they name the draft too
+    connector
+      .createUploadTracking(
+        draftId,
+        request.userAnswers.get(AmendSubmittedNotificationPage),
+        successRedirect = s"${appConfig.host}${routes.VehicleSpreadsheetUploadController.onPageLoad(draftId).url}",
+        errorRedirect = s"${appConfig.host}${routes.UploadVehicleSpreadsheetController.onPageLoad(draftId).url}"
+      )
+      .map {
+        case Right(uploadTracking) =>
+          Ok(view(uploadTracking.uploadUrl, uploadTracking.fields, appConfig.multipleVehiclesSpreadsheetsUrl, uploadError))
+        case Left(error) =>
+          logger.warn(s"Could not start a vehicle spreadsheet upload: $error")
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
   }
 }
 

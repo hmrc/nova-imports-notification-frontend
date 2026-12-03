@@ -50,7 +50,7 @@ class DateOfFirstRegistrationKnownViewSpec extends SpecBase with Matchers with B
   val form = new DateOfFirstRegistrationKnownFormProvider()()
 
   private val submitCall =
-    controllers.vehicledetails.routes.DateOfFirstRegistrationKnownController.onSubmit(ImportNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.DateOfFirstRegistrationKnownController.onSubmit(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
 
   private def doc(f: Form[Boolean] = form): Document = Jsoup.parse(view(f, submitCall)(request, msgs).toString)
 

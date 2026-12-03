@@ -34,20 +34,20 @@ class PhoneNumberSummarySpec extends SpecBase {
       val userAnswers =
         UserAnswers(userAnswersId).set(PhoneNumberPage, ContactNumbers(Some("01632 960 001"), Some("07700 900 982"))).success.value
 
-      val result = PhoneNumberSummary.row(userAnswers).value
+      val result = PhoneNumberSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       result.key.content.asHtml.toString must include(msgs("phoneNumber.checkYourAnswersLabel"))
       value                              must include("01632 960 001")
       value                              must include("07700 900 982")
       value                              must include("<br>")
-      result.actions.value.items.head.href mustBe routes.PhoneNumberController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PhoneNumberController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return a summary row with only the phone number when no mobile number is present" in {
       val userAnswers = UserAnswers(userAnswersId).set(PhoneNumberPage, ContactNumbers(Some("01632 960 001"), None)).success.value
 
-      val result = PhoneNumberSummary.row(userAnswers).value
+      val result = PhoneNumberSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       value must include("01632 960 001")
@@ -57,7 +57,7 @@ class PhoneNumberSummarySpec extends SpecBase {
     "must return a summary row with only the mobile number when no phone number is present" in {
       val userAnswers = UserAnswers(userAnswersId).set(PhoneNumberPage, ContactNumbers(None, Some("07700 900 982"))).success.value
 
-      val result = PhoneNumberSummary.row(userAnswers).value
+      val result = PhoneNumberSummary.row(testDraftId, userAnswers).value
       val value  = result.value.content.asHtml.toString
 
       value must include("07700 900 982")
@@ -65,7 +65,7 @@ class PhoneNumberSummarySpec extends SpecBase {
     }
 
     "must return None when the answer is not present" in {
-      PhoneNumberSummary.row(UserAnswers(userAnswersId)) mustBe None
+      PhoneNumberSummary.row(testDraftId, UserAnswers(userAnswersId)) mustBe None
     }
   }
 }

@@ -50,7 +50,7 @@ class VatReliefViewSpec extends SpecBase with Matchers with BeforeAndAfterAll {
   val form: Form[Boolean] = new VatReliefFormProvider()()
 
   val postAction: Call =
-    controllers.vehicledetails.routes.VatReliefController.supplierOnSubmit(SupplierNumber(1), VehicleNumber(1), NormalMode)
+    controllers.vehicledetails.routes.VatReliefController.supplierOnSubmit(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
 
   val vehicleDetails: InsetText = InsetTextViewModel("Vehicle details: <strong>Make Model BodyType</strong>")
 

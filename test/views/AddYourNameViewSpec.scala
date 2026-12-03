@@ -49,64 +49,64 @@ class AddYourNameViewSpec extends SpecBase with Matchers with BeforeAndAfterAll 
   "AddYourNameView" - {
 
     "must render the page title" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("addYourName.title"))
     }
 
     "must render the caption" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("addYourName.caption"))
     }
 
     "must render the heading" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("addYourName.heading"))
     }
 
     "must render the titleField" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("addYourName.titleField"))
     }
 
     "must render the firstName" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("addYourName.firstName"))
     }
 
     "must render the lastName" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("addYourName.lastName"))
     }
 
     "must render the Continue button" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("site.continue"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("title" -> "", "firstName" -> "", "lastName" -> ""))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include("govuk-error-summary")
       html must include(msgs("addYourName.titleField.error.required"))
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(form, NormalMode, request, msgs).toString
+      val html: String = view.render(testDraftId, form, NormalMode, request, msgs).toString
 
       html must include(msgs("addYourName.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(form, NormalMode)(request, msgs).toString
+      val html: String = view.f(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("addYourName.heading"))
     }

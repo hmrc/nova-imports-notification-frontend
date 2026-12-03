@@ -47,13 +47,13 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
   val importNumber = ImportNumber(1)
 
   lazy val confirmImportEntryDetailsRoute =
-    vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(importNumber).url
+    vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(testDraftId, importNumber).url
 
   lazy val importTwoRoute =
-    vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(ImportNumber(2)).url
+    vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(testDraftId, ImportNumber(2)).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(DraftVersionIdPage, 1L)
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(ImportEntryNumberPage(importNumber), "12GB3456ACD789EF21")
@@ -67,7 +67,7 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
-        bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
       )
       .build()
 
@@ -105,7 +105,7 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
           val view = application.injector.instanceOf[ConfirmImportEntryDetailsView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view(userAnswersWithGuardData, importNumber)(request, messages(application)).toString
+          contentAsString(result) mustEqual view(testDraftId, userAnswersWithGuardData, importNumber)(request, messages(application)).toString
         }
       }
 
@@ -241,7 +241,7 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
-            vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(importNumber).url
+            vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber).url
         }
       }
 

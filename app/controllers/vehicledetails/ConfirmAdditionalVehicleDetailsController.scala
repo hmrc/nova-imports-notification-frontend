@@ -58,36 +58,39 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
 
   import ConfirmAdditionalVehicleDetailsController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
-          ConfirmAdditionalVehicleDetailsHelper.supplierSummaryList(request.userAnswers, supplierNumber, vehicleNumber, appConfig.currencies),
-          routes.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(supplierNumber, vehicleNumber)
+          ConfirmAdditionalVehicleDetailsHelper
+            .supplierSummaryList(draftId, request.userAnswers, supplierNumber, vehicleNumber, appConfig.currencies),
+          routes.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber)
         )
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      handlePageLoad(
-        ConfirmAdditionalVehicleDetailsHelper.importSummaryList(request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
-        routes.ConfirmAdditionalVehicleDetailsController.importOnSubmit(importNumber, vehicleNumber)
-      )
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        handlePageLoad(
+          ConfirmAdditionalVehicleDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
+          routes.ConfirmAdditionalVehicleDetailsController.importOnSubmit(draftId, importNumber, vehicleNumber)
+        )
     }
 
-  def supplierOnSubmit(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handleSubmit(
           SupplierJourney,
           supplierNumber.value,
           vehicleNumber,
           supplierFields(request.userAnswers, supplierNumber, vehicleNumber)
         )
-    }
+      }
 
-  def importOnSubmit(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handleSubmit(
           ImportJourney,
@@ -125,7 +128,7 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
                   case Right(newVersionId) =>
                     sessionRepository
                       .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                      .map(_ => Redirect(nextPage(journey, groupNumber, vehicleNumber, request.userAnswers, numberOfVehicles)))
+                      .map(_ => Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, numberOfVehicles)))
                   case Left(error) =>
                     logger.warn(s"Failed to update the additional-information sections for draftId ${draftId.value}: $error")
                     failure
@@ -153,6 +156,7 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
     }
 
   private def nextPage(
+    draftId: DraftId,
     journey: String,
     groupNumber: Int,
     vehicleNumber: VehicleNumber,
@@ -161,13 +165,13 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
   ): Call =
     (journey, answers.get(VehicleFromEuPage), oneMultiVehicle) match {
       case (SupplierJourney, Some(true), OneMultiVehicle.One) =>
-        routes.VehiclesBoughtFromSupplierController.onPageLoad(SupplierNumber(groupNumber))
+        routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber))
       case (ImportJourney, Some(false), OneMultiVehicle.One) =>
         controllers.routes.LandingPageController.onPageLoad() // TODO: navigate to AVD-IE5.0 when built
       case (SupplierJourney, Some(true), OneMultiVehicle.More) =>
-        routes.VehicleIdentificationNumbersController.supplierOnPageLoad(SupplierNumber(groupNumber), vehicleNumber)
+        routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, SupplierNumber(groupNumber), vehicleNumber)
       case (ImportJourney, Some(false), OneMultiVehicle.More) =>
-        routes.VehicleIdentificationNumbersController.importOnPageLoad(ImportNumber(groupNumber), vehicleNumber)
+        routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, ImportNumber(groupNumber), vehicleNumber)
       case _ =>
         controllers.routes.LandingPageController.onPageLoad()
     }

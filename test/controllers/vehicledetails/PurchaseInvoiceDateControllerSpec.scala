@@ -50,10 +50,10 @@ class PurchaseInvoiceDateControllerSpec extends SpecBase with MockitoSugar {
   val answer: LocalDate = LocalDate.of(2026, 3, 27)
 
   lazy val purchaseInvoiceDateRoute =
-    vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(supplierNumber, vehicleNumber, NormalMode).url
+    vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .set(DraftIdPage, DraftId("DRAFT-001"))
+    .set(DraftIdPage, testDraftId)
     .success
     .value
     .set(VehicleFromEuPage, true)
@@ -109,7 +109,7 @@ class PurchaseInvoiceDateControllerSpec extends SpecBase with MockitoSugar {
         val form = new PurchaseInvoiceDateFormProvider()()(messages(application))
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, supplierNumber, vehicleNumber, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -131,7 +131,7 @@ class PurchaseInvoiceDateControllerSpec extends SpecBase with MockitoSugar {
         val form = new PurchaseInvoiceDateFormProvider()()(messages(application))
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(answer), supplierNumber, vehicleNumber, NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(answer), supplierNumber, vehicleNumber, NormalMode)(
           request,
           messages(application)
         ).toString
@@ -321,7 +321,7 @@ class PurchaseInvoiceDateControllerSpec extends SpecBase with MockitoSugar {
     "must redirect to Unauthorised for a GET when AVD3.0 has not been answered for vehicle 1" in {
 
       val answers = emptyUserAnswers
-        .set(DraftIdPage, DraftId("DRAFT-001"))
+        .set(DraftIdPage, testDraftId)
         .success
         .value
         .set(VehicleFromEuPage, true)
@@ -352,7 +352,10 @@ class PurchaseInvoiceDateControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(GET, vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(SupplierNumber(2), vehicleNumber, NormalMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(testDraftId, SupplierNumber(2), vehicleNumber, NormalMode).url
+          )
 
         val result = route(application, request).value
 
@@ -367,7 +370,10 @@ class PurchaseInvoiceDateControllerSpec extends SpecBase with MockitoSugar {
 
       running(application) {
         val request =
-          FakeRequest(GET, vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(supplierNumber, VehicleNumber(999), NormalMode).url)
+          FakeRequest(
+            GET,
+            vehicledetails.routes.PurchaseInvoiceDateController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(999), NormalMode).url
+          )
 
         val result = route(application, request).value
 

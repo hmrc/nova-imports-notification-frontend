@@ -20,7 +20,7 @@ import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import models.requests.DataRequest
-import models.{ImportNumber, SupplierNumber, VehicleNumber}
+import models.{DraftId, ImportNumber, SupplierNumber, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
 import play.api.mvc.*
@@ -40,16 +40,17 @@ class AddingMultipleVehiclesErrorController @Inject() (
 
   import AddingMultipleVehiclesErrorController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
-        Ok(view(routes.VehiclesBoughtFromSupplierController.onPageLoad(supplierNumber)))
+        Ok(view(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)))
     }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) { implicit request =>
-      // TODO: navigate to AVD-IE5.0 when built
-      Ok(view(controllers.routes.LandingPageController.onPageLoad()))
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
+      implicit request =>
+        // TODO: navigate to AVD-IE5.0 when built
+        Ok(view(controllers.routes.LandingPageController.onPageLoad()))
     }
 }
 

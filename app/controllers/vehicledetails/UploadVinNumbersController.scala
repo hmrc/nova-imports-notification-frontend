@@ -50,24 +50,25 @@ class UploadVinNumbersController @Inject() (
 
   import UploadVinNumbersController.*
 
-  def supplierOnPageLoad(supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, restart: Boolean): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)).async {
-      implicit request =>
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, restart: Boolean): Action[AnyContent] =
+    actions
+      .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
+      .async { implicit request =>
         handlePageLoad(
           restart,
-          statusPage = routes.VinUploadStatusController.supplierOnPageLoad(supplierNumber, vehicleNumber),
-          selfPage = routes.UploadVinNumbersController.supplierOnPageLoad(supplierNumber, vehicleNumber, restart = false),
+          statusPage = routes.VinUploadStatusController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber),
+          selfPage = routes.UploadVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, restart = false),
           vehicleNumber
         )
-    }
+      }
 
-  def importOnPageLoad(importNumber: ImportNumber, vehicleNumber: VehicleNumber, restart: Boolean): Action[AnyContent] =
-    actions.authAndGetDataWithUserTypeGuard(importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, restart: Boolean): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)).async {
       implicit request =>
         handlePageLoad(
           restart,
-          statusPage = routes.VinUploadStatusController.importOnPageLoad(importNumber, vehicleNumber),
-          selfPage = routes.UploadVinNumbersController.importOnPageLoad(importNumber, vehicleNumber, restart = false),
+          statusPage = routes.VinUploadStatusController.importOnPageLoad(draftId, importNumber, vehicleNumber),
+          selfPage = routes.UploadVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, restart = false),
           vehicleNumber
         )
     }

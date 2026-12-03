@@ -66,11 +66,11 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val addressLookupFrontendBaseUrl: String =
     configuration.get[Service]("microservice.services.address-lookup-frontend").baseUrl
 
-  def addressLookupCallbackUrl(journey: AddressJourney): String = {
+  def addressLookupCallbackUrl(draftId: models.DraftId, journey: AddressJourney): String = {
     val path = journey match {
-      case AddressJourney.Notifier         => controllers.routes.AddressLookupCallbackController.callback(None).url
-      case AddressJourney.Supplier(number) => controllers.routes.AddressLookupCallbackController.supplierCallback(number, None).url
-      case AddressJourney.Purchaser        => controllers.routes.AddressLookupCallbackController.purchaserCallback(None).url
+      case AddressJourney.Notifier         => controllers.routes.AddressLookupCallbackController.callback(draftId, None).url
+      case AddressJourney.Supplier(number) => controllers.routes.AddressLookupCallbackController.supplierCallback(draftId, number, None).url
+      case AddressJourney.Purchaser        => controllers.routes.AddressLookupCallbackController.purchaserCallback(draftId, None).url
     }
     s"$host$path"
   }

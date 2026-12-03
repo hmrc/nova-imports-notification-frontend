@@ -25,7 +25,7 @@
         govukButton: GovukButton
 )
 
-@(form: Form[_], supplierNumber: SupplierNumber, mode: Mode, purchaserDetails: SummaryList)(implicit request: Request[_], messages: Messages)
+@(draftId: DraftId, form: Form[_], supplierNumber: SupplierNumber, mode: Mode, purchaserDetails: SummaryList)(implicit request: Request[_], messages: Messages)
 
 @questionHeading = {
     <h2 class="govuk-fieldset__heading">@messages("usePurchaserDetailsAsSupplier.question")</h2>
@@ -33,7 +33,7 @@
 
 @layout(pageTitle = title(form, messages("usePurchaserDetailsAsSupplier.title"))) {
 
-    @formHelper(action = routes.UsePurchaserDetailsAsSupplierController.onSubmit(supplierNumber, mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.UsePurchaserDetailsAsSupplierController.onSubmit(draftId, supplierNumber, mode), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))

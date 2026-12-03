@@ -47,12 +47,12 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
   private val form         = formProvider()
 
   private lazy val deleteCurrentNotificationPageLoadRoute =
-    notification.routes.DeleteCurrentNotificationController.onPageLoad().url
+    notification.routes.DeleteCurrentNotificationController.onPageLoad(testDraftId).url
   private def deleteCurrentNotificationSubmitRoute() =
-    notification.routes.DeleteCurrentNotificationController.onPageLoad().url
+    notification.routes.DeleteCurrentNotificationController.onPageLoad(testDraftId).url
 
   private val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
-    .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+    .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
     .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
@@ -86,7 +86,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
           bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
           bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-          bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(Some(userAnswers)))
+          bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
         )
         .build()
 
@@ -105,7 +105,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val view    = application.injector.instanceOf[DeleteCurrentNotificationView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
       }
     }
 
@@ -122,7 +122,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
-        verify(connector).deleteDraftNotification(eqTo(DraftId("DRAFT-001")), eqTo(None))(using any[HeaderCarrier])
+        verify(connector).deleteDraftNotification(eqTo(testDraftId), eqTo(None))(using any[HeaderCarrier])
       }
     }
 
@@ -138,8 +138,8 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoadCurrentDraft().url
-        verify(connector, never).deleteDraftNotification(eqTo(DraftId("DRAFT-001")), any())(using any[HeaderCarrier])
+        redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        verify(connector, never).deleteDraftNotification(eqTo(testDraftId), any())(using any[HeaderCarrier])
       }
     }
 
@@ -157,7 +157,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val result    = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm)(request, messages(application)).toString
       }
     }
 
@@ -244,7 +244,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET if IQ1 was answered No for data guard" in {
 
       val answersIq1No = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, false)
 
       val application = applicationBuilder(userAnswers = Some(answersIq1No)).build()
@@ -290,7 +290,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must return OK for a GET when VAT-registered organisation has required answers" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleBusinessUsePage, true)
         .unsafeSet(VehicleFromEuPage, false)
 
@@ -305,14 +305,14 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val view   = application.injector.instanceOf[DeleteCurrentNotificationView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised for a GET when VAT-registered organisation has no answer for VehicleBusinessUsePage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
 
       val (application, _, _) =
         applicationWithMockRepository(answers, identifierAction = classOf[FakeVatTraderIdentifierAction])
@@ -331,7 +331,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must return OK for a GET when Non-VAT-registered organisation has required answers" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
         .unsafeSet(NotifyingAsPurchaserPage, Purchaser)
@@ -347,14 +347,14 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val view   = application.injector.instanceOf[DeleteCurrentNotificationView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised for a GET when Non-VAT-registered organisation has no answer for VehicleFromEuPage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
         .unsafeSet(NotifyingAsPurchaserPage, Purchaser)
 
@@ -375,7 +375,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET when Non-VAT-registered organisation has no answer for BusinessOrPrivatePage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(NotifyingAsPurchaserPage, Purchaser)
 
@@ -396,7 +396,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET when Non-VAT-registered organisation has no answer for NotifyingAsPurchaserPage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
 
@@ -417,7 +417,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must return OK for a GET when an Agent without clients has required answers" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
         .unsafeSet(NotifyingAsPurchaserPage, Purchaser)
@@ -433,14 +433,14 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val view   = application.injector.instanceOf[DeleteCurrentNotificationView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
       }
     }
 
     "must return OK for a GET when an Agent with a selected client has required answers" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AgentSelectedClientPage, AgentSelectedClient(vrn = "123456789", name = Some("Client Ltd")))
         .unsafeSet(VehicleFromEuPage, false)
         .unsafeSet(AgentClientVehicleBusinessUsePage, true)
@@ -456,14 +456,14 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         val view   = application.injector.instanceOf[DeleteCurrentNotificationView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
       }
     }
 
     "must redirect to Unauthorised for a GET when an Agent with a selected client has no answer for AgentClientVehicleBusinessUsePage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AgentSelectedClientPage, AgentSelectedClient(vrn = "123456789", name = Some("Client Ltd")))
         .unsafeSet(VehicleFromEuPage, true)
 
@@ -484,7 +484,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET when an Agent with a selected client has no answer for VehicleFromEuPage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(AgentSelectedClientPage, AgentSelectedClient(vrn = "123456789", name = Some("Client Ltd")))
         .unsafeSet(AgentClientVehicleBusinessUsePage, true)
 
@@ -505,7 +505,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET when an Agent without clients has no answer for VehicleFromEuPage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
         .unsafeSet(NotifyingAsPurchaserPage, Purchaser)
 
@@ -526,7 +526,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET when an Agent without clients has no answer for BusinessOrPrivatePage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(NotifyingAsPurchaserPage, Purchaser)
 
@@ -547,7 +547,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
     "must redirect to Unauthorised for a GET when an Agent without clients has no answer for NotifyingAsPurchaserPage" in {
 
       val answers: UserAnswers = emptyUserAnswers
-        .unsafeSet(DraftIdPage, DraftId("DRAFT-001"))
+        .unsafeSet(DraftIdPage, testDraftId)
         .unsafeSet(VehicleFromEuPage, true)
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
 
