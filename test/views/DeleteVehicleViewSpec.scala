@@ -71,7 +71,7 @@ class DeleteVehicleViewSpec extends SpecBase with Matchers with BeforeAndAfterAl
     }
 
     "must escape the vehicle details" in {
-      render(Seq("deleteVehicle.make" -> "<script>")).select(".govuk-inset-text b").first.text mustEqual "<script>"
+      render(Seq("deleteVehicle.make" -> "<script>")).select(".govuk-inset-text strong").first.text mustEqual "<script>"
     }
 
     "must not render the inset text when there are no vehicle details" in {
@@ -81,7 +81,7 @@ class DeleteVehicleViewSpec extends SpecBase with Matchers with BeforeAndAfterAl
     "must render the question as the legend with yes and no options" in {
       val doc = render()
 
-      doc.select("legend").text mustEqual "Are you sure you want to delete this vehicle?"
+      doc.select("legend").get(1).text mustEqual "Are you sure you want to delete this vehicle?"
       doc.select("input[type=radio]").eachAttr("value") must contain theSameElementsInOrderAs Seq("true", "false")
     }
 
