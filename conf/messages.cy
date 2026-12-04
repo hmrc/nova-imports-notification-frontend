@@ -2127,3 +2127,14 @@ confirmAdditionalVehicleDetails.areYouClaimingRelief.label = Are you claiming re
 confirmAdditionalVehicleDetails.areYouClaimingRelief.change.hidden = whether you are claiming VAT relief for the vehicle
 confirmAdditionalVehicleDetails.reasonForClaimingRelief.label = Why are you claiming relief from VAT for the vehicle?
 confirmAdditionalVehicleDetails.reasonForClaimingRelief.change.hidden = why you are claiming VAT relief for the vehicle
+
+####################################################################################
+# C-AVD4.0 - Check the details for the vehicle with VIN                            #
+####################################################################################
+# TODO: Welsh translations to be supplied by content team.
+confirmVehicleDetailsWithVin.title = Check the details for the vehicle with this VIN
+confirmVehicleDetailsWithVin.heading = Check the details for the vehicle with VIN {0}
+confirmVehicleDetailsWithVin.caption = Add vehicle details
+confirmVehicleDetailsWithVin.vehicleDetails.heading = Vehicle details
+confirmVehicleDetailsWithVin.vehicleTypeDetails.heading = Vehicle type details
+confirmVehicleDetailsWithVin.additionalVehicleDetails.heading = Additional vehicle details
