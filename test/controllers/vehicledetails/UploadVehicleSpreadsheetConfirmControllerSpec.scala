@@ -166,7 +166,7 @@ class UploadVehicleSpreadsheetConfirmControllerSpec extends SpecBase {
         }
       }
 
-      "must redirect to AVD13.0a when No is selected" in {
+      "must redirect to AVD13.0a when No is selected and IQ1.0 was answered Yes" in {
         val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(agentAnswersWithClient))
 
         running(application) {
@@ -175,6 +175,19 @@ class UploadVehicleSpreadsheetConfirmControllerSpec extends SpecBase {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must redirect to the landing page when No is selected and IQ1.0 was answered No" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(agentAnswersWithClient.unsafeSet(VehicleFromEuPage, false)))
+
+        running(application) {
+          val request = FakeRequest(POST, pageRoute).withFormUrlEncodedBody("value" -> "false")
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+//          TODO: update to AVD-IE6.0 when built
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
         }
       }
 

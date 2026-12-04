@@ -673,7 +673,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must redirect to UVS1.0 when upload a vehicle spreadsheet is selected" in {
+      "must redirect to AVD14.0 when upload a vehicle spreadsheet is selected" in {
 
         val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
 
@@ -683,7 +683,7 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetConfirmController.onPageLoad(testDraftId).url
         }
       }
 
