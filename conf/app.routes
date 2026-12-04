@@ -153,6 +153,9 @@ POST        /notification/:draftId/vehicles-brought-from-eu                     
 
 GET         /notification/:draftId/upload-vehicle-spreadsheet                                                                                         controllers.vehicledetails.UploadVehicleSpreadsheetController.onPageLoad(draftId: DraftId, restart: Boolean ?= false)
 
+GET         /notification/:draftId/upload-vehicle-spreadsheet-confirm                                                                               controllers.vehicledetails.UploadVehicleSpreadsheetConfirmController.onPageLoad(draftId: DraftId)
+POST        /notification/:draftId/upload-vehicle-spreadsheet-confirm                                                                               controllers.vehicledetails.UploadVehicleSpreadsheetConfirmController.onSubmit(draftId: DraftId)
+
 GET         /notification/:draftId/vehicle-spreadsheet-upload                                                                                         controllers.vehicledetails.VehicleSpreadsheetUploadController.onPageLoad(draftId: DraftId, remove: Boolean ?= false)
 GET         /notification/:draftId/vehicle-spreadsheet-upload/summary                                                                                 controllers.vehicledetails.VehicleSpreadsheetUploadController.status(draftId: DraftId)
 
