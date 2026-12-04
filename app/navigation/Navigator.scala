@@ -655,8 +655,11 @@ class Navigator @Inject() () {
       case None        =>
         userAnswers.get(DraftIdPage) match {
           case Some(draftId) if mode == NormalMode => normalRoutes(using draftId)(page)(userAnswers, userType)
-          case Some(draftId)                       => checkRouteMap(using draftId)(page)(userAnswers, userType)
-          case None                                => routes.JourneyRecoveryController.onPageLoad()
+          case Some(draftId)                       =>
+            ConfirmVehicleDetailsWithVinJourney
+              .editModeRoute(draftId, userAnswers, page)
+              .getOrElse(checkRouteMap(using draftId)(page)(userAnswers, userType))
+          case None => routes.JourneyRecoveryController.onPageLoad()
         }
     }
   }

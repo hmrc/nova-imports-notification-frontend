@@ -216,7 +216,9 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
         html must include(s"""<td class="govuk-table__cell" >${vinSummary.vin}</td>""")
         html must include(s"""<td class="govuk-table__cell" >${vinSummary.description}</td>""")
 
-        val expectedEditLink       = controllers.routes.LandingPageController.onPageLoad().url
+        val expectedEditLink = controllers.vehicledetails.routes.ConfirmVehicleDetailsWithVinController
+          .supplierOnPageLoad(testDraftId, SupplierNumber(1), vinSummary.vehicleNumber)
+          .url
         val expectedEditHiddenText = msgs("vehiclesBoughtFromSupplier.action.edit.hidden").replace("{0}", vinSummary.vin)
         html must include(s"""<a class="govuk-link" href="$expectedEditLink">${msgs(
             "vehiclesBoughtFromSupplier.action.edit"
