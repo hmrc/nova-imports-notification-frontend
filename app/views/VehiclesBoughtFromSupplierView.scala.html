@@ -36,10 +36,7 @@
 @(draftId: DraftId, form: Form[_], vehicles: PageOf[VehicleVinSummary], urlForPage: Int => String, supplierName: Option[String], supplierNumber: SupplierNumber, personalTransportUnitUrl: String)(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
-    
-    @* TODO: link to the C-AVD4.0 page when built for edit *@
-
-    <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad().url">@messages("vehiclesBoughtFromSupplier.action.edit")
+    <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.edit")
         <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.edit.hidden", vehicle.vin)</span></a>
     <span class="table-link-separator" aria-hidden="true"> | </span>
     <a class="govuk-link" href="@routes.DeleteVehicleController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.delete")
