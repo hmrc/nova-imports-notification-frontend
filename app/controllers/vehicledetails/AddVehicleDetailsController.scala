@@ -127,7 +127,7 @@ class AddVehicleDetailsController @Inject() (
           {
             case AddVehicleDetailsWithSuppliers.BySupplier    => addAnotherSupplierAndRedirect(draftId)
             case AddVehicleDetailsWithSuppliers.BySpreadsheet =>
-              Future.successful(Redirect(routes.UploadVehicleSpreadsheetController.onPageLoad(draftId)))
+              Future.successful(Redirect(routes.UploadVehicleSpreadsheetConfirmController.onPageLoad(draftId)))
             case AddVehicleDetailsWithSuppliers.NoMoreVehicles =>
               Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
           }
