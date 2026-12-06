@@ -30,7 +30,7 @@ final case class NumberOfVehiclesPage(vehicleNumber: VehicleNumber) extends Ques
 
   override def cleanup(value: Option[NumberOfVehicles], userAnswers: UserAnswers): Try[UserAnswers] =
     value match {
-      case Some(number) if number.oneMultiVehicle == OneMultiVehicle.One =>
+      case Some(number) if number.oneMultiVehicle == OneMultiVehicle.More =>
         userAnswers.remove(VehicleIdentificationNumberPage(vehicleNumber))
       case _ => super.cleanup(value, userAnswers)
     }

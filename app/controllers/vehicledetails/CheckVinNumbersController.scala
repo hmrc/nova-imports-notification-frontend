@@ -28,6 +28,7 @@ import play.api.Logging
 import play.api.i18n.Messages
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
+import repositories.SessionRepository
 import services.{ImportService, SupplierService, UserDataService, VehicleService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
@@ -41,6 +42,7 @@ class CheckVinNumbersController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   actions: Actions,
   connector: NovaImportsBackendConnector,
+  sessionRepository: SessionRepository,
   supplierService: SupplierService,
   importService: ImportService,
   vehicleService: VehicleService,
@@ -139,17 +141,21 @@ class CheckVinNumbersController @Inject() (
                     val sections = fanOutSections(journey, groupNumber, base, vins)
                     connector.replaceVehicleSections(draftId, sections, versionIdAfterMultiplicationSave).flatMap {
                       case Right(newVersionId) =>
-                        userDataService.retrieveAndStoreDraftNotification(draftId, request.userAnswers, request.userContext).flatMap {
-                          case Left(error) =>
-                            logger.warn(s"Failed to retrieve draft notification for draftId ${draftId.value}: $error")
-                            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+                        sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, newVersionId).flatMap { ans =>
+                          userDataService.retrieveAndStoreDraftNotification(draftId, ans, request.userContext).flatMap {
+                            case Left(error) =>
+                              logger.warn(s"Failed to retrieve draft notification for draftId ${draftId.value}: $error")
+                              Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
 
-                          case Right(updatedAnswers) =>
-                            Future.successful(Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber))))
+                            case Right(updatedAnswers) =>
+                              Future.successful(Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber))))
+                          }
                         }
                       case Left(error) =>
                         logger.warn(s"Failed to save the multiplied vehicle sections for draftId ${draftId.value}: $error")
-                        failureRecovery
+                        sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, versionIdAfterMultiplicationSave).flatMap { ans =>
+                          failureRecovery
+                        }
                     }
                   case Left(error) =>
                     logger.warn(s"Failed to update '$multipleVehiclesSectionId' for draftId ${draftId.value}: $error")

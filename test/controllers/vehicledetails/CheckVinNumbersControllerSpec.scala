@@ -299,20 +299,24 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to There is a problem when saving the fanned-out sections fails" in {
+    "must redirect to There is a problem when saving the fanned-out sections fails and update answers with new version id" in {
       val connector = mock[NovaImportsBackendConnector]
       when(connector.getDraftNotification(any[DraftId])(using any[HeaderCarrier]))
         .thenReturn(Future.successful(Right(draftNotification(baseVehicleSections("supplier", 1, 1, additionalInformation = false)))))
       when(connector.updateDraftSection(any[DraftId], any[String], any[JsObject])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(4L)))
       when(connector.replaceVehicleSections(any[DraftId], any[Map[String, JsObject]], any[Long])(using any[HeaderCarrier]))
         .thenReturn(Future.successful(Left(UpdateSectionError.UpstreamError(500, "boom"))))
-      val app = application(Some(supplierWithVins), connector)
+
+      val repository = stubSessionRepository(supplierBase)
+      val app = application(Some(supplierWithVins), connector, repository)
 
       running(app) {
         val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(repository).setPage(answersCaptor.capture(), eqTo(DraftVersionIdPage), eqTo(4L))(any())
       }
     }
 

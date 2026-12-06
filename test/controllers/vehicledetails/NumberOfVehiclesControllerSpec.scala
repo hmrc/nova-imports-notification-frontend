@@ -190,9 +190,10 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must save 'more than one vehicle' with the given count to the session and redirect" in {
+      "must save 'more than one vehicle' with the given count to the session, clear VehicleIdentificationNumber and redirect" in {
         val repository = stubSessionRepository
-        val app        = application(Some(supplierBase), repository)
+        val ans = supplierBase.unsafeSet(VehicleIdentificationNumberPage(v), "VinToClear123")
+        val app        = application(Some(ans), repository)
 
         running(app) {
           val request =
@@ -200,13 +201,14 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController
-            .supplierOnPageLoad(testDraftId, s, v)
+          redirectLocation(result).value mustEqual vehicledetails.routes.DateOfArrivalController
+            .supplierOnPageLoad(testDraftId, s, v, NormalMode)
             .url
 
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(repository).set(captor.capture())
           captor.getValue.get(NumberOfVehiclesPage(v)) mustEqual Some(NumberOfVehicles(OneMultiVehicle.More, Some(5)))
+          captor.getValue.get(VehicleIdentificationNumberPage(v)) mustEqual None
         }
       }
 

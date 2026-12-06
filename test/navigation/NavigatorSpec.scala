@@ -904,18 +904,18 @@ class NavigatorSpec extends SpecBase {
           vehicledetails.routes.VehicleIdentificationNumberController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
       }
 
-      "must go from NumberOfVehiclesPage AVD10.0 to VehicleIdentificationNumbersController AMV1.0 (supplier) when more than one vehicle is selected" in {
+      "must go from NumberOfVehiclesPage AVD10.0 to DateOfArrival AVD10.3 (supplier) when more than one vehicle is selected" in {
         val page = NumberOfVehiclesPage(VehicleNumber(1))
         val ua   = supplierVehicle.unsafeSet(page, NumberOfVehicles(OneMultiVehicle.More, Some(5)))
         navigator.nextPage(page, NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
-          vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1))
+          vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1), NormalMode)
       }
 
-      "must go from NumberOfVehiclesPage AVD10.0 to VehicleIdentificationNumbersController AMV1.0 (import) when more than one vehicle is selected" in {
+      "must go from NumberOfVehiclesPage AVD10.0 to DateOfArrival AVD10.3 (import) when more than one vehicle is selected" in {
         val page = NumberOfVehiclesPage(VehicleNumber(1))
         val ua   = importVehicle.unsafeSet(page, NumberOfVehicles(OneMultiVehicle.More, Some(5)))
         navigator.nextPage(page, NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
-          vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1))
+          vehicledetails.routes.DateOfArrivalController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1), NormalMode)
       }
 
       "must go from NumberOfVehiclesPage AVD10.0 to JourneyRecovery when no answer is found" in {
@@ -2161,14 +2161,16 @@ class NavigatorSpec extends SpecBase {
           navigator.nextPage(VehicleRegistrationNumberKnownPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe importConfirm3
         }
 
-        "must go from NumberOfVehiclesPage AVD10.0 to C-AVD3.0 (supplier) when one vehicle is selected" in {
+        "must go from NumberOfVehiclesPage AVD10.0 to VehicleIdentificationNumber AVD10.1 (supplier) when one vehicle is selected" in {
           val ua = supplierVehicle.unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.One, None))
-          navigator.nextPage(NumberOfVehiclesPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe supplierConfirm3
+          navigator.nextPage(NumberOfVehiclesPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.VehicleIdentificationNumberController.supplierOnPageLoad(testDraftId, SupplierNumber(1), v, CheckMode)
         }
 
-        "must go from NumberOfVehiclesPage AVD10.0 to C-AVD3.0 (import) when one vehicle is selected" in {
+        "must go from NumberOfVehiclesPage AVD10.0 to VehicleIdentificationNumber AVD10.1 (import) when one vehicle is selected" in {
           val ua = importVehicle.unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.One, None))
-          navigator.nextPage(NumberOfVehiclesPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe importConfirm3
+          navigator.nextPage(NumberOfVehiclesPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.VehicleIdentificationNumberController.importOnPageLoad(testDraftId, ImportNumber(1), v, CheckMode)
         }
 
         "must go from TotalAmountPaidPage AVD7.0 to C-AVD3.0 for an import vehicle" in {

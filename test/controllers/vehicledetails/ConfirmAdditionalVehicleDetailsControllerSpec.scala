@@ -261,7 +261,7 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         )
       }
 
-      "must list every VIN and show no change links when more than one vehicle was selected on AVD10.0" in {
+      "must list every VIN and show change links when more than one vehicle was selected on AVD10.0" in {
         val doc = page(application(Some(supplierMultipleVehicles)), supplierRoute)
 
         rows(doc) mustEqual Seq(
@@ -271,7 +271,15 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
           "Are you claiming relief from VAT for the vehicle?" -> "No"
         )
         doc.select(".govuk-summary-list__row").get(1).select(".govuk-summary-list__value br").size mustEqual 1
-        changeLinks(doc) mustBe empty
+        changeLinks(doc) mustBe Seq(
+          "how many vehicles this notification is for" -> vehicledetails.routes.NumberOfVehiclesController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url,
+          "mileage" -> vehicledetails.routes.MileageController.supplierOnPageLoad(testDraftId, s, v, CheckMode).url,
+          "whether you are claiming VAT relief for the vehicle" -> vehicledetails.routes.VatReliefController
+            .supplierOnPageLoad(testDraftId, s, v, CheckMode)
+            .url
+        )
       }
 
       "must show every answered additional vehicle detail in order with supplier change links" in {
@@ -433,6 +441,20 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
     }
 
     "data guard" - {
+
+      "must redirect to ERR1.0 when multiple vehicles have been fanned out on AMV4.0" in {
+        val answers = supplierOneVehicle
+          .unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.More, Some(2)))
+          .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1), "2" -> Json.obj("supplierNumber" -> 1)))
+        Seq(GET -> supplierRoute, POST -> supplierSubmitRoute, GET -> importRoute, POST -> importSubmitRoute).foreach { case (method, url) =>
+          val app = application(Some(answers))
+          running(app) {
+            val result = route(app, FakeRequest(method, url)).value
+            status(result) mustEqual SEE_OTHER
+            redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+          }
+        }
+      }
 
       "must redirect to ERR1.0 on GET and POST when there is no draftId" in {
         val answers = supplierOneVehicle.remove(DraftIdPage).success.value
@@ -636,57 +658,14 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         }
       }
 
-      "must call F4 for every multiplied vehicle in turn, keeping each VIN and passing on the versionId from the previous call" in {
-        def multiplied(vin: String) =
-          Json.obj("vehicleIdNumber" -> vin, "confirmVehicleIdNumber" -> vin, "oneOrMultipleVehicls" -> "Multiple")
-        val draftNotification = draftWith(
-          "supplier/1/vehicle/2/additional-information" -> multiplied("VIN00000000000002"),
-          "supplier/1/vehicle/1/additional-information" -> multiplied("VIN00000000000001"),
-          "supplier/2/vehicle/1/additional-information" -> multiplied("OTHERSUPPLIER0001")
-        )
-        val connector  = connectorReturning(draftNotification, 4L, 5L)
+      "must return ok and redirect when continuing if the answer to Number of Vehicles is 'More than one'" in {
         val repository = stubSessionRepository(supplierMultipleVehicles)
-        val app        = application(Some(supplierMultipleVehicles), connector, repository)
-
-        running(app) {
-          status(route(app, FakeRequest(POST, supplierSubmitRoute)).value) mustEqual SEE_OTHER
-
-          val calls = capturedBodies(connector, 2)
-          calls.map(_._1) mustEqual Seq("supplier/1/vehicle/1/additional-information", "supplier/1/vehicle/2/additional-information")
-          calls.map { case (_, body) => (body \ "vehicleIdNumber").as[String] } mustEqual Seq("VIN00000000000001", "VIN00000000000002")
-          calls.map { case (_, body) => (body \ "versionId").as[Long] } mustEqual Seq(3L, 4L)
-          calls.foreach { case (_, body) =>
-            (body \ "oneOrMultipleVehicls").as[String] mustEqual "Multiple"
-            (body \ "mileage").as[String] mustEqual "25000"
-          }
-          verify(repository).setPage(any(), eqTo(DraftVersionIdPage), eqTo(5L))(any())
-        }
-      }
-
-      "must stop at the first F4 failure and route to the There is a problem page" in {
-        def multiplied(vin: String) = Json.obj("vehicleIdNumber" -> vin, "oneOrMultipleVehicls" -> "Multiple")
-        val connector               = mock[NovaImportsBackendConnector]
-        when(connector.getDraftNotification(any())(any[HeaderCarrier])).thenReturn(
-          Future.successful(
-            Right(
-              draftWith(
-                "supplier/1/vehicle/1/additional-information" -> multiplied("VIN00000000000001"),
-                "supplier/1/vehicle/2/additional-information" -> multiplied("VIN00000000000002")
-              )
-            )
-          )
-        )
-        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
-          .thenReturn(Future.successful(Left(UpdateSectionError.UpstreamError(400, "bad"))))
-        val repository = mock[SessionRepository]
-        val app        = application(Some(supplierMultipleVehicles), connector, repository)
+        val app        = application(Some(supplierMultipleVehicles), mock[NovaImportsBackendConnector], repository)
 
         running(app) {
           val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          capturedBodies(connector, 1)
-          verify(repository, never()).setPage(any(), any(), any())(any())
+          redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, s, v).url
         }
       }
 
@@ -695,17 +674,6 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         when(connector.getDraftNotification(any())(any[HeaderCarrier]))
           .thenReturn(Future.successful(Left(GetDraftNotificationError.NotFound)))
         val app = application(Some(supplierOneVehicle), connector)
-
-        running(app) {
-          val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          verify(connector, never()).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
-        }
-      }
-
-      "must route to the There is a problem page when more than one vehicle was selected but no multiplied vehicles are in formp" in {
-        val connector = connectorReturning(draftWith(supplierSectionId -> Json.obj("vehicleIdNumber" -> "X")))
-        val app       = application(Some(supplierMultipleVehicles), connector)
 
         running(app) {
           val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
