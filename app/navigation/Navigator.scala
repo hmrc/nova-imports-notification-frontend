@@ -531,7 +531,18 @@ class Navigator @Inject() () {
     case page: NotificationReferencePage =>
       (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
     case page: NumberOfVehiclesPage =>
-      (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
+      (userAnswers, _) =>
+        (
+          userAnswers.get(page).map(_.oneMultiVehicle),
+          userAnswers.vehicleSupplierNumber(page.vehicleNumber),
+          userAnswers.vehicleImportNumber(page.vehicleNumber)
+        ) match {
+          case (Some(OneMultiVehicle.One), _, _) =>
+            vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, CheckMode)
+          case (Some(OneMultiVehicle.More), _, _) =>
+            confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
+        }
     case page: VehicleRegistrationNumberKnownPage =>
       (userAnswers, _) =>
         (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber)) match {

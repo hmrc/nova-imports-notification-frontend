@@ -16,13 +16,22 @@
 
 package pages.sections.vehicledetails
 
-import models.{NumberOfVehicles, VehicleNumber}
+import models.{NumberOfVehicles, OneMultiVehicle, UserAnswers, VehicleNumber}
 import pages.QuestionPage
 import play.api.libs.json.JsPath
+
+import scala.util.Try
 
 final case class NumberOfVehiclesPage(vehicleNumber: VehicleNumber) extends QuestionPage[NumberOfVehicles] {
 
   override def path: JsPath = JsPath \ "vehicles" \ vehicleNumber.value.toString \ "details" \ toString
 
   override def toString: String = "numberOfVehicles"
+
+  override def cleanup(value: Option[NumberOfVehicles], userAnswers: UserAnswers): Try[UserAnswers] =
+    value match {
+      case Some(number) if number.oneMultiVehicle == OneMultiVehicle.One =>
+        userAnswers.remove(VehicleIdentificationNumberPage(vehicleNumber))
+      case _ => super.cleanup(value, userAnswers)
+    }
 }

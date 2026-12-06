@@ -221,7 +221,8 @@ object ConfirmAdditionalVehicleDetailsController {
       supplierService.numberHasValues(request.userAnswers, supplierNumber) &&
       vehicleService.belongsToSupplier(request.userAnswers, vehicleNumber, supplierNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
-      vehicleService.countForSupplier(request.userAnswers, supplierNumber) <= 1 &&
+      (request.userAnswers.get(NumberOfVehiclesPage(vehicleNumber)).exists(num => num.oneMultiVehicle == OneMultiVehicle.One)
+        || vehicleService.countForSupplier(request.userAnswers, supplierNumber) <= 1) &&
       request.userAnswers.get(VatReliefPage(vehicleNumber)).isDefined
 
   def importGuardPredicate(
@@ -235,7 +236,8 @@ object ConfirmAdditionalVehicleDetailsController {
       importService.numberHasValues(request.userAnswers, importNumber) &&
       vehicleService.belongsToImport(request.userAnswers, vehicleNumber, importNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
-      vehicleService.countForImport(request.userAnswers, importNumber) <= 1 &&
+      (request.userAnswers.get(NumberOfVehiclesPage(vehicleNumber)).exists(num => num.oneMultiVehicle == OneMultiVehicle.One) ||
+        vehicleService.countForImport(request.userAnswers, importNumber) <= 1) &&
       request.userAnswers.get(VatReliefPage(vehicleNumber)).isDefined
 
   def supplierFields(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): JsObject = {
