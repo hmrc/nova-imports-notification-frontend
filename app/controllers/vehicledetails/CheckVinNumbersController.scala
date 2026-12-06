@@ -16,12 +16,12 @@
 
 package controllers.vehicledetails
 
-import connectors.NovaImportsBackendConnector
+import connectors.{GetDraftNotificationError, NovaImportsBackendConnector}
 import controllers.BaseController
 import controllers.actions.Actions
 import controllers.vehicledetails.UploadVinNumbersController.{importGuardPredicate, supplierGuardPredicate}
 import models.requests.DataRequest
-import models.{AddVehicleType, DraftId, ImportNumber, SupplierNumber, VehicleNumber}
+import models.{AddVehicleType, DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
 import pages.sections.vehicledetails.{AddVehicleTypePage, NumberOfVehiclesPage}
 import pages.{DraftIdPage, DraftVersionIdPage, ValidatedVinListPage}
 import play.api.Logging
@@ -29,7 +29,7 @@ import play.api.i18n.Messages
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
-import services.{ImportService, SupplierService, VehicleService}
+import services.{ImportService, SupplierService, UserDataService, VehicleService}
 import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 import viewmodels.Pager
@@ -42,11 +42,11 @@ class CheckVinNumbersController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   actions: Actions,
   connector: NovaImportsBackendConnector,
-  sessionRepository: SessionRepository,
   supplierService: SupplierService,
   importService: ImportService,
   vehicleService: VehicleService,
-  view: CheckVinNumbersView
+  view: CheckVinNumbersView,
+  userDataService: UserDataService
 )(implicit ec: ExecutionContext)
     extends BaseController
     with Logging {
@@ -137,12 +137,16 @@ class CheckVinNumbersController @Inject() (
 
                 connector.updateDraftSection(draftId, multipleVehiclesSectionId, multipleVehiclesSection).flatMap {
                   case Right(versionIdAfterMultiplicationSave) =>
-                    val sections = preserveOtherJourneySections(notification.sections, journey, groupNumber, vehicleNumber) ++
-                      fanOutSections(journey, groupNumber, base, vins)
+                    val sections = fanOutSections(journey, groupNumber, base, vins)
                     connector.replaceVehicleSections(draftId, sections, versionIdAfterMultiplicationSave).flatMap {
                       case Right(newVersionId) =>
-                        sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, newVersionId).map { _ =>
-                          Redirect(controllers.routes.LandingPageController.onPageLoad()) // TODO: navigate to AVD10.3 when built
+                        userDataService.retrieveAndStoreDraftNotification(draftId, request.userAnswers, request.userContext).flatMap {
+                          case Left(error) =>
+                            logger.warn(s"Failed to retrieve draft notification for draftId ${draftId.value}: $error")
+                            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+
+                          case Right(updatedAnswers) =>
+                            Future.successful(Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber))))
                         }
                       case Left(error) =>
                         logger.warn(s"Failed to save the multiplied vehicle sections for draftId ${draftId.value}: $error")

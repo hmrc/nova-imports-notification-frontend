@@ -72,7 +72,8 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
-          ConfirmAdditionalVehicleDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
+          ConfirmAdditionalVehicleDetailsHelper
+            .importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
           routes.ConfirmAdditionalVehicleDetailsController.importOnSubmit(draftId, importNumber, vehicleNumber)
         )
     }
@@ -116,10 +117,12 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
       request.userAnswers.get(DraftVersionIdPage),
       oneMultiVehicle
     ) match {
-      case (Some(draftId), Some(versionId), Some(numberOfVehicles)) =>
+      case (Some(draftId), _, Some(OneMultiVehicle.More)) =>
+        Future.successful(Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, OneMultiVehicle.More)))
+      case (Some(draftId), Some(versionId), Some(OneMultiVehicle.One)) =>
         backendConnector.getDraftNotification(draftId).flatMap {
           case Right(draft) =>
-            sectionsToUpdate(draft.sections, journey, groupNumber, vehicleNumber, numberOfVehicles, fields) match {
+            sectionsToUpdate(draft.sections, journey, groupNumber, vehicleNumber, OneMultiVehicle.One, fields) match {
               case Nil =>
                 logger.warn(s"No additional-information sections to update for draftId ${draftId.value}, $journey/$groupNumber")
                 failure
@@ -128,7 +131,7 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
                   case Right(newVersionId) =>
                     sessionRepository
                       .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                      .map(_ => Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, numberOfVehicles)))
+                      .map(_ => Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, OneMultiVehicle.One)))
                   case Left(error) =>
                     logger.warn(s"Failed to update the additional-information sections for draftId ${draftId.value}: $error")
                     failure
@@ -218,6 +221,7 @@ object ConfirmAdditionalVehicleDetailsController {
       supplierService.numberHasValues(request.userAnswers, supplierNumber) &&
       vehicleService.belongsToSupplier(request.userAnswers, vehicleNumber, supplierNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
+      vehicleService.countForSupplier(request.userAnswers, supplierNumber) <= 1 &&
       request.userAnswers.get(VatReliefPage(vehicleNumber)).isDefined
 
   def importGuardPredicate(
@@ -231,6 +235,7 @@ object ConfirmAdditionalVehicleDetailsController {
       importService.numberHasValues(request.userAnswers, importNumber) &&
       vehicleService.belongsToImport(request.userAnswers, vehicleNumber, importNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
+      vehicleService.countForImport(request.userAnswers, importNumber) <= 1 &&
       request.userAnswers.get(VatReliefPage(vehicleNumber)).isDefined
 
   def supplierFields(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): JsObject = {
