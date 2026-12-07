@@ -117,12 +117,10 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
       request.userAnswers.get(DraftVersionIdPage),
       oneMultiVehicle
     ) match {
-      case (Some(draftId), _, Some(OneMultiVehicle.More)) =>
-        Future.successful(Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, OneMultiVehicle.More)))
-      case (Some(draftId), Some(versionId), Some(OneMultiVehicle.One)) =>
+      case (Some(draftId), Some(versionId), Some(numberOfVehicles)) =>
         backendConnector.getDraftNotification(draftId).flatMap {
           case Right(draft) =>
-            sectionsToUpdate(draft.sections, journey, groupNumber, vehicleNumber, OneMultiVehicle.One, fields) match {
+            sectionsToUpdate(draft.sections, journey, groupNumber, vehicleNumber, numberOfVehicles, fields) match {
               case Nil =>
                 logger.warn(s"No additional-information sections to update for draftId ${draftId.value}, $journey/$groupNumber")
                 failure
@@ -131,7 +129,7 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
                   case Right(newVersionId) =>
                     sessionRepository
                       .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                      .map(_ => Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, OneMultiVehicle.One)))
+                      .map(_ => Redirect(nextPage(draftId, journey, groupNumber, vehicleNumber, request.userAnswers, numberOfVehicles)))
                   case Left(error) =>
                     logger.warn(s"Failed to update the additional-information sections for draftId ${draftId.value}: $error")
                     failure
@@ -309,12 +307,7 @@ object ConfirmAdditionalVehicleDetailsController {
       number.toInt -> section.data.getOrElse(Json.obj())
     }
 
-    val targets: Seq[(Int, JsObject)] = oneMultiVehicle match {
-      case OneMultiVehicle.More =>
-        existing.toSeq.filter { case (_, data) => (data \ OneOrMultipleVehiclesKey).asOpt[String].contains(Multiple) }.sortBy(_._1)
-      case OneMultiVehicle.One =>
-        Seq(vehicleNumber.value -> existing.getOrElse(vehicleNumber.value, Json.obj()))
-    }
+    val targets: Seq[(Int, JsObject)] = Seq(vehicleNumber.value -> existing.getOrElse(vehicleNumber.value, Json.obj()))
 
     targets.map { case (number, data) =>
       s"$journey/$groupNumber/vehicle/$number/additional-information" ->

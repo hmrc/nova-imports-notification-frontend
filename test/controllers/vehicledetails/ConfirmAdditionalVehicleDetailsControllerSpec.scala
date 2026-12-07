@@ -658,16 +658,40 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         }
       }
 
-      "must return ok and redirect when continuing if the answer to Number of Vehicles is 'More than one'" in {
-        val repository = stubSessionRepository(supplierMultipleVehicles)
-        val app        = application(Some(supplierMultipleVehicles), mock[NovaImportsBackendConnector], repository)
+      "must call F4 once for Many vehicles, keeping unrelated formp keys and replacing the ones this page owns, then save the new versionId" in {
+        val existing = Json.obj(
+          "euMemberStates"        -> "AT,BE",
+          "mileage"               -> "1",
+          "mileageUnits"          -> "KM",
+          "notificationReference" -> "NOVA26E000000"
+        )
+
+        val ans        = supplierOneVehicle.unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.More, Some(3)))
+        val connector  = connectorReturning(draftWith(supplierSectionId -> existing), 4L)
+        val repository = stubSessionRepository(ans)
+        val app        = application(Some(ans), connector, repository)
 
         running(app) {
           val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
+
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController
             .supplierOnPageLoad(testDraftId, s, v)
             .url
+
+          capturedBodies(connector, 1) mustEqual Seq(
+            supplierSectionId -> Json.obj(
+              "euMemberStates"          -> "AT,BE",
+              "isAmendment"             -> false,
+              "oneOrMultipleVehicls"    -> "Multiple",
+              "mileage"                 -> "25000",
+              "mileageUnits"            -> "MILES",
+              "areYouClaimingRelief"    -> false,
+              "isSupplierVatRegistered" -> true,
+              "versionId"               -> 3L
+            )
+          )
+          verify(repository).setPage(any(), eqTo(DraftVersionIdPage), eqTo(4L))(any())
         }
       }
 
