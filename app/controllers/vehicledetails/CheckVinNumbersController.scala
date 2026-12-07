@@ -209,7 +209,12 @@ object CheckVinNumbersController {
     val baseVehiclePaths = Set(
       s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/type",
       s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/details",
-      s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/additional-information"
+      s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/additional-information",
+      s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/multiple-vins",
+      s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/multiple-vehicles",
+      s"$journey/$groupNumber/self-supply",
+      s"$journey/$groupNumber/multiple-vins",
+      s"$journey/$groupNumber/multiple-vehicles"
     )
     sections.view
       .filterKeys(formDataId => formDataId.startsWith(s"$journey/") && !baseVehiclePaths.contains(formDataId))
