@@ -30,7 +30,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
 import pages.sections.vehicledetails.*
-import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage, ValidatedVinListPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -188,6 +188,27 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
         verify(repository).setPage(any(), eqTo(ConfirmVehicleDetailsWithVinPage(vehicleNumber)), eqTo(true))(any())
       }
 
+      "must show the vehicle's own VIN from the session for a GET" in {
+
+        val answers = supplierAnswers
+          .unsafeSet(NumberOfVehiclesPage(vehicleNumber), NumberOfVehicles(OneMultiVehicle.More, Some(2)))
+          .unsafeSet(ValidatedVinListPage, Seq(vin, "1ABCD2E03FG456702"))
+          .unsafeSet(VehicleIdentificationNumberPage(vehicleNumber), vin)
+
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answers))
+
+        running(application) {
+          val result  = route(application, FakeRequest(GET, supplierRoute)).value
+          val content = contentAsString(result)
+
+          status(result) mustEqual OK
+          content must include(
+            vehicledetails.routes.VehicleIdentificationNumberController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode).url
+          )
+          content must not include "1ABCD2E03FG456702"
+        }
+      }
+
       "must return OK for a GET from a private individual" in {
         mustReturnOk(applicationFor(classOf[FakeIdentifierAction], Some(supplierAnswers)), supplierRoute)
       }
@@ -342,6 +363,28 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
 
           (sentAdditionalInformation \ "versionId").as[Long] mustEqual 4L
           (sentAdditionalInformation \ "vehicleIdNumber").as[String] mustEqual vin
+        }
+      }
+
+      "must save the vehicle's own VIN in the session to FormP when there is no AVD10.0 answer for a POST" in {
+
+        val connector   = connectorReturning(Right(4L))
+        val answers     = supplierAnswers.remove(NumberOfVehiclesPage(vehicleNumber)).success.value
+        val application = applicationForSubmit(Some(answers), connector)
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, supplierRoute)).value
+          status(result) mustEqual SEE_OTHER
+
+          val additionalInformationCaptor = ArgumentCaptor.forClass(classOf[JsObject])
+          verify(connector)
+            .updateDraftSection(any[DraftId], eqTo("supplier/1/vehicle/1/additional-information"), additionalInformationCaptor.capture())(
+              any[HeaderCarrier]
+            )
+          val sentAdditionalInformation = additionalInformationCaptor.getValue
+
+          (sentAdditionalInformation \ "vehicleIdNumber").as[String] mustEqual vin
+          (sentAdditionalInformation \ "confirmVehicleIdNumber").as[String] mustEqual vin
         }
       }
 
