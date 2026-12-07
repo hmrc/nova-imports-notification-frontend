@@ -2194,14 +2194,14 @@ class NavigatorSpec extends SpecBase {
         val page = NumberOfVehiclesPage(VehicleNumber(1))
         val ua   = supplierVehicle.unsafeSet(page, NumberOfVehicles(OneMultiVehicle.More, Some(5)))
         navigator.nextPage(page, CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
-          vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1))
+          vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1))
       }
 
       "must go from NumberOfVehiclesPage AVD10.0 to VehicleIdentificationNumbersController AMV1.0 (import) when more than one vehicle is selected" in {
         val page = NumberOfVehiclesPage(VehicleNumber(1))
         val ua   = importVehicle.unsafeSet(page, NumberOfVehicles(OneMultiVehicle.More, Some(5)))
         navigator.nextPage(page, CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
-          vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1))
+          vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1))
       }
 
       "must go from NumberOfVehiclesPage AVD10.0 to JourneyRecovery when no answer is found" in {
