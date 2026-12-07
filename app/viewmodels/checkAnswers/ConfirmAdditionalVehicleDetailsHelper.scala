@@ -136,7 +136,7 @@ object ConfirmAdditionalVehicleDetailsHelper {
     val vehicleFromEu     = answers.get(VehicleFromEuPage)
     val registrationKnown = answers.get(VehicleRegistrationNumberKnownPage(vehicleNumber))
 
-    def change(call: Call): Option[Call] = Option.when(oneVehicle)(call)
+    def change(call: Call): Option[Call] = Some(call)
 
     SummaryListViewModel(
       rows = Seq(

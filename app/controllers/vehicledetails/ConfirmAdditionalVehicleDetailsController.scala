@@ -72,7 +72,8 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
         handlePageLoad(
-          ConfirmAdditionalVehicleDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
+          ConfirmAdditionalVehicleDetailsHelper
+            .importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
           routes.ConfirmAdditionalVehicleDetailsController.importOnSubmit(draftId, importNumber, vehicleNumber)
         )
     }
@@ -218,6 +219,8 @@ object ConfirmAdditionalVehicleDetailsController {
       supplierService.numberHasValues(request.userAnswers, supplierNumber) &&
       vehicleService.belongsToSupplier(request.userAnswers, vehicleNumber, supplierNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
+      (request.userAnswers.get(NumberOfVehiclesPage(vehicleNumber)).exists(num => num.oneMultiVehicle == OneMultiVehicle.One)
+        || vehicleService.countForSupplier(request.userAnswers, supplierNumber) <= 1) &&
       request.userAnswers.get(VatReliefPage(vehicleNumber)).isDefined
 
   def importGuardPredicate(
@@ -231,6 +234,8 @@ object ConfirmAdditionalVehicleDetailsController {
       importService.numberHasValues(request.userAnswers, importNumber) &&
       vehicleService.belongsToImport(request.userAnswers, vehicleNumber, importNumber) &&
       vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
+      (request.userAnswers.get(NumberOfVehiclesPage(vehicleNumber)).exists(num => num.oneMultiVehicle == OneMultiVehicle.One) ||
+        vehicleService.countForImport(request.userAnswers, importNumber) <= 1) &&
       request.userAnswers.get(VatReliefPage(vehicleNumber)).isDefined
 
   def supplierFields(answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): JsObject = {
@@ -302,12 +307,7 @@ object ConfirmAdditionalVehicleDetailsController {
       number.toInt -> section.data.getOrElse(Json.obj())
     }
 
-    val targets: Seq[(Int, JsObject)] = oneMultiVehicle match {
-      case OneMultiVehicle.More =>
-        existing.toSeq.filter { case (_, data) => (data \ OneOrMultipleVehiclesKey).asOpt[String].contains(Multiple) }.sortBy(_._1)
-      case OneMultiVehicle.One =>
-        Seq(vehicleNumber.value -> existing.getOrElse(vehicleNumber.value, Json.obj()))
-    }
+    val targets: Seq[(Int, JsObject)] = Seq(vehicleNumber.value -> existing.getOrElse(vehicleNumber.value, Json.obj()))
 
     targets.map { case (number, data) =>
       s"$journey/$groupNumber/vehicle/$number/additional-information" ->

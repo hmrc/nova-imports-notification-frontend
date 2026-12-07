@@ -109,13 +109,14 @@ class NumberOfVehiclesController @Inject() (
       .fold(
         formWithErrors => Future.successful(BadRequest(view(formWithErrors, VehicleDetailsInset(request.userAnswers, vehicleNumber), submitCall))),
         value =>
-          if (multipleNotAllowed(value, request.userAnswers))
+          if (multipleNotAllowed(value, request.userAnswers)) {
             Future.successful(Redirect(multipleNotAllowedCall))
-          else
+          } else {
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(page, value))
               _              <- sessionRepository.set(updatedAnswers)
             } yield Redirect(navigator.nextPage(page, mode, updatedAnswers, NovaUserType.fromRequest))
+          }
       )
   }
 

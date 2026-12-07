@@ -56,6 +56,7 @@ trait VehicleService {
   def count(answers: UserAnswers): Int
 
   def countForSupplier(answers: UserAnswers, supplierNumber: SupplierNumber): Int
+  def countForImport(answers: UserAnswers, importNumber: ImportNumber): Int
 
   def moreThanOneVehicle(answers: UserAnswers): Boolean
 
@@ -124,6 +125,10 @@ class VehicleServiceImpl @Inject() (
   def countForSupplier(answers: UserAnswers, supplierNumber: SupplierNumber): Int =
     vehiclesWithValues(answers).count { case (_, vehicle) =>
       (vehicle \ UserAnswers.VehicleSupplierNumberKey).asOpt[Int].contains(supplierNumber.value)
+    }
+  def countForImport(answers: UserAnswers, importNumber: ImportNumber): Int =
+    vehiclesWithValues(answers).count { case (_, vehicle) =>
+      (vehicle \ UserAnswers.VehicleImportNumberKey).asOpt[Int].contains(importNumber.value)
     }
 
   def moreThanOneVehicle(answers: UserAnswers): Boolean =

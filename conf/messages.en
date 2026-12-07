@@ -933,7 +933,7 @@ supplierBusinessName.heading = What is the supplier’s business name?
 supplierBusinessName.caption = Add vehicle details
 supplierBusinessName.error.required = Enter the supplier’s business name
 supplierBusinessName.error.length = The supplier’s business name must be 160 characters or less
-supplierBusinessName.error.invalid = The supplier’s business name must only include letters a to z, numbers 0 to 9, and special characters such as hyphens, spaces and apostrophes
+supplierBusinessName.error.invalid = The supplier’s business name must not include special characters such as #, $, ^, `, ~, '{', |, '}', [ ] or accented letters such as è
 supplierBusinessName.checkYourAnswersLabel = Supplier’s business name
 supplierBusinessName.change.hidden = supplier’s business name
 
@@ -1413,6 +1413,16 @@ checkVehicleSpreadsheetDetails.download.csv.motorcycleStyle = Style of Motorcycl
 checkVehicleSpreadsheetDetails.download.csv.transmission = Transmission type
 checkVehicleSpreadsheetDetails.download.csv.fuelType = Fuel type
 checkVehicleSpreadsheetDetails.download.csv.engineSize = Engine size (cc)
+
+##################################################################
+# AVD14.0 - Are you sure you want to upload a vehicle spreadsheet #
+##################################################################
+
+uploadVehicleSpreadsheetConfirm.title = Are you sure you want to upload a vehicle spreadsheet?
+uploadVehicleSpreadsheetConfirm.heading = Are you sure you want to upload a vehicle spreadsheet?
+uploadVehicleSpreadsheetConfirm.caption = Add vehicle details
+uploadVehicleSpreadsheetConfirm.paragraph = This will replace all the vehicle details you’ve added to your notifications.
+uploadVehicleSpreadsheetConfirm.error.required = Select yes if you want to upload a vehicle spreadsheet
 
 ##################################################################
 # UVS5.1 - Are you sure you want to update this vehicle spreadsheet #

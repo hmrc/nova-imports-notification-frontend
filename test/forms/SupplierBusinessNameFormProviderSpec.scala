@@ -63,8 +63,7 @@ class SupplierBusinessNameFormProviderSpec extends StringFieldBehaviours {
     "must not bind names containing characters outside the allowed set" in {
 
       val invalidNames = List(
-        "Bosch GmbH & Co. KG",
-        "Auto Trader (UK) Ltd.",
+        "$[The] Business ^|",
         "Acme#Ltd",
         "Café Motors"
       )

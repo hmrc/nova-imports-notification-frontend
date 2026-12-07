@@ -19,13 +19,13 @@ package services
 import base.SpecBase
 import connectors.NovaImportsBackendConnector
 import models.DraftNotification.SectionId
-import models.{Address, AgentSelectedClient, BusinessOrPrivateIndividual, ContactNumbers, Country, DraftId, DraftNotification, DraftNotificationSection, LeftOrRightHandDrive, Mileage, MileageUnit, NameDetails, NovaUserType, NumberOfVehicles, OneMultiVehicle, PurchaserOrOnBehalf, SectionStatus, SupplierNumber, UserAnswers, UserContext, VatNumberDetails, VehicleNumber}
+import models.{AddVehicleDetailsAgriculturalTractor, AddVehicleDetailsCar, AddVehicleDetailsContractorsPlant, AddVehicleDetailsHeavyCommercial, AddVehicleDetailsMotorCaravan, AddVehicleDetailsMotorcycle, AddVehicleType, Address, AgentSelectedClient, BusinessOrPrivateIndividual, ContactNumbers, Country, DraftId, DraftNotification, DraftNotificationSection, ImportNumber, LeftOrRightHandDrive, LightCommercialVehicleDetails, Mileage, MileageUnit, NameDetails, NovaUserType, NumberOfVehicles, OneMultiVehicle, PurchaserOrOnBehalf, SectionStatus, SupplierNumber, UserAnswers, UserContext, VatNumberDetails, VatReliefReason, VehicleDates, VehicleNumber}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatest.EitherValues
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{DraftIdPage, VehiclesSectionStatusPage}
+import pages.{DraftIdPage, DraftVersionIdPage, VehiclesSectionStatusPage}
 import pages.sections.initialquestions.{BusinessOrPrivatePage, NotifyingAsPurchaserPage, VehicleBusinessUsePage}
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.notifieraddress.AddressPage
@@ -55,6 +55,7 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       val writes  = invocation.getArgument[Writes[Any]](3)
       Future.successful(answers.set(page, value)(writes).get)
     }
+    when(repo.set(any())).thenReturn(Future.successful(true))
     repo
   }
 
@@ -63,6 +64,31 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
 
   private def draftWithPurchaser(section: Option[JsObject]): DraftNotification =
     draftWith(Map("purchaserDetails" -> DraftNotificationSection(section)))
+
+  "UserDataService.storeDraftVersionId" - {
+
+    "must store the draft's versionId" in {
+      val draft  = draftWith(Map.empty).copy(versionId = Some(7L))
+      val result = UserDataService.storeDraftVersionId(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(DraftVersionIdPage) mustBe Some(7L)
+    }
+
+    "must replace a stale versionId already in the session" in {
+      val draft  = draftWith(Map.empty).copy(versionId = Some(9L))
+      val stale  = emptyUserAnswers.set(DraftVersionIdPage, 3L).get
+      val result = UserDataService.storeDraftVersionId(draft, stale, stubSessionRepository()).futureValue
+
+      result.get(DraftVersionIdPage) mustBe Some(9L)
+    }
+
+    "must leave the session unchanged when the draft has no versionId" in {
+      val stale  = emptyUserAnswers.set(DraftVersionIdPage, 3L).get
+      val result = UserDataService.storeDraftVersionId(draftWith(Map.empty), stale, stubSessionRepository()).futureValue
+
+      result.get(DraftVersionIdPage) mustBe Some(3L)
+    }
+  }
 
   "UserDataService.storePurchaserDetailsPages" - {
 
@@ -202,6 +228,254 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
 
       result.get(SupplierBusinessOrIndividualPage(SupplierNumber(1))) mustBe None
       result.get(SupplierAddressPage(SupplierNumber(1))) mustBe None
+    }
+  }
+
+  "UserDataService.storeImportDetailsPages" - {
+
+    def importDetailsSection(importEntryNumber: String): JsObject =
+      Json.obj(
+        "importEntryNumber" -> importEntryNumber,
+        "importEntryDate"   -> "27/03/2026"
+      )
+
+    "must rehydrate the import entry number and date from an import details section" in {
+      val draft  = draftWith(Map("import/1/details" -> DraftNotificationSection(Some(importDetailsSection("12GB3456ACD789EF21")))))
+      val result = UserDataService.storeImportDetailsPages(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(ImportEntryNumberPage(ImportNumber(1))) mustBe Some("12GB3456ACD789EF21")
+      result.get(ImportEntryDatePage(ImportNumber(1))) mustBe Some(LocalDate.of(2026, 3, 27))
+    }
+
+    "must rehydrate every import the draft holds" in {
+      val draft = draftWith(
+        Map(
+          "import/1/details" -> DraftNotificationSection(Some(importDetailsSection("12GB3456ACD789EF21"))),
+          "import/2/details" -> DraftNotificationSection(Some(importDetailsSection("12GB3456ACD789EF22")))
+        )
+      )
+      val result = UserDataService.storeImportDetailsPages(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(ImportEntryNumberPage(ImportNumber(1))) mustBe Some("12GB3456ACD789EF21")
+      result.get(ImportEntryNumberPage(ImportNumber(2))) mustBe Some("12GB3456ACD789EF22")
+    }
+
+    "must leave answers unchanged when the draft has no import details section" in {
+      val result =
+        UserDataService.storeImportDetailsPages(draftWith(Map.empty), emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(ImportEntryNumberPage(ImportNumber(1))) mustBe None
+      result.get(ImportEntryDatePage(ImportNumber(1))) mustBe None
+    }
+  }
+
+  "UserDataService.storeVehicleTypeAndDetailsPages" - {
+
+    val supplierNumber = SupplierNumber(1)
+    val importNumber   = ImportNumber(1)
+    val vehicleNumber  = VehicleNumber(1)
+
+    val supplierTypeSection = Json.obj(
+      "vehicleType"                -> "CAR",
+      "doYouHaveAPurchaseInvoice"  -> true,
+      "dateRoadUseKnown"           -> true,
+      "currencyUsed"               -> "EUR",
+      "purchaseInvoiceNumber"      -> "INV-001",
+      "purchaseInvoiceDate"        -> "27/03/2026",
+      "pricePaidForVehicle"        -> "45000",
+      "dateOfFirstRegistration"    -> "01/03/2026",
+      "countryOfFirstRegistration" -> "FR"
+    )
+
+    val carDetailsSection = Json.obj(
+      "make"       -> "Make",
+      "model"      -> "Model",
+      "derivative" -> "Derivative",
+      "trim"       -> "Trim",
+      "bodyType"   -> "BodyType"
+    )
+
+    def draftWithSupplierVehicle(typeSection: JsObject, detailsSection: JsObject): DraftNotification =
+      draftWith(
+        Map(
+          "supplier/1/vehicle/1/type"    -> DraftNotificationSection(Some(typeSection)),
+          "supplier/1/vehicle/1/details" -> DraftNotificationSection(Some(detailsSection))
+        )
+      )
+
+    def storedVehicle(vehicleType: String, detailsSection: JsObject): UserAnswers =
+      UserDataService
+        .storeVehicleTypeAndDetailsPages(
+          draftWithSupplierVehicle(supplierTypeSection ++ Json.obj("vehicleType" -> vehicleType), detailsSection),
+          emptyUserAnswers,
+          stubSessionRepository()
+        )
+        .futureValue
+
+    "must add vehicle 1 to supplier 1 and rehydrate the answers from its type section" in {
+      val result = UserDataService
+        .storeVehicleTypeAndDetailsPages(draftWithSupplierVehicle(supplierTypeSection, carDetailsSection), emptyUserAnswers, stubSessionRepository())
+        .futureValue
+
+      result.vehicleSupplierNumber(vehicleNumber) mustBe Some(supplierNumber)
+      result.get(AddVehicleTypePage(vehicleNumber)) mustBe Some(AddVehicleType.Car)
+      result.get(VehicleDatesPage(supplierNumber, vehicleNumber)) mustBe Some(Set(VehicleDates.FirstRegistration, VehicleDates.PurchaseInvoiceDate))
+      result.get(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber)) mustBe Some(LocalDate.of(2026, 3, 27))
+      result.get(PurchaseInvoiceNumberPage(supplierNumber, vehicleNumber)) mustBe Some("INV-001")
+      result.get(TotalAmountPaidPage(vehicleNumber)) mustBe Some("45000")
+      result.get(PaymentCurrencyPage(vehicleNumber)) mustBe Some("EUR")
+      result.get(DateOfFirstRegistrationPage(vehicleNumber)) mustBe Some(LocalDate.of(2026, 3, 1))
+      result.get(CountryOfFirstRegistrationPage(vehicleNumber)) mustBe Some("FR")
+    }
+
+    "must rehydrate the date made available and the reason for no purchase invoice" in {
+      val typeSection = Json.obj(
+        "vehicleType"                -> "CAR",
+        "doYouHaveAPurchaseInvoice"  -> false,
+        "dateRoadUseKnown"           -> false,
+        "dateMadeAvailableYou"       -> "27/03/2026",
+        "noPurchaseInvoiceReasonMax" -> "No invoice was issued"
+      )
+      val result = UserDataService
+        .storeVehicleTypeAndDetailsPages(draftWithSupplierVehicle(typeSection, carDetailsSection), emptyUserAnswers, stubSessionRepository())
+        .futureValue
+
+      result.get(VehicleDatesPage(supplierNumber, vehicleNumber)) mustBe Some(Set(VehicleDates.MadeAvailable))
+      result.get(DateOfAvailabilityPage(supplierNumber, vehicleNumber)) mustBe Some(LocalDate.of(2026, 3, 27))
+      result.get(NoPurchaseInvoiceReasonPage(supplierNumber, vehicleNumber)) mustBe Some("No invoice was issued")
+      result.get(PurchaseInvoiceDatePage(supplierNumber, vehicleNumber)) mustBe None
+    }
+
+    "must add vehicle 1 to import 1 and rehydrate the answers from its type section" in {
+      val typeSection = Json.obj(
+        "vehicleType"                -> "CAR",
+        "dateRoadUseKnown"           -> true,
+        "dateOfFirstRegistration"    -> "01/03/2026",
+        "countryOfFirstRegistration" -> "FR"
+      )
+      val draft = draftWith(
+        Map(
+          "import/1/vehicle/1/type"    -> DraftNotificationSection(Some(typeSection)),
+          "import/1/vehicle/1/details" -> DraftNotificationSection(Some(carDetailsSection))
+        )
+      )
+      val result = UserDataService.storeVehicleTypeAndDetailsPages(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.vehicleImportNumber(vehicleNumber) mustBe Some(importNumber)
+      result.get(AddVehicleTypePage(vehicleNumber)) mustBe Some(AddVehicleType.Car)
+      result.get(DateOfFirstRegistrationKnownPage(vehicleNumber)) mustBe Some(true)
+      result.get(DateOfFirstRegistrationPage(vehicleNumber)) mustBe Some(LocalDate.of(2026, 3, 1))
+      result.get(CountryOfFirstRegistrationPage(vehicleNumber)) mustBe Some("FR")
+      result.get(AddVehicleDetailsCarPage(vehicleNumber)) mustBe Some(AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+    }
+
+    "must rehydrate the car details" in {
+      storedVehicle("CAR", carDetailsSection).get(AddVehicleDetailsCarPage(vehicleNumber)) mustBe
+        Some(AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+    }
+
+    "must rehydrate the light commercial vehicle details" in {
+      val details = Json.obj("make" -> "Make", "model" -> "Model", "derivative" -> "Derivative", "trim" -> "Trim", "lcvBodyType" -> "BodyType")
+
+      storedVehicle("LCV", details).get(AddVehicleDetailsLightCommercialPage(vehicleNumber)) mustBe
+        Some(LightCommercialVehicleDetails("Make", "Model", "Derivative", "Trim", "BodyType"))
+    }
+
+    "must rehydrate the heavy commercial vehicle details" in {
+      val details = Json.obj("make" -> "Make", "model" -> "Model", "hcvType" -> "HcvType", "cabType" -> "CabType")
+
+      storedVehicle("HCV", details).get(AddVehicleDetailsHeavyCommercialPage(vehicleNumber)) mustBe
+        Some(AddVehicleDetailsHeavyCommercial("Make", "Model", "HcvType", "CabType"))
+    }
+
+    "must rehydrate the motorcycle details" in {
+      val details = Json.obj(
+        "make"              -> "Make",
+        "model"             -> "Model",
+        "derivative"        -> "Derivative",
+        "motorcycleVersion" -> "Version",
+        "motorcycleType"    -> "Type",
+        "motorcycleStyle"   -> "Style",
+        "transmission"      -> "Transmission",
+        "fuelType"          -> "FuelType",
+        "engineSize"        -> "EngineSize"
+      )
+
+      storedVehicle("MOTORCYCLE", details).get(AddVehicleDetailsMotorcyclePage(vehicleNumber)) mustBe
+        Some(AddVehicleDetailsMotorcycle("Make", "Model", "Derivative", "Version", "Type", "Style", "Transmission", "FuelType", "EngineSize"))
+    }
+
+    "must rehydrate the motor caravan details" in {
+      val details = Json.obj(
+        "caravanMake"       -> "Make",
+        "caravanBody"       -> "BodyType",
+        "modelNameNumber"   -> "Model",
+        "caravanVersion"    -> "Version",
+        "makeOfBaseVehicle" -> "BaseVehicleMake",
+        "derivative"        -> "Derivative"
+      )
+
+      storedVehicle("MOTOR_CARAVAN", details).get(AddVehicleDetailsMotorCaravanPage(vehicleNumber)) mustBe
+        Some(
+          AddVehicleDetailsMotorCaravan(
+            make = "Make",
+            bodyType = "BodyType",
+            model = "Model",
+            version = "Version",
+            makeOfBaseVehicle = "BaseVehicleMake",
+            derivative = "Derivative"
+          )
+        )
+    }
+
+    "must rehydrate the agricultural tractor details" in {
+      val details = Json.obj("make" -> "Make", "seriesModel" -> "Model", "versionDerivative" -> "Derivative", "brakeHorsePower" -> "100")
+
+      storedVehicle("AGRICULTURAL_TRACTOR", details).get(AddVehicleDetailsAgriculturalTractorPage(vehicleNumber)) mustBe
+        Some(AddVehicleDetailsAgriculturalTractor("Make", "Model", "Derivative", "100"))
+    }
+
+    "must rehydrate the contractors plant details" in {
+      val details = Json.obj("make" -> "Make", "seriesModel" -> "Model", "versionDerivative" -> "Derivative")
+
+      storedVehicle("CONTRACTORS_PLANT", details).get(AddVehicleDetailsContractorsPlantPage(vehicleNumber)) mustBe
+        Some(AddVehicleDetailsContractorsPlant("Make", "Model", "Derivative"))
+    }
+
+    "must rehydrate every vehicle the draft holds" in {
+      val draft = draftWith(
+        Map(
+          "supplier/1/vehicle/1/type"    -> DraftNotificationSection(Some(supplierTypeSection)),
+          "supplier/1/vehicle/1/details" -> DraftNotificationSection(Some(carDetailsSection)),
+          "supplier/2/vehicle/2/type"    -> DraftNotificationSection(Some(supplierTypeSection)),
+          "supplier/2/vehicle/2/details" -> DraftNotificationSection(Some(carDetailsSection))
+        )
+      )
+      val result = UserDataService.storeVehicleTypeAndDetailsPages(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.vehicleSupplierNumber(VehicleNumber(1)) mustBe Some(SupplierNumber(1))
+      result.vehicleSupplierNumber(VehicleNumber(2)) mustBe Some(SupplierNumber(2))
+      result.get(AddVehicleDetailsCarPage(VehicleNumber(1))) mustBe defined
+      result.get(AddVehicleDetailsCarPage(VehicleNumber(2))) mustBe defined
+    }
+
+    "must keep the answers already in the session for that vehicle" in {
+      val answers = emptyUserAnswers
+        .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
+        .unsafeSet(VehicleIdentificationNumberPage(vehicleNumber), "1ABCD2E03FG456789")
+      val result = UserDataService
+        .storeVehicleTypeAndDetailsPages(draftWithSupplierVehicle(supplierTypeSection, carDetailsSection), answers, stubSessionRepository())
+        .futureValue
+
+      result.get(VehicleIdentificationNumberPage(vehicleNumber)) mustBe Some("1ABCD2E03FG456789")
+      result.get(AddVehicleTypePage(vehicleNumber)) mustBe Some(AddVehicleType.Car)
+    }
+
+    "must leave answers unchanged when the draft has no vehicle sections" in {
+      val result =
+        UserDataService.storeVehicleTypeAndDetailsPages(draftWith(Map.empty), emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(AllVehiclesQuery) mustBe None
     }
   }
 
@@ -713,6 +987,26 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       result.get(MileagePage(v)) mustBe Some(Mileage(MileageUnit.KM, "10"))
     }
 
+    "must restore the VIN for a vehicle saved from a spreadsheet" in {
+      val section = Json.obj(
+        "vehicleIdNumber"        -> "1ABCD2E03FG456789",
+        "confirmVehicleIdNumber" -> "1ABCD2E03FG456789"
+      )
+      val draft  = draftWith(Map("supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(section))))
+      val result = UserDataService.storeVehicleAdditionalInformationPages(draft, supplierVehicleAnswers, repositoryAcceptingSet()).futureValue
+
+      result.get(VehicleIdentificationNumberPage(v)) mustBe Some("1ABCD2E03FG456789")
+    }
+
+    "must restore the VAT relief answer and reason" in {
+      val section = oneVehicleSection ++ Json.obj("areYouClaimingRelief" -> true, "reasonForClaimingRelief" -> "RETURNED_GOODS_RELIEF")
+      val draft   = draftWith(Map("supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(section))))
+      val result  = UserDataService.storeVehicleAdditionalInformationPages(draft, supplierVehicleAnswers, repositoryAcceptingSet()).futureValue
+
+      result.get(VatReliefPage(v)) mustBe Some(true)
+      result.get(VatReliefReasonPage(v)) mustBe Some(VatReliefReason.ReturnedGoodsRelief)
+    }
+
     "must leave the session untouched when the vehicle is not in the session for that supplier or import" in {
       val repo  = mock[SessionRepository]
       val draft = draftWith(
@@ -881,6 +1175,32 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
         .value
 
       result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Completed)
+    }
+
+    "must load a spreadsheet vehicle into the session with its VIN as part of the full pipeline" in {
+      val answers = emptyUserAnswers.unsafeSet(DraftIdPage, DraftId("1"))
+      val draft   = draftWith(
+        Map(
+          "supplier/1/vehicle/1/type" -> DraftNotificationSection(
+            Some(Json.obj("vehicleType" -> "CAR", "doYouHaveAPurchaseInvoice" -> true, "dateRoadUseKnown" -> false))
+          ),
+          "supplier/1/vehicle/1/details" -> DraftNotificationSection(
+            Some(Json.obj("make" -> "Make", "model" -> "Model", "derivative" -> "Derivative", "trim" -> "Trim", "bodyType" -> "BodyType"))
+          ),
+          "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(
+            Some(Json.obj("vehicleIdNumber" -> "1ABCD2E03FG456789", "confirmVehicleIdNumber" -> "1ABCD2E03FG456789"))
+          )
+        )
+      )
+
+      val result = serviceReturning(draft)
+        .retrieveAndStoreDraftNotification(DraftId("1"), answers, testUserContext)
+        .futureValue
+        .value
+
+      result.vehicleSupplierNumber(VehicleNumber(1)) mustBe Some(SupplierNumber(1))
+      result.get(AddVehicleDetailsCarPage(VehicleNumber(1))) mustBe Some(AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+      result.get(VehicleIdentificationNumberPage(VehicleNumber(1))) mustBe Some("1ABCD2E03FG456789")
     }
   }
 }

@@ -1358,6 +1358,16 @@ checkVehicleSpreadsheetDetails.download.csv.fuelType = Fuel type
 checkVehicleSpreadsheetDetails.download.csv.engineSize = Engine size (cc)
 
 ##################################################################
+# AVD14.0 - Are you sure you want to upload a vehicle spreadsheet #
+##################################################################
+# TODO: Welsh translations to be supplied by content team.
+uploadVehicleSpreadsheetConfirm.title = Are you sure you want to upload a vehicle spreadsheet?
+uploadVehicleSpreadsheetConfirm.heading = Are you sure you want to upload a vehicle spreadsheet?
+uploadVehicleSpreadsheetConfirm.caption = Ychwanegwch fanylion cerbyd
+uploadVehicleSpreadsheetConfirm.paragraph = This will replace all the vehicle details you’ve added to your notifications.
+uploadVehicleSpreadsheetConfirm.error.required = Select yes if you want to upload a vehicle spreadsheet
+
+##################################################################
 # UVS5.1 - Are you sure you want to update this vehicle spreadsheet #
 ##################################################################
 # TODO: Welsh translations to be supplied by content team.
