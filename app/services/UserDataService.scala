@@ -33,8 +33,9 @@ import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameD
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
 import pages.sections.purchaseraddress.{IsPurchaserAddressInTheUkPage, PurchaserAddressPage}
 import pages.sections.supplieraddress.SupplierAddressPage
-import pages.sections.vehicledetails.{CommodityCodePage, CouldNotClaimVatPage, DateOfArrivalPage, LeftOrRightHandDrivePage, MileagePage, NotificationReferencePage, NumberOfVehiclesPage, PaymentCurrencyPage, TotalAmountPaidPage, TotalValueOfOptionsPage, VatMarginSchemePage, VehicleIdentificationNumberPage, VehicleRegistrationNumberKnownPage, VehicleRegistrationNumberPage}
+import pages.sections.vehicledetails.*
 import pages.sections.supplierdetails.{IsSupplierVatRegisteredPage, SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierNamePage, SupplierVatRegistrationNumberPage, UseClientDetailsAsSupplierPage, UsePersonalDetailsAsSupplierPage, UsePurchaserDetailsAsSupplierPage}
+import queries.AllVehiclesQuery
 
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -86,11 +87,13 @@ class UserDataServiceImpl @Inject() (
       u7 <- storeSupplierDetailsPages(draft, u6, repository)
       u8 <- u7.get(BusinessOrPrivatePage)
               .fold(Future.successful(u7))(businessOrPrivate => repository.setPage(u7, BusinessOrPrivatePage, businessOrPrivate))
-      u9  <- storeVehiclesSectionStatusPage(draft, u8, repository)
-      u10 <- repository.setPage(u9, NotifierDetailsSavedPage, draft.sections.get(SectionId.NotifierDetails).flatMap(_.data).isDefined)
-      u11 <- storeVehicleAdditionalInformationPages(draft, u10, repository)
-      u12 <- storeDraftVersionId(draft, u11, repository)
-    } yield u12
+      u9  <- storeImportDetailsPages(draft, u8, repository)
+      u10 <- storeVehicleTypeAndDetailsPages(draft, u9, repository)
+      u11 <- storeVehiclesSectionStatusPage(draft, u10, repository)
+      u12 <- repository.setPage(u11, NotifierDetailsSavedPage, draft.sections.get(SectionId.NotifierDetails).flatMap(_.data).isDefined)
+      u13 <- storeVehicleAdditionalInformationPages(draft, u12, repository)
+      u14 <- storeDraftVersionId(draft, u13, repository)
+    } yield u14
 
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus] =
     userContext.userType match {
@@ -285,6 +288,244 @@ object UserDataService {
     }
   }
 
+  private val ImportDetailsSectionRe = raw"import/(\d+)/details".r
+
+  def storeImportDetailsPages(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
+    ec: ExecutionContext
+  ): Future[UserAnswers] = {
+    val importDetails = draft.sections.toSeq.collect { case (ImportDetailsSectionRe(importNumber), section) =>
+      section.data.flatMap(_.asOpt[ImportDetails]).map(ImportNumber(importNumber.toInt) -> _)
+    }.flatten
+
+    importDetails.foldLeft(Future.successful(answers)) { case (answersF, (importNumber, d)) =>
+      answersF.flatMap { a =>
+        for {
+          a1 <- sessionRepository.setPage(a, ImportEntryNumberPage(importNumber), d.importEntryNumber)
+          a2 <- parseFormPDate(d.importEntryDate).fold(Future.successful(a1))(sessionRepository.setPage(a1, ImportEntryDatePage(importNumber), _))
+        } yield a2
+      }
+    }
+  }
+
+  private val SupplierVehicleTypeSectionRe = raw"supplier/(\d+)/vehicle/(\d+)/type".r
+  private val ImportVehicleTypeSectionRe   = raw"import/(\d+)/vehicle/(\d+)/type".r
+
+  def storeVehicleTypeAndDetailsPages(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
+    ec: ExecutionContext
+  ): Future[UserAnswers] = {
+    val supplierVehicles = draft.sections.toSeq.collect { case (SupplierVehicleTypeSectionRe(supplierNumber, vehicleNumber), section) =>
+      section.data.flatMap(_.asOpt[VehicleType]).map((SupplierNumber(supplierNumber.toInt), VehicleNumber(vehicleNumber.toInt), _))
+    }.flatten
+
+    val importVehicles = draft.sections.toSeq.collect { case (ImportVehicleTypeSectionRe(importNumber, vehicleNumber), section) =>
+      section.data.flatMap(_.asOpt[ImportVehicleType]).map((ImportNumber(importNumber.toInt), VehicleNumber(vehicleNumber.toInt), _))
+    }.flatten
+
+    val withSupplierVehicles = supplierVehicles.foldLeft(Future.successful(answers)) {
+      case (answersF, (supplierNumber, vehicleNumber, typeSection)) =>
+        answersF.flatMap(storeSupplierVehiclePages(draft, _, sessionRepository, supplierNumber, vehicleNumber, typeSection))
+    }
+
+    importVehicles.foldLeft(withSupplierVehicles) { case (answersF, (importNumber, vehicleNumber, typeSection)) =>
+      answersF.flatMap(storeImportVehiclePages(draft, _, sessionRepository, importNumber, vehicleNumber, typeSection))
+    }
+  }
+
+  private def storeSupplierVehiclePages(
+    draft: DraftNotification,
+    answers: UserAnswers,
+    sessionRepository: SessionRepository,
+    supplierNumber: SupplierNumber,
+    vehicleNumber: VehicleNumber,
+    typeSection: VehicleType
+  )(implicit ec: ExecutionContext): Future[UserAnswers] =
+    JsString(typeSection.vehicleType).asOpt[AddVehicleType] match {
+      case None              => Future.successful(answers)
+      case Some(vehicleType) =>
+        val dates: Set[VehicleDates] = Set(
+          Option.when(typeSection.dateRoadUseKnown)(VehicleDates.FirstRegistration),
+          Option.when(typeSection.doYouHaveAPurchaseInvoice)(VehicleDates.PurchaseInvoiceDate),
+          typeSection.dateMadeAvailableYou.map(_ => VehicleDates.MadeAvailable)
+        ).flatten
+        val details = vehicleDetailsFor(draft, s"supplier/${supplierNumber.value}/vehicle/${vehicleNumber.value}/details")
+
+        for {
+          a1 <- addVehicleToSupplierOrImport(
+                  answers,
+                  sessionRepository,
+                  vehicleNumber,
+                  Json.obj(UserAnswers.VehicleSupplierNumberKey -> supplierNumber.value)
+                )
+          a2 <- sessionRepository.setPage(a1, AddVehicleTypePage(vehicleNumber), vehicleType)
+          a3 <- Option
+                  .when(dates.nonEmpty)(dates)
+                  .fold(Future.successful(a2))(sessionRepository.setPage(a2, VehicleDatesPage(supplierNumber, vehicleNumber), _))
+          a4 <- typeSection.purchaseInvoiceDate
+                  .flatMap(parseFormPDate)
+                  .fold(Future.successful(a3))(sessionRepository.setPage(a3, PurchaseInvoiceDatePage(supplierNumber, vehicleNumber), _))
+          a5 <- typeSection.purchaseInvoiceNumber
+                  .fold(Future.successful(a4))(sessionRepository.setPage(a4, PurchaseInvoiceNumberPage(supplierNumber, vehicleNumber), _))
+          a6 <- typeSection.dateMadeAvailableYou
+                  .flatMap(parseFormPDate)
+                  .fold(Future.successful(a5))(sessionRepository.setPage(a5, DateOfAvailabilityPage(supplierNumber, vehicleNumber), _))
+          a7 <- typeSection.noPurchaseInvoiceReasonMax
+                  .fold(Future.successful(a6))(sessionRepository.setPage(a6, NoPurchaseInvoiceReasonPage(supplierNumber, vehicleNumber), _))
+          a8  <- typeSection.pricePaidForVehicle.fold(Future.successful(a7))(sessionRepository.setPage(a7, TotalAmountPaidPage(vehicleNumber), _))
+          a9  <- typeSection.currencyUsed.fold(Future.successful(a8))(sessionRepository.setPage(a8, PaymentCurrencyPage(vehicleNumber), _))
+          a10 <- typeSection.dateOfFirstRegistration
+                   .flatMap(parseFormPDate)
+                   .fold(Future.successful(a9))(sessionRepository.setPage(a9, DateOfFirstRegistrationPage(vehicleNumber), _))
+          a11 <- typeSection.countryOfFirstRegistration
+                   .fold(Future.successful(a10))(sessionRepository.setPage(a10, CountryOfFirstRegistrationPage(vehicleNumber), _))
+          a12 <- storeVehicleDetailsPage(a11, sessionRepository, vehicleNumber, vehicleType, details)
+        } yield a12
+    }
+
+  private def storeImportVehiclePages(
+    draft: DraftNotification,
+    answers: UserAnswers,
+    sessionRepository: SessionRepository,
+    importNumber: ImportNumber,
+    vehicleNumber: VehicleNumber,
+    typeSection: ImportVehicleType
+  )(implicit ec: ExecutionContext): Future[UserAnswers] =
+    JsString(typeSection.vehicleType).asOpt[AddVehicleType] match {
+      case None              => Future.successful(answers)
+      case Some(vehicleType) =>
+        val details = vehicleDetailsFor(draft, s"import/${importNumber.value}/vehicle/${vehicleNumber.value}/details")
+
+        for {
+          a1 <- addVehicleToSupplierOrImport(
+                  answers,
+                  sessionRepository,
+                  vehicleNumber,
+                  Json.obj(UserAnswers.VehicleImportNumberKey -> importNumber.value)
+                )
+          a2 <- sessionRepository.setPage(a1, AddVehicleTypePage(vehicleNumber), vehicleType)
+          a3 <- sessionRepository.setPage(a2, DateOfFirstRegistrationKnownPage(vehicleNumber), typeSection.dateRoadUseKnown)
+          a4 <- typeSection.dateOfFirstRegistration
+                  .flatMap(parseFormPDate)
+                  .fold(Future.successful(a3))(sessionRepository.setPage(a3, DateOfFirstRegistrationPage(vehicleNumber), _))
+          a5 <- typeSection.countryOfFirstRegistration
+                  .fold(Future.successful(a4))(sessionRepository.setPage(a4, CountryOfFirstRegistrationPage(vehicleNumber), _))
+          a6 <- storeVehicleDetailsPage(a5, sessionRepository, vehicleNumber, vehicleType, details)
+        } yield a6
+    }
+
+  private def addVehicleToSupplierOrImport(
+    answers: UserAnswers,
+    sessionRepository: SessionRepository,
+    vehicleNumber: VehicleNumber,
+    belongsTo: JsObject
+  ): Future[UserAnswers] = {
+    val vehicles = answers.get(AllVehiclesQuery).getOrElse(Map.empty)
+    val key      = vehicleNumber.value.toString
+
+    sessionRepository.setPage(answers, AllVehiclesQuery, vehicles + (key -> (vehicles.getOrElse(key, Json.obj()) ++ belongsTo)))
+  }
+
+  private def vehicleDetailsFor(draft: DraftNotification, sectionId: String): Option[VehicleTypeDetails] =
+    draft.sections.get(sectionId).flatMap(_.data).flatMap(_.asOpt[VehicleTypeDetails])
+
+  private def storeVehicleDetailsPage(
+    answers: UserAnswers,
+    sessionRepository: SessionRepository,
+    vehicleNumber: VehicleNumber,
+    vehicleType: AddVehicleType,
+    details: Option[VehicleTypeDetails]
+  ): Future[UserAnswers] =
+    details.fold(Future.successful(answers)) { d =>
+      def orEmpty(value: Option[String]): String = value.getOrElse("")
+
+      vehicleType match {
+        case AddVehicleType.Car =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsCarPage(vehicleNumber),
+            AddVehicleDetailsCar(
+              make = orEmpty(d.make),
+              model = orEmpty(d.model),
+              derivative = orEmpty(d.derivative),
+              trim = orEmpty(d.trim),
+              bodyType = orEmpty(d.bodyType)
+            )
+          )
+        case AddVehicleType.Lcv =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsLightCommercialPage(vehicleNumber),
+            LightCommercialVehicleDetails(
+              make = orEmpty(d.make),
+              model = orEmpty(d.model),
+              derivative = orEmpty(d.derivative),
+              trim = orEmpty(d.trim),
+              bodyType = orEmpty(d.lcvBodyType.orElse(d.bodyType))
+            )
+          )
+        case AddVehicleType.Hcv =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsHeavyCommercialPage(vehicleNumber),
+            AddVehicleDetailsHeavyCommercial(
+              make = orEmpty(d.make),
+              model = orEmpty(d.model),
+              hcvType = orEmpty(d.hcvType),
+              cabType = orEmpty(d.cabType)
+            )
+          )
+        case AddVehicleType.Motorcycle =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsMotorcyclePage(vehicleNumber),
+            AddVehicleDetailsMotorcycle(
+              make = orEmpty(d.make),
+              model = orEmpty(d.model),
+              derivative = orEmpty(d.derivative),
+              motorcycleVersion = orEmpty(d.motorcycleVersion),
+              motorcycleType = orEmpty(d.motorcycleType),
+              motorcycleStyle = orEmpty(d.motorcycleStyle),
+              transmission = orEmpty(d.transmission),
+              fuelType = orEmpty(d.fuelType),
+              engineSize = orEmpty(d.engineSize)
+            )
+          )
+        case AddVehicleType.MotorCaravan =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsMotorCaravanPage(vehicleNumber),
+            AddVehicleDetailsMotorCaravan(
+              make = orEmpty(d.caravanMake),
+              bodyType = orEmpty(d.caravanBody),
+              model = orEmpty(d.modelNameNumber),
+              version = orEmpty(d.caravanVersion),
+              makeOfBaseVehicle = orEmpty(d.makeOfBaseVehicle),
+              derivative = orEmpty(d.derivative)
+            )
+          )
+        case AddVehicleType.AgriculturalTractor =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsAgriculturalTractorPage(vehicleNumber),
+            AddVehicleDetailsAgriculturalTractor(
+              make = orEmpty(d.make),
+              model = orEmpty(d.seriesModel),
+              derivative = orEmpty(d.versionDerivative),
+              brakeHorsepower = orEmpty(d.brakeHorsePower)
+            )
+          )
+        case AddVehicleType.ContractorsPlant =>
+          sessionRepository.setPage(
+            answers,
+            AddVehicleDetailsContractorsPlantPage(vehicleNumber),
+            AddVehicleDetailsContractorsPlant(
+              make = orEmpty(d.make),
+              model = orEmpty(d.seriesModel),
+              derivative = orEmpty(d.versionDerivative)
+            )
+          )
+      }
+    }
+
   private val VehicleAdditionalInformationRe = raw"(supplier|import)/(\d+)/vehicle/(\d+)/additional-information".r
 
   def storeVehicleAdditionalInformationPages(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
@@ -327,7 +568,11 @@ object UserDataService {
 
     Seq[UserAnswers => UserAnswers](
       setIfDefined(_, NumberOfVehiclesPage(vehicleNumber), Option.when(oneVehicle)(NumberOfVehicles(OneMultiVehicle.One, None))),
-      setIfDefined(_, VehicleIdentificationNumberPage(vehicleNumber), text("vehicleIdNumber").filter(_ => oneVehicle)),
+      setIfDefined(
+        _,
+        VehicleIdentificationNumberPage(vehicleNumber),
+        text("vehicleIdNumber").filter(_ => !text("oneOrMultipleVehicls").contains("Multiple"))
+      ),
       setIfDefined(_, NotificationReferencePage(vehicleNumber), text("notificationReference")),
       setIfDefined(_, VehicleRegistrationNumberKnownPage(vehicleNumber), registration.map(_ => true)),
       setIfDefined(_, VehicleRegistrationNumberPage(vehicleNumber), registration),
@@ -342,6 +587,12 @@ object UserDataService {
       setIfDefined(_, TotalValueOfOptionsPage(vehicleNumber), text("totalValueOfOptions")),
       setIfDefined(_, CouldNotClaimVatPage(vehicleNumber), boolean("businessUnableToReclaimVat")),
       setIfDefined(_, VatMarginSchemePage(vehicleNumber), boolean("vehicleSoldUnderMarginScheme")),
+      setIfDefined(_, VatReliefPage(vehicleNumber), boolean("areYouClaimingRelief")),
+      setIfDefined(
+        _,
+        VatReliefReasonPage(vehicleNumber),
+        text("reasonForClaimingRelief").flatMap(v => VatReliefReason.values.find(_.jsonValue == v))
+      ),
       setIfDefined(_, TotalAmountPaidPage(vehicleNumber), text("pricePaidForVehicleEntry")),
       setIfDefined(_, PaymentCurrencyPage(vehicleNumber), text("currencyUsed"))
     ).foldLeft(answers)((a, f) => f(a))
