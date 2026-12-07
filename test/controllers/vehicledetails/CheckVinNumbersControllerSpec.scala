@@ -308,7 +308,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         .thenReturn(Future.successful(Left(UpdateSectionError.UpstreamError(500, "boom"))))
 
       val repository = stubSessionRepository(supplierBase)
-      val app = application(Some(supplierWithVins), connector, repository)
+      val app        = application(Some(supplierWithVins), connector, repository)
 
       running(app) {
         val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value

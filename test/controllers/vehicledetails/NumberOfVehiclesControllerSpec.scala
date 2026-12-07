@@ -192,7 +192,7 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
 
       "must save 'more than one vehicle' with the given count to the session, clear VehicleIdentificationNumber and redirect" in {
         val repository = stubSessionRepository
-        val ans = supplierBase.unsafeSet(VehicleIdentificationNumberPage(v), "VinToClear123")
+        val ans        = supplierBase.unsafeSet(VehicleIdentificationNumberPage(v), "VinToClear123")
         val app        = application(Some(ans), repository)
 
         running(app) {

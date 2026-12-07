@@ -138,7 +138,8 @@ class CheckVinNumbersController @Inject() (
 
                 connector.updateDraftSection(draftId, multipleVehiclesSectionId, multipleVehiclesSection).flatMap {
                   case Right(versionIdAfterMultiplicationSave) =>
-                    val sections = fanOutSections(journey, groupNumber, base, vins)
+                    val sections = preserveOtherJourneySections(notification.sections, journey, groupNumber, vehicleNumber) ++
+                      fanOutSections(journey, groupNumber, base, vins)
                     connector.replaceVehicleSections(draftId, sections, versionIdAfterMultiplicationSave).flatMap {
                       case Right(newVersionId) =>
                         sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, newVersionId).flatMap { ans =>
@@ -148,7 +149,9 @@ class CheckVinNumbersController @Inject() (
                               Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
 
                             case Right(updatedAnswers) =>
-                              Future.successful(Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber))))
+                              Future.successful(
+                                Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber)))
+                              )
                           }
                         }
                       case Left(error) =>

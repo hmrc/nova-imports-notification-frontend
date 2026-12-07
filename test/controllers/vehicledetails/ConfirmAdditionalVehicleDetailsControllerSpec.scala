@@ -665,7 +665,9 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
         running(app) {
           val result = route(app, FakeRequest(POST, supplierSubmitRoute)).value
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(testDraftId, s, v).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.VehicleIdentificationNumbersController
+            .supplierOnPageLoad(testDraftId, s, v)
+            .url
         }
       }
 
