@@ -29,7 +29,7 @@
 
 @layout(pageTitle = title(form, messages("purchaserBusinessName.title"))) {
 
-    @formHelper(action = routes.PurchaserBusinessNameController.onSubmit(draftId, mode)) {
+    @formHelper(action = routes.PurchaserBusinessNameController.onSubmit(draftId, mode), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))
@@ -41,7 +41,7 @@
             InputViewModel(
                 field = form("value"),
                 label = LabelViewModel(messages("purchaserBusinessName.heading")).asPageHeading(LabelSize.Large)
-            )
+            ).withAutocomplete("off")
         )
 
         @govukButton(
