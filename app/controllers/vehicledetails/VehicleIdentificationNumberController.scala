@@ -18,7 +18,7 @@ package controllers.vehicledetails
 
 import controllers.BaseController
 import controllers.actions.*
-import controllers.utils.{IsDraftIdDefined, IsOneVehicleOrAmend}
+import controllers.utils.IsDraftIdDefined
 import forms.VehicleIdentificationNumberFormProvider
 import models.requests.DataRequest
 import models.{DraftId, ImportNumber, Mode, NovaUserType, SupplierNumber, VehicleNumber}
@@ -26,7 +26,7 @@ import navigation.Navigator
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.VehicleIdentificationNumberPage
 import play.api.data.Form
-import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Result}
+import play.api.mvc.*
 import repositories.SessionRepository
 import services.{ImportService, SupplierService, VehicleService}
 import viewmodels.VehicleDetailsInset
@@ -116,8 +116,7 @@ object VehicleIdentificationNumberController {
       request.userAnswers.get(VehicleFromEuPage).contains(true) &&
       supplierService.numberHasValues(request.userAnswers, supplierNumber) &&
       vehicleService.belongsToSupplier(request.userAnswers, vehicleNumber, supplierNumber) &&
-      vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
-      IsOneVehicleOrAmend(request.userAnswers, vehicleNumber)
+      vehicleService.numberHasValues(request.userAnswers, vehicleNumber)
 
   def importGuardPredicate(
     importService: ImportService,
@@ -129,6 +128,5 @@ object VehicleIdentificationNumberController {
       request.userAnswers.get(VehicleFromEuPage).contains(false) &&
       importService.numberHasValues(request.userAnswers, importNumber) &&
       vehicleService.belongsToImport(request.userAnswers, vehicleNumber, importNumber) &&
-      vehicleService.numberHasValues(request.userAnswers, vehicleNumber) &&
-      IsOneVehicleOrAmend(request.userAnswers, vehicleNumber)
+      vehicleService.numberHasValues(request.userAnswers, vehicleNumber)
 }

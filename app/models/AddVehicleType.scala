@@ -38,4 +38,5 @@ object AddVehicleType extends Enumerable.Implicits {
     Motorcycle.jsonValue          -> Motorcycle,
     MotorCaravan.jsonValue        -> MotorCaravan
   )
+
 }

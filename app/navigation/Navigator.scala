@@ -365,9 +365,9 @@ class Navigator @Inject() () {
         ) match {
           case (Some(OneMultiVehicle.One), _, _)                     => vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, NormalMode)
           case (Some(OneMultiVehicle.More), Some(supplierNumber), _) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber)
+            vehicledetails.routes.DateOfArrivalController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber, NormalMode)
           case (Some(OneMultiVehicle.More), None, Some(importNumber)) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, importNumber, page.vehicleNumber)
+            vehicledetails.routes.DateOfArrivalController.importOnPageLoad(draftId, importNumber, page.vehicleNumber, NormalMode)
           case _ => routes.JourneyRecoveryController.onPageLoad()
         }
     case page: VehicleRegistrationNumberKnownPage =>
@@ -538,11 +538,9 @@ class Navigator @Inject() () {
           userAnswers.vehicleImportNumber(page.vehicleNumber)
         ) match {
           case (Some(OneMultiVehicle.One), _, _) =>
+            vehicleIdentificationNumberRoute(page.vehicleNumber, userAnswers, CheckMode)
+          case (Some(OneMultiVehicle.More), _, _) =>
             confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
-          case (Some(OneMultiVehicle.More), Some(supplierNumber), _) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, supplierNumber, page.vehicleNumber)
-          case (Some(OneMultiVehicle.More), None, Some(importNumber)) =>
-            vehicledetails.routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, importNumber, page.vehicleNumber)
           case _ => routes.JourneyRecoveryController.onPageLoad()
         }
     case page: VehicleRegistrationNumberKnownPage =>

@@ -342,27 +342,6 @@ class VehicleIdentificationNumberControllerSpec extends SpecBase with MockitoSug
         mustBeUnauthorised(applicationBuilder(userAnswers = Some(answers)).build(), supplierRoute)
       }
 
-      "must redirect to Unauthorised for a GET if AVD10.0 is not One vehicle" in {
-        val answers = supplierAnswers.unsafeSet(
-          AllVehiclesQuery,
-          Map(
-            "1" -> Json.obj(
-              "supplierNumber" -> 1,
-              "details"        -> Json.obj("numberOfVehicles" -> Json.obj("oneMultiVehicle" -> "more", "numberSameVehicles" -> 2))
-            )
-          )
-        )
-        mustBeUnauthorised(applicationBuilder(userAnswers = Some(answers)).build(), supplierRoute)
-      }
-
-      "must redirect to Unauthorised for a GET if AVD10.0 has not been answered" in {
-        val answers = supplierAnswers.unsafeSet(
-          AllVehiclesQuery,
-          Map("1" -> Json.obj("supplierNumber" -> 1, "details" -> Json.obj("bringingVehicleNI" -> true)))
-        )
-        mustBeUnauthorised(applicationBuilder(userAnswers = Some(answers)).build(), supplierRoute)
-      }
-
       "must return OK for a GET in an amend session even though AVD10.0 was skipped" in {
         val answers = supplierAnswers
           .unsafeSet(AmendSubmittedNotificationPage, true)
