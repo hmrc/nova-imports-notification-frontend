@@ -18,46 +18,100 @@ package controllers.vehicledetails
 
 import controllers.{BaseController, routes, vehicledetails}
 import controllers.actions.*
-import controllers.utils.IsDraftIdDefined
+import controllers.utils.{IsDraftIdDefined, IsOneVehicleOrAmend}
 import controllers.vehicledetails.AddVehicleByImportEntryController.*
-import models.{DraftId, ImportNumber, NormalMode}
+import forms.AdditionalVehicleFormProvider
+import models.{DraftId, ImportNumber, NormalMode, OneMultiVehicle, UserAnswers, VehicleNumber, VehicleVinSummary}
 import models.requests.DataRequest
+import pages.ValidatedVinListPage
 import pages.sections.initialquestions.VehicleFromEuPage
-import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage, NumberOfVehiclesPage, VehicleIdentificationNumberPage}
+import play.api.data.Form
+import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
+import play.twirl.api.Html
 import services.{ImportService, VehicleService}
+import viewmodels.{PageOf, Pager, VehicleDetailsInset}
 import views.html.AddVehicleByImportEntryView
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class AddVehicleByImportEntryController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   actions: Actions,
   view: AddVehicleByImportEntryView,
   importService: ImportService,
-  vehicleService: VehicleService
+  vehicleService: VehicleService,
+  formProvider: AdditionalVehicleFormProvider
 )(implicit ec: ExecutionContext)
     extends BaseController {
 
-  def onPageLoad(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
+  val form: Form[Boolean] = formProvider()
+
+  def onPageLoad(draftId: DraftId, importNumber: ImportNumber, page: Int): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
-      request.userAnswers.get(ImportEntryNumberPage(importNumber)) match {
-        case Some(importEntryNumber) => Ok(view(draftId, importEntryNumber, importNumber))
-        case None                    => Redirect(routes.JourneyRecoveryController.onPageLoad())
-      }
+      val vehicles = Pager.page(vehicleRows(request.userAnswers, importNumber), page)
+
+      if (vehicles.total > 0 && vehicles.items.isEmpty)
+        Redirect(vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber, vehicles.totalPages))
+      else
+        renderPage(draftId, importNumber, form, vehicles, Ok(_))
     }
 
-  // adds a numbered vehicle collection for the import in the URL
   def onSubmit(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
-      vehicleService.addForImport(request.userAnswers, importNumber).map { vehicleNumber =>
-        Redirect(vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(draftId, importNumber, vehicleNumber, NormalMode))
-      }
+      val rows = vehicleRows(request.userAnswers, importNumber)
+
+      if (rows.isEmpty) addVehicleAndContinue(draftId, importNumber)
+      else
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => Future.successful(renderPage(draftId, importNumber, formWithErrors, Pager.page(rows, 1), BadRequest(_))),
+            {
+              case true  => addVehicleAndContinue(draftId, importNumber)
+              case false => Future.successful(Redirect(vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)))
+            }
+          )
     }
+
+  private def addVehicleAndContinue(draftId: DraftId, importNumber: ImportNumber)(implicit request: DataRequest[?]): Future[Result] =
+    vehicleService.addForImport(request.userAnswers, importNumber).map { vehicleNumber =>
+      Redirect(vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(draftId, importNumber, vehicleNumber, NormalMode))
+    }
+
+  private def renderPage(
+    draftId: DraftId,
+    importNumber: ImportNumber,
+    form: Form[Boolean],
+    vehicles: PageOf[VehicleVinSummary],
+    status: Html => Result
+  )(implicit request: DataRequest[?]): Result =
+    request.userAnswers
+      .get(ImportEntryNumberPage(importNumber))
+      .fold(Redirect(routes.JourneyRecoveryController.onPageLoad()))(importEntryNumber =>
+        status(view(draftId, importEntryNumber, importNumber, form, vehicles))
+      )
+
+  private def vehicleRows(answers: UserAnswers, importNumber: ImportNumber): List[VehicleVinSummary] =
+    vehicleService
+      .inOrder(answers)
+      .toList
+      .collect { case (vehicleNumber, _) if vehicleService.belongsToImport(answers, vehicleNumber, importNumber) => vehicleNumber }
+      .flatMap { vehicleNumber =>
+        VehicleDetailsInset.details(answers, vehicleNumber).toList.flatMap { details =>
+          vinsFor(answers, vehicleNumber).map(vin => VehicleVinSummary(vehicleNumber, vin, details.mkString(" ")))
+        }
+      }
 }
 
 object AddVehicleByImportEntryController {
+
+  private def vinsFor(answers: UserAnswers, vehicleNumber: VehicleNumber): List[String] =
+    if (IsOneVehicleOrAmend(answers, vehicleNumber)) answers.get(VehicleIdentificationNumberPage(vehicleNumber)).toList
+    else if (answers.get(NumberOfVehiclesPage(vehicleNumber)).exists(_.oneMultiVehicle == OneMultiVehicle.More))
+      answers.get(ValidatedVinListPage).toList.flatten
+    else Nil
 
   def guardPredicate(importService: ImportService, importNumber: ImportNumber)(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) &&

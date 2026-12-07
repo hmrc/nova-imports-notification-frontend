@@ -20,14 +20,17 @@ import base.SpecBase
 import com.google.inject.name.Names
 import controllers.actions.*
 import controllers.{routes, vehicledetails}
-import models.{AgentSelectedClient, DraftId, ImportNumber, NormalMode, UserAnswers, VehicleNumber}
+import forms.AdditionalVehicleFormProvider
+import models.{AddVehicleDetailsCar, AddVehicleType, AgentSelectedClient, DraftId, ImportNumber, NormalMode, NumberOfVehicles, OneMultiVehicle, UserAnswers, VehicleNumber, VehicleVinSummary}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{AgentSelectedClientPage, DraftIdPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, ValidatedVinListPage}
 import pages.sections.initialquestions.VehicleFromEuPage
-import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
+import pages.sections.introduction.AmendSubmittedNotificationPage
+import pages.sections.vehicledetails.{AddVehicleDetailsCarPage, AddVehicleTypePage, ImportEntryDatePage, ImportEntryNumberPage, NumberOfVehiclesPage, VehicleIdentificationNumberPage}
 import play.api.Application
+import play.api.data.Form
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
@@ -35,6 +38,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.AllVehiclesQuery
 import repositories.SessionRepository
+import viewmodels.Pager
 import views.html.AddVehicleByImportEntryView
 
 import java.time.LocalDate
@@ -43,6 +47,8 @@ import scala.concurrent.Future
 class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
 
   val importNumber = ImportNumber(1)
+
+  val form: Form[Boolean] = new AdditionalVehicleFormProvider()()
 
   lazy val addVehicleByImportEntryRoute =
     vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber).url
@@ -55,6 +61,57 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
     .unsafeSet(VehicleFromEuPage, false)
     .unsafeSet(ImportEntryNumberPage(importNumber), "12GB3456ACD789EF21")
     .unsafeSet(ImportEntryDatePage(importNumber), LocalDate.of(2026, 3, 27))
+
+  private val carDescription = "Ford Focus 1.0 EcoBoost Titanium Hatchback"
+
+  private def withCarDetails(answers: UserAnswers, vehicle: Int): UserAnswers =
+    answers
+      .unsafeSet(AddVehicleTypePage(VehicleNumber(vehicle)), AddVehicleType.Car)
+      .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(vehicle)), AddVehicleDetailsCar("Ford", "Focus", "1.0 EcoBoost", "Titanium", "Hatchback"))
+
+  private def withOneCar(answers: UserAnswers, vehicle: Int, vin: String): UserAnswers =
+    withCarDetails(answers, vehicle)
+      .unsafeSet(NumberOfVehiclesPage(VehicleNumber(vehicle)), NumberOfVehicles(OneMultiVehicle.One, None))
+      .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(vehicle)), vin)
+
+  private def expectedRow(vehicle: Int, vin: String): VehicleVinSummary =
+    VehicleVinSummary(VehicleNumber(vehicle), vin, carDescription)
+
+  private val oneCarOnImport: UserAnswers =
+    withOneCar(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1, "1ABCD2E03FG456789")
+
+  private val oneCarOnEachOfTwoImports: UserAnswers =
+    withOneCar(
+      withOneCar(
+        userAnswersWithGuardData.unsafeSet(
+          AllVehiclesQuery,
+          Map("1" -> Json.obj("importNumber" -> 1), "2" -> Json.obj("importNumber" -> 2))
+        ),
+        1,
+        "1ABCD2E03FG456789"
+      ),
+      2,
+      "9ZYXW8V76UT543210"
+    )
+
+  private val twelveCarsOnImport: UserAnswers =
+    (1 to 12).foldLeft(
+      userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, (1 to 12).map(n => n.toString -> Json.obj("importNumber" -> 1)).toMap)
+    )((answers, n) => withOneCar(answers, n, f"VIN$n%014d"))
+
+  private val twelveCarRows: List[VehicleVinSummary] = (1 to 12).toList.map(n => expectedRow(n, f"VIN$n%014d"))
+
+  private def listView(
+    application: Application,
+    request: FakeRequest[?],
+    rows: List[VehicleVinSummary],
+    page: Int = 1,
+    formToRender: Form[Boolean] = form
+  ) =
+    application.injector
+      .instanceOf[AddVehicleByImportEntryView]
+      .apply(testDraftId, "12GB3456ACD789EF21", importNumber, formToRender, Pager.page(rows, page))(request, messages(application))
+      .toString
 
   private def applicationFor(
     identifierAction: Class[? <: IdentifierAction],
@@ -83,7 +140,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
 
     "onPageLoad" - {
 
-      "must return OK and the AVD-IE3.0 view with import entry 12GB3456ACD789EF21 for a VAT organisation GET" in {
+      "must return OK and the add vehicle view with import entry 12GB3456ACD789EF21 for a VAT organisation GET when the import has no vehicles" in {
 
         val application = applicationBuilderWithVatTrader(userAnswers = Some(userAnswersWithGuardData)).build()
 
@@ -95,7 +152,117 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           val view = application.injector.instanceOf[AddVehicleByImportEntryView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view(testDraftId, "12GB3456ACD789EF21", importNumber)(request, messages(application)).toString
+          contentAsString(result) mustEqual view(testDraftId, "12GB3456ACD789EF21", importNumber, form, Pager.page(Nil, 1))(
+            request,
+            messages(application)
+          ).toString
+        }
+      }
+
+      "must list a single vehicle on the import with its VIN and the inset description" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(oneCarOnImport)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, List(expectedRow(1, "1ABCD2E03FG456789")))
+        }
+      }
+
+      "must list every validated VIN of a more-than-one vehicle with the same description" in {
+
+        val vins    = List("VIN0000000000001", "VIN0000000000002", "VIN0000000000003")
+        val answers =
+          withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
+            .unsafeSet(NumberOfVehiclesPage(VehicleNumber(1)), NumberOfVehicles(OneMultiVehicle.More, Some(3)))
+            .unsafeSet(ValidatedVinListPage, vins)
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answers)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, vins.map(vin => expectedRow(1, vin)))
+        }
+      }
+
+      "must list an amendment vehicle that never answered how many vehicles" in {
+
+        val answers =
+          withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
+            .unsafeSet(AmendSubmittedNotificationPage, true)
+            .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(1)), "1ABCD2E03FG456789")
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answers)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, List(expectedRow(1, "1ABCD2E03FG456789")))
+        }
+      }
+
+      "must not list vehicles that belong to another import" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(oneCarOnEachOfTwoImports)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, List(expectedRow(1, "1ABCD2E03FG456789")))
+        }
+      }
+
+      "must show the add vehicle page when the import's only vehicle has no VIN yet" in {
+
+        val answers =
+          withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
+            .unsafeSet(NumberOfVehiclesPage(VehicleNumber(1)), NumberOfVehicles(OneMultiVehicle.One, None))
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answers)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, Nil)
+        }
+      }
+
+      "must show the second page of vehicles for page 2" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(twelveCarsOnImport)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, s"$addVehicleByImportEntryRoute?page=2")
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, twelveCarRows, page = 2)
+        }
+      }
+
+      "must redirect a page beyond the last page to the last page" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(twelveCarsOnImport)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, s"$addVehicleByImportEntryRoute?page=5")).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleByImportEntryController
+            .onPageLoad(testDraftId, importNumber, 2)
+            .url
         }
       }
 
@@ -193,6 +360,20 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
+      "must redirect a GET to Unauthorised when there is no draftId in session" in {
+
+        val answersWithoutDraftId = userAnswersWithGuardData.remove(DraftIdPage).success.value
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithoutDraftId)).build()
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, addVehicleByImportEntryRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+
       "must redirect a GET to Unauthorised when there is no session data" in {
 
         val application = applicationBuilderWithVatTrader(userAnswers = None).build()
@@ -230,6 +411,84 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           route(application, FakeRequest(POST, addVehicleByImportEntryRoute)).value.futureValue
 
           verify(repo).setPage(any(), eqTo(AllVehiclesQuery), eqTo(Map("1" -> Json.obj("importNumber" -> 1))))(any())
+        }
+      }
+
+      "must add the next vehicle to the import and go to the first registration question for it when Yes is selected" in {
+
+        val answers     = oneCarOnEachOfTwoImports
+        val repo        = mockSessionRepository(answers)
+        val application = applicationForSubmit(answers, repo)
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute).withFormUrlEncodedBody("value" -> "true")).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, VehicleNumber(3), NormalMode).url
+          verify(repo).setPage(
+            any(),
+            eqTo(AllVehiclesQuery),
+            eqTo(answers.get(AllVehiclesQuery).value + ("3" -> Json.obj("importNumber" -> 1)))
+          )(any())
+        }
+      }
+
+      "must go to the vehicles brought from outside the UK and EU page without adding a vehicle when No is selected" in {
+
+        val repo        = mockSessionRepository(oneCarOnImport)
+        val application = applicationForSubmit(oneCarOnImport, repo)
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute).withFormUrlEncodedBody("value" -> "false")).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
+          verify(repo, never()).setPage(any(), any(), any())(any())
+        }
+      }
+
+      "must return a Bad Request with the vehicle list when nothing is selected" in {
+
+        val application = applicationForSubmit(oneCarOnImport, mockSessionRepository(oneCarOnImport))
+
+        running(application) {
+          val request = FakeRequest(POST, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual BAD_REQUEST
+          contentAsString(result) mustEqual
+            listView(application, request, List(expectedRow(1, "1ABCD2E03FG456789")), formToRender = form.bind(Map.empty[String, String]))
+          contentAsString(result) must include("Select yes if you need to add another vehicle")
+        }
+      }
+
+      "must add a vehicle rather than ask the question when the import's vehicle has no VIN yet" in {
+
+        val answers =
+          withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
+            .unsafeSet(NumberOfVehiclesPage(VehicleNumber(1)), NumberOfVehicles(OneMultiVehicle.One, None))
+
+        val application = applicationForSubmit(answers, mockSessionRepository(answers))
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, VehicleNumber(2), NormalMode).url
+        }
+      }
+
+      "must redirect a POST to Unauthorised for a non-VAT organisation" in {
+
+        val application = applicationFor(classOf[FakeOrganisationIdentifierAction], oneCarOnImport)
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute).withFormUrlEncodedBody("value" -> "true")).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
         }
       }
 

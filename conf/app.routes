@@ -240,7 +240,7 @@ POST        /notification/:draftId/import/:importNumber/import-entry-date/change
 GET         /notification/:draftId/import/:importNumber/confirm-import-entry-details                                                                  controllers.vehicledetails.ConfirmImportEntryDetailsController.onPageLoad(draftId: DraftId, importNumber: ImportNumber)
 POST        /notification/:draftId/import/:importNumber/confirm-import-entry-details                                                                  controllers.vehicledetails.ConfirmImportEntryDetailsController.onSubmit(draftId: DraftId, importNumber: ImportNumber)
 
-GET         /notification/:draftId/import/:importNumber/vehicles-from-import-entry-number                                                             controllers.vehicledetails.AddVehicleByImportEntryController.onPageLoad(draftId: DraftId, importNumber: ImportNumber)
+GET         /notification/:draftId/import/:importNumber/vehicles-from-import-entry-number                                                             controllers.vehicledetails.AddVehicleByImportEntryController.onPageLoad(draftId: DraftId, importNumber: ImportNumber, page: Int ?= 1)
 POST        /notification/:draftId/import/:importNumber/vehicles-from-import-entry-number                                                             controllers.vehicledetails.AddVehicleByImportEntryController.onSubmit(draftId: DraftId, importNumber: ImportNumber)
 
 GET         /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/first-registration-date-known                                          controllers.vehicledetails.DateOfFirstRegistrationKnownController.onPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode = NormalMode)

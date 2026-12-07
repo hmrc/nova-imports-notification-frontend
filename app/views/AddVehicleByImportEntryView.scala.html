@@ -15,33 +15,107 @@
  *@
 
 @import controllers.vehicledetails.routes
+@import models.VehicleVinSummary
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.table.{HeadCell, Table, TableRow}
+@import viewmodels.{LegendSize, PageOf, Pager}
 
 @this(
     layout: templates.Layout,
     formHelper: FormWithCSRF,
-    govukButton: GovukButton
+    govukErrorSummary: GovukErrorSummary,
+    govukButton: GovukButton,
+    govukPagination: GovukPagination,
+    govukRadios: GovukRadios,
+    govukTable: GovukTable
 )
 
-@(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber, form: Form[?], vehicles: PageOf[VehicleVinSummary])(implicit request: Request[?], messages: Messages)
 
-@layout(pageTitle = titleNoForm(messages("addVehicleByImportEntry.title"))) {
+@actions(vehicle: VehicleVinSummary) = {
+    <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad().url">@messages("addVehicleByImportEntry.action.edit")
+        <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.edit.hidden", vehicle.vin)</span></a>
+    <span class="table-link-separator" aria-hidden="true"> | </span>
+    <a class="govuk-link" href="@routes.DeleteVehicleController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.delete")
+        <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.delete.hidden", vehicle.vin)</span></a>
+}
 
-    <span class="govuk-caption-l">@messages("addVehicleByImportEntry.caption")</span>
+@layout(
+    pageTitle = title(
+        form,
+        if (vehicles.totalPages > 1) messages("addVehicleByImportEntry.pagination.title", vehicles.page, vehicles.totalPages)
+        else messages("addVehicleByImportEntry.title")
+    ),
+    fullWidth = true
+) {
 
-    <h1 class="govuk-heading-l">@messages("addVehicleByImportEntry.heading", importEntryNumber)</h1>
-
-    <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.1")</p>
-
-    <ul class="govuk-list govuk-list--bullet">
-        <li>@messages("addVehicleByImportEntry.list.1")</li>
-        <li>@messages("addVehicleByImportEntry.list.2")</li>
-    </ul>
-
-    <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.2")</p>
-
-    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
-        @govukButton(
-            ButtonViewModel(messages("addVehicleByImportEntry.addVehicle"))
-        )
+    @if(form.errors.nonEmpty) {
+        @govukErrorSummary(ErrorSummaryViewModel(form))
     }
+
+    <div class="govuk-grid-row">
+        <div class="govuk-grid-column-two-thirds">
+            <span class="govuk-caption-l">@messages("addVehicleByImportEntry.caption")</span>
+
+            <h1 class="govuk-heading-l@if(vehicles.total > 0) { govuk-!-margin-bottom-3}">@messages("addVehicleByImportEntry.heading", importEntryNumber)</h1>
+
+            <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.1")</p>
+
+            <ul class="govuk-list govuk-list--bullet">
+                <li>@messages("addVehicleByImportEntry.list.1")</li>
+                <li>@messages(if (vehicles.total == 0) "addVehicleByImportEntry.list.2" else "addVehicleByImportEntry.vehiclesAdded.list.2")</li>
+            </ul>
+
+            <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.2")</p>
+
+            @if(vehicles.total == 0) {
+                @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
+                    @govukButton(
+                        ButtonViewModel(messages("addVehicleByImportEntry.addVehicle"))
+                    )
+                }
+            } else {
+                <h2 class="govuk-heading-m">@messages("addVehicleByImportEntry.heading.2")</h2>
+                <p class="govuk-body">@Html(messages("addVehicleByImportEntry.table.caption", s"<b>${vehicles.from}</b>", s"<b>${vehicles.to}</b>", s"<b>${vehicles.total}</b>"))</p>
+            }
+        </div>
+
+        @if(vehicles.total > 0) {
+            <div class="govuk-grid-column-full">
+                @govukTable(Table(
+                    rows = vehicles.items.map { vehicle =>
+                        Seq(
+                            TableRow(content = Text(vehicle.vin)),
+                            TableRow(content = Text(vehicle.description)),
+                            TableRow(content = HtmlContent(actions(vehicle)))
+                        )
+                    },
+                    head = Some(Seq(
+                        HeadCell(content = Text(messages("addVehicleByImportEntry.table.vin"))),
+                        HeadCell(content = Text(messages("addVehicleByImportEntry.table.description"))),
+                        HeadCell(content = Text(messages("addVehicleByImportEntry.table.actions")))
+                    )),
+                    classes = "govuk-table--small-text-until-tablet"
+                ))
+
+                @Pager.paginationFor(vehicles, pageNumber => routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber, pageNumber).url).map { pagination =>
+                    @govukPagination(pagination)
+                }
+
+                @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
+                    @govukRadios(
+                        RadiosViewModel.yesNo(
+                            field  = form("value"),
+                            legend = LegendViewModel(
+                                HtmlContent(s"""<h2 class="govuk-heading-m">${messages("addVehicleByImportEntry.heading.3")}</h2>""")
+                            ).withCssClass(LegendSize.Large.toString)
+                        )
+                    )
+
+                    @govukButton(
+                        ButtonViewModel(messages("site.continue"))
+                    )
+                }
+            </div>
+        }
+    </div>
 }

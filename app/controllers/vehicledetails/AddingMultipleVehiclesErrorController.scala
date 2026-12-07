@@ -49,8 +49,7 @@ class AddingMultipleVehiclesErrorController @Inject() (
   def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
-        // TODO: navigate to AVD-IE5.0 when built
-        Ok(view(controllers.routes.LandingPageController.onPageLoad()))
+        Ok(view(routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)))
     }
 }
 

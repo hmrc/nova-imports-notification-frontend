@@ -783,7 +783,7 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
 
         running(app) {
           val result = route(app, FakeRequest(POST, importSubmitRoute)).value
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, i).url
 
           capturedBodies(connector, 1) mustEqual Seq(
             importSectionId -> Json.obj(
@@ -799,6 +799,24 @@ class ConfirmAdditionalVehicleDetailsControllerSpec extends SpecBase with Mockit
               "versionId"                -> 3L
             )
           )
+        }
+      }
+
+      "must go to the import's vehicle list after confirming an amendment import vehicle" in {
+        val importAmendNoNumberOfVehicles = importOneVehicle
+          .remove(NumberOfVehiclesPage(v))
+          .success
+          .value
+          .unsafeSet(AmendSubmittedNotificationPage, true)
+          .unsafeSet(NotificationReferencePage(v), "NOVA26E123456")
+        val connector = connectorReturning(draftWith(), 4L)
+        val app       = application(Some(importAmendNoNumberOfVehicles), connector, stubSessionRepository(importAmendNoNumberOfVehicles))
+
+        running(app) {
+          val result = route(app, FakeRequest(POST, importSubmitRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, i).url
         }
       }
     }
