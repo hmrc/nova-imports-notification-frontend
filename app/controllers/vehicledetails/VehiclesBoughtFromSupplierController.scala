@@ -23,8 +23,7 @@ import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.VehiclesBoughtFromSupplierController.*
 import forms.AdditionalVehicleFormProvider
 import models.requests.DataRequest
-import models.{AddVehicleType, DraftId, NormalMode, NumberOfVehicles, OneMultiVehicle, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
-import pages.ValidatedVinListPage
+import models.{AddVehicleType, DraftId, NormalMode, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.*
 import play.api.data.Form
@@ -100,25 +99,12 @@ class VehiclesBoughtFromSupplierController @Inject() (
     val vehicleNumbers = getVehicleNumbersForSupplier(supplierNumber)
 
     val vehicleVinSummarySeq = vehicleNumbers.flatMap { vehicleNumber =>
-      request.userAnswers.get(NumberOfVehiclesPage(vehicleNumber)) match {
-        case Some(NumberOfVehicles(OneMultiVehicle.One, _)) =>
-          request.userAnswers
-            .get(VehicleIdentificationNumberPage(vehicleNumber))
-            .flatMap { vin =>
-              buildVehicleVinSummary(request.userAnswers, vehicleNumber, vin)
-            }
-            .toSeq
-        case Some(NumberOfVehicles(OneMultiVehicle.More, Some(sameVehicleCount))) =>
-
-          (for {
-            validVinSeq <- request.userAnswers.get(ValidatedVinListPage)
-            baseSummary <- buildVehicleVinSummary(request.userAnswers, vehicleNumber, "")
-          } yield {
-            validVinSeq.map(vin => baseSummary.copy(vin = vin))
-          }).getOrElse(Seq.empty)
-        case _ =>
-          Seq.empty
-      }
+      request.userAnswers
+        .get(VehicleIdentificationNumberPage(vehicleNumber))
+        .flatMap { vin =>
+          buildVehicleVinSummary(request.userAnswers, vehicleNumber, vin)
+        }
+        .toSeq
     }
 
     supplierService.supplierName(request.userAnswers, request.userContext, supplierNumber).map { name =>
