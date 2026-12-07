@@ -63,21 +63,14 @@ class DeleteCurrentNotificationViewSpec extends SpecBase with Matchers with Befo
     "must render the heading as the page heading" in {
       val doc = Jsoup.parse(view(testDraftId, form)(request, msgs).toString)
 
-      doc.select("h1.govuk-heading-l").text mustEqual msgs("deleteCurrentNotification.heading")
+      doc.select("h1.govuk-fieldset__heading").text mustEqual msgs("deleteCurrentNotification.heading")
     }
 
-    "must render the heading as a visually hidden fieldset legend" in {
-      val legend = Jsoup.parse(view(testDraftId, form)(request, msgs).toString).select("legend")
-
-      legend.text mustEqual msgs("deleteCurrentNotification.heading")
-      legend.hasClass("govuk-visually-hidden") mustBe true
-    }
-
-    "must render the paragraph as body copy rather than a hint" in {
+    "must render the paragraph as body copy wrapped inside of a hint styled as a <p>" in {
       val doc = Jsoup.parse(view(testDraftId, form)(request, msgs).toString)
 
       doc.select("p.govuk-body").eachText must contain(msgs("deleteCurrentNotification.paragraph"))
-      doc.select(".govuk-hint").size mustBe 0
+      doc.select(".govuk-hint").size mustBe 1
     }
 
     "must render the Yes radio option" in {
