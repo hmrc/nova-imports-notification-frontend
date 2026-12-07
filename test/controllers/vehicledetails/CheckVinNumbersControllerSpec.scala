@@ -226,6 +226,8 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(repository).setPage(answersCaptor.capture(), eqTo(DraftVersionIdPage), eqTo(5L))(any())
         answersCaptor.getValue.get(ValidatedVinListPage) mustEqual Some(vins)
+
+        redirectLocation(result).value mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, s).url
       }
     }
 
@@ -365,6 +367,8 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         verify(connector).replaceVehicleSections(eqTo(draftId), sectionsCaptor.capture(), any[Long])(using any[HeaderCarrier])
         (sectionsCaptor.getValue.apply("import/1/vehicle/1/additional-information") \ "confirmVehicleIdNumber").as[String] mustEqual "VIN1"
         (sectionsCaptor.getValue.apply("import/1/vehicle/1/additional-information") \ "oneOrMultipleVehicls").as[String] mustEqual "Multiple"
+
+        redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
       }
     }
   }

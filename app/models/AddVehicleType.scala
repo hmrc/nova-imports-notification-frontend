@@ -39,6 +39,4 @@ object AddVehicleType extends Enumerable.Implicits {
     MotorCaravan.jsonValue        -> MotorCaravan
   )
 
-  def fromJsonValue(value: String): Option[AddVehicleType] =
-    AddVehicleType.values.find(_.jsonValue == value)
 }

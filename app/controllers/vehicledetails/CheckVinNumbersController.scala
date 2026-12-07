@@ -16,12 +16,13 @@
 
 package controllers.vehicledetails
 
-import connectors.{GetDraftNotificationError, NovaImportsBackendConnector}
+import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.Actions
 import controllers.vehicledetails.UploadVinNumbersController.{importGuardPredicate, supplierGuardPredicate}
 import models.requests.DataRequest
 import models.{AddVehicleType, DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
+import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.{AddVehicleTypePage, NumberOfVehiclesPage}
 import pages.{DraftIdPage, DraftVersionIdPage, ValidatedVinListPage}
 import play.api.Logging
@@ -149,9 +150,22 @@ class CheckVinNumbersController @Inject() (
                               Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
 
                             case Right(updatedAnswers) =>
-                              Future.successful(
-                                Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber)))
-                              )
+                              request.userAnswers.get(VehicleFromEuPage) match {
+                                case Some(true) =>
+                                  Future.successful(
+                                    Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber)))
+                                  )
+                                case Some(false) =>
+                                  // TODO: Navigate to AVD-IE5.0 on 'import' when built
+                                  Future.successful(
+                                    Redirect(controllers.routes.LandingPageController.onPageLoad())
+                                  )
+                                case None =>
+                                  Future.successful(
+                                    Redirect(controllers.routes.LandingPageController.onPageLoad())
+                                  )
+                              }
+
                           }
                         }
                       case Left(error) =>
