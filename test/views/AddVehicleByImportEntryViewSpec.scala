@@ -201,7 +201,7 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
       "must render Edit and Delete links for each vehicle with hidden text naming the VIN" in {
         val html = renderList().replaceAll("\\s+", " ")
 
-        val editLink   = controllers.routes.LandingPageController.onPageLoad().url
+        val editLink   = routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1)).url
         val deleteLink = routes.DeleteVehicleController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1)).url
 
         html must include(s"""<a class="govuk-link" href="$editLink">Edit <span class="govuk-visually-hidden"> vehicle VIN1</span></a>""")

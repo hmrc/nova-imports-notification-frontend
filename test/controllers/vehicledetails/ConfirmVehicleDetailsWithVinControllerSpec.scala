@@ -434,8 +434,7 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
 
     "importOnSubmit" - {
 
-      // TODO: update route to AVD-IE5.0 when built
-      "must redirect a POST to the landing page for import 1 when the save succeeds" in {
+      "must redirect a POST to AVD-IE5.0 for import 1 when the save succeeds" in {
 
         val application = applicationForSubmit(Some(importAnswers), connectorReturning(Right(4L)), mockSessionRepository(importAnswers))
 
@@ -443,7 +442,7 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
           val result = route(application, FakeRequest(POST, importRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber).url
         }
       }
 

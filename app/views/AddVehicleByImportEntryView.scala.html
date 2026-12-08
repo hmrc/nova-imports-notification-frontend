@@ -32,7 +32,7 @@
 @(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber, form: Form[?], vehicles: PageOf[VehicleVinSummary])(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
-    <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad().url">@messages("addVehicleByImportEntry.action.edit")
+    <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.edit")
         <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.edit.hidden", vehicle.vin)</span></a>
     <span class="table-link-separator" aria-hidden="true"> | </span>
     <a class="govuk-link" href="@routes.DeleteVehicleController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.delete")

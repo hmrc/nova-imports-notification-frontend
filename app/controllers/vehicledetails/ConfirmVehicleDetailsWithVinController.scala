@@ -105,7 +105,7 @@ class ConfirmVehicleDetailsWithVinController @Inject() (
           vehicleNumber,
           ConfirmVehicleDetailsController.importVehicleTypeSection(request.userAnswers, vehicleNumber),
           ConfirmAdditionalVehicleDetailsController.importFields(request.userAnswers, vehicleNumber),
-          controllers.routes.LandingPageController.onPageLoad() // TODO: navigate to AVD-IE5.0 when built
+          routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)
         )
       }
 
