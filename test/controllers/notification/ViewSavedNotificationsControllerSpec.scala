@@ -21,7 +21,7 @@ import com.google.inject.name.Names
 import connectors.{GetDraftNotificationError, GetDraftNotificationsError, GetNotificationSummaryError, NovaImportsBackendConnector}
 import controllers.actions.*
 import controllers.routes
-import models.{AgentSelectedClient, ClientRef, DraftId, DraftNotification, DraftNotificationSummary, DraftNotifications, NotificationSummary, UserAnswers, UserContext}
+import models.{AgentSelectedClient, ClientRef, DraftId, DraftNotification, DraftNotificationSection, DraftNotificationSummary, DraftNotifications, NormalMode, NotificationSummary, UserAnswers, UserContext}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, when}
@@ -29,6 +29,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
 import play.api.Application
+import play.api.libs.json.Json
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.mvc.AnyContentAsEmpty
@@ -87,7 +88,14 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
         )
     ).build()
 
-  private val savedDraft = DraftNotification("12345", "2026-09-26", None, Map.empty, versionId = Some(7L), clientVrn = Some("700011916"))
+  private val savedDraft = DraftNotification(
+    "12345",
+    "2026-09-26",
+    None,
+    Map(DraftNotification.SectionId.InitialQuestions -> DraftNotificationSection(Some(Json.obj("bringingVehicleNI" -> true)))),
+    versionId = Some(7L),
+    clientVrn = Some("700011916")
+  )
 
   private def continueApplication(
     stored: Future[UserAnswers],
@@ -296,6 +304,22 @@ class ViewSavedNotificationsControllerSpec extends SpecBase with MockitoSugar {
           draftAnswers.getValue.data.keys mustEqual Set(AgentSelectedClientPage.toString)
           draftAnswers.getValue.get(AgentSelectedClientPage).value mustEqual AgentSelectedClient("700011916", Some("Client Co"))
           verify(sessionRepository, never()).set(any[UserAnswers])
+        }
+      }
+
+      "must go to the draft's first initial question when the initial questions were never saved" in {
+        val introductionOnly   = Map(DraftNotification.SectionId.Introduction -> DraftNotificationSection(Some(Json.obj("acknowledged" -> true))))
+        given app: Application =
+          continueApplication(Future.successful(clientAnswers), mock[SessionRepository], savedDraft.copy(sections = introductionOnly))
+
+        running(app) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, continueRoute("12345"))
+
+          val result = route(app, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.initialquestions.routes.VehicleFromEuController.onPageLoad(DraftId("12345"), NormalMode).url
         }
       }
 

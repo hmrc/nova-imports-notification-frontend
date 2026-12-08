@@ -26,7 +26,6 @@ import models.requests.DataRequest
 import models.{DraftId, NovaUserType, PurchaserOrOnBehalf, UserAnswers, UserContext}
 import pages.*
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
-import pages.sections.introduction.{AgentActingOnBehalfOfClientPage, AmendSubmittedNotificationPage, IntroductionAcknowledgePage, NotDeregisteredPage}
 import play.api.libs.json.{JsObject, Json}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
@@ -58,7 +57,7 @@ class InitialQuestionsCheckYourAnswersController @Inject() (
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-      updateIntroductionSection(request, draftId, request.userAnswers, backendConnector, sessionRepository)
+      buildSectionDataAndUpdate(request, draftId, request.userAnswers, backendConnector, sessionRepository)
     }
 }
 
@@ -163,32 +162,6 @@ object InitialQuestionsCheckYourAnswersController {
           )
       }
     }
-
-  private def updateIntroductionSection(
-    request: DataRequest[AnyContent],
-    draftId: DraftId,
-    answers: UserAnswers,
-    backendConnector: NovaImportsBackendConnector,
-    sessionRepository: SessionRepository
-  )(implicit hc: HeaderCarrier, ec: ExecutionContext): Future[Result] = {
-    val versionId = answers.get(DraftVersionIdPage).getOrElse(0L)
-    val body      = Json.obj(
-      "acknowledged"                -> answers.get(IntroductionAcknowledgePage).getOrElse(false),
-      "amendSubmittedNotification"  -> answers.get(AmendSubmittedNotificationPage).getOrElse(false),
-      "agentActingOnBehalfOfClient" -> answers.get(AgentActingOnBehalfOfClientPage).getOrElse(false),
-      "notDeregistered"             -> answers.get(NotDeregisteredPage).getOrElse(true),
-      "versionId"                   -> versionId
-    )
-    backendConnector.updateDraftSection(draftId, "introduction", body).flatMap {
-      case Left(error) =>
-        logger.warn(s"Failed to update 'introduction' section for draftId ${draftId.value}: $error")
-        Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-      case Right(newVersionId) =>
-        sessionRepository.setPage(answers, DraftVersionIdPage, newVersionId).flatMap { answersWithNewVersion =>
-          buildSectionDataAndUpdate(request, draftId, answersWithNewVersion, backendConnector, sessionRepository)
-        }
-    }
-  }
 
   private def buildSectionDataAndUpdate(
     request: DataRequest[AnyContent],

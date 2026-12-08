@@ -21,7 +21,7 @@ import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
 import controllers.initialquestions
-import controllers.utils.ClientContext
+import controllers.utils.{ClientContext, IntroductionSection}
 import controllers.routes.{JourneyRecoveryController, LandingPageController}
 import models.*
 import models.requests.OptionalDataRequest
@@ -103,15 +103,24 @@ class BeforeYouContinueController @Inject() (
         for {
           answers     <- Future.fromTry(BeforeYouContinueController.draftAnswers(request.userId, ctx.selectedClient, isAmendment, versionId))
           draftRecord <- sessionRepository.startDraft(request.userId, answers, draftId)
-          _           <- storeDeregisteredStatus(draftRecord, clientVrn)
-        } yield Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
+          withStatus  <- storeDeregisteredStatus(draftRecord, clientVrn)
+          saved       <- IntroductionSection.save(draftId, withStatus, backendConnector, sessionRepository)
+        } yield saved match {
+          case Right(_) =>
+            Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
+          case Left(error) =>
+            logger.warn(s"Failed to save the 'introduction' section for draftId ${draftId.value}: $error")
+            Redirect(JourneyRecoveryController.onPageLoad())
+        }
     }
   }
 
-  private def storeDeregisteredStatus(draftRecord: UserAnswers, clientVrn: Option[String])(implicit hc: HeaderCarrier): Future[Unit] =
+  private def storeDeregisteredStatus(draftRecord: UserAnswers, clientVrn: Option[String])(implicit hc: HeaderCarrier): Future[UserAnswers] =
     notificationSummaryService.getSummaryAndStoreDeregisteredStatus(draftRecord, clientVrn).map {
-      case Right(_)    => ()
-      case Left(error) => logger.warn(s"Could not fetch the notification summary for a new draft: $error")
+      case Right((_, saved)) => saved
+      case Left(error)       =>
+        logger.warn(s"Could not fetch the notification summary for a new draft: $error")
+        draftRecord
     }
 }
 

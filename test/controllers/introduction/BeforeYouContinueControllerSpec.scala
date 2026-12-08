@@ -21,7 +21,7 @@ import com.google.inject.name.Names
 import connectors.NovaImportsBackendConnector
 import controllers.actions.*
 import controllers.{initialquestions, introduction}
-import connectors.CreateDraftError
+import connectors.{CreateDraftError, UpdateSectionError}
 import models.{AgentSelectedClient, DraftId, NotificationSummary, PurchaserOrOnBehalf, UserAnswers}
 import models.responses.CreateDraftResponse
 import org.mockito.ArgumentCaptor
@@ -32,6 +32,7 @@ import pages.{AgentSelectedClientPage, DraftVersionIdPage}
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
 import pages.sections.introduction.{AmendSubmittedNotificationPage, IntroductionAcknowledgePage}
 import play.api.Application
+import play.api.libs.json.JsObject
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.mvc.AnyContentAsEmpty
@@ -111,13 +112,22 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
   ): NovaImportsBackendConnector = {
     val connector = mock[NovaImportsBackendConnector]
     when(connector.createDraft(any[Option[String]])(using any[HeaderCarrier])).thenReturn(Future.successful(result))
+    when(connector.updateDraftSection(any[DraftId], any[String], any[JsObject])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(1L)))
     connector
+  }
+
+  private def savedIntroduction(connector: NovaImportsBackendConnector): JsObject = {
+    val captor = ArgumentCaptor.forClass(classOf[JsObject])
+    verify(connector).updateDraftSection(eqTo(DraftId("12345")), eqTo("introduction"), captor.capture())(using any[HeaderCarrier])
+    captor.getValue
   }
 
   private def startingRepository: SessionRepository = {
     val repo = mock[SessionRepository]
     when(repo.startDraft(any[String], any[UserAnswers], any[DraftId]))
       .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](1)))
+    when(repo.setPage(any[UserAnswers], any(), any())(any()))
+      .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](0)))
     repo
   }
 
@@ -414,6 +424,52 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "onSubmit saving the introduction section" - {
+
+      "must save the introduction section, with the deregistered status, before going to the first question" in {
+        val connector = creatingConnector()
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, startingRepository)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          val body = savedIntroduction(connector)
+          (body \ "acknowledged").as[Boolean] mustEqual true
+          (body \ "amendSubmittedNotification").as[Boolean] mustEqual false
+          (body \ "notDeregistered").as[Boolean] mustEqual true
+        }
+      }
+
+      "must keep the version the backend returns" in {
+        val repo = startingRepository
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), creatingConnector(), repo)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          route(application, request).value.futureValue
+          verify(repo).setPage(any[UserAnswers], eqTo(DraftVersionIdPage), eqTo(1L))(any())
+        }
+      }
+
+      "must redirect to Journey Recovery when the introduction section can't be saved" in {
+        val connector = creatingConnector()
+        when(connector.updateDraftSection(any[DraftId], any[String], any[JsObject])(using any[HeaderCarrier]))
+          .thenReturn(Future.successful(Left(UpdateSectionError.UpstreamError(500, "boom"))))
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, startingRepository)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+    }
+
     "onSubmitAmend" - {
 
       "must create the draft with the amendment flag set" in {
@@ -426,6 +482,22 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
 
           redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
           startedDraft(repo).get(AmendSubmittedNotificationPage) mustEqual Some(true)
+        }
+      }
+
+      "must save the amendment flag to the draft's introduction section straight away" in {
+        val connector = creatingConnector()
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, startingRepository)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitAmendRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          val body = savedIntroduction(connector)
+          (body \ "acknowledged").as[Boolean] mustEqual true
+          (body \ "amendSubmittedNotification").as[Boolean] mustEqual true
+          (body \ "versionId").as[Long] mustEqual 0L
         }
       }
 
