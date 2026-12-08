@@ -2184,6 +2184,31 @@ class NavigatorSpec extends SpecBase {
         }
       }
 
+      "C-AVD4.0 change links in edit mode" - {
+
+        val supplierNumber = SupplierNumber(1)
+        val vehicleNumber  = VehicleNumber(1)
+
+        val supplierEditMode = supplierVehicle.unsafeSet(ConfirmVehicleDetailsWithVinPage(vehicleNumber), true)
+
+        "must go from MileagePage AVD10.5 to C-AVD4.0 in check mode when edit mode is on" in {
+          navigator.nextPage(MileagePage(vehicleNumber), CheckMode, supplierEditMode, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber)
+        }
+
+        "must go from MileagePage AVD10.5 to AVD10.6 in normal mode when edit mode is on" in {
+          val ua = supplierEditMode.unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.MILES, "25000"))
+          navigator.nextPage(MileagePage(vehicleNumber), NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode)
+        }
+
+        "must go from VatReliefPage AVD11.0 to AVD11.1 in check mode when editMode is on and Yes is selected" in {
+          val ua = supplierEditMode.unsafeSet(VatReliefPage(vehicleNumber), true)
+          navigator.nextPage(VatReliefPage(vehicleNumber), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode)
+        }
+      }
+
       "must go from NumberOfVehiclesPage AVD10.0 to JourneyRecovery when one vehicle is selected and the vehicle has no supplier or import" in {
         val page = NumberOfVehiclesPage(VehicleNumber(1))
         val ua   = userAnswers.unsafeSet(page, NumberOfVehicles(OneMultiVehicle.One, None))

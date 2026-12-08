@@ -264,7 +264,7 @@ object ConfirmAdditionalVehicleDetailsController {
     val numberOfVehicles: Option[OneMultiVehicle] =
       if (IsOneVehicleOrAmend(answers, vehicleNumber)) Some(OneMultiVehicle.One)
       else answers.get(NumberOfVehiclesPage(vehicleNumber)).map(_.oneMultiVehicle)
-    val singleVin    = answers.get(VehicleIdentificationNumberPage(vehicleNumber)).filter(_ => numberOfVehicles.contains(OneMultiVehicle.One))
+    val singleVin    = answers.get(VehicleIdentificationNumberPage(vehicleNumber))
     val registration = answers
       .get(VehicleRegistrationNumberPage(vehicleNumber))
       .filter(_ => numberOfVehicles.contains(OneMultiVehicle.One) && answers.get(VehicleRegistrationNumberKnownPage(vehicleNumber)).contains(true))
