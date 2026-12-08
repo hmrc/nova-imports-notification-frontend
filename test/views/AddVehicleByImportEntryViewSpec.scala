@@ -18,17 +18,22 @@ package views
 
 import base.SpecBase
 import controllers.vehicledetails.routes
-import models.ImportNumber
+import forms.AdditionalVehicleFormProvider
+import models.{ImportNumber, VehicleNumber, VehicleVinSummary}
+import org.jsoup.Jsoup
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.matchers.must.Matchers
 import play.api.Application
+import play.api.data.Form
 import play.api.i18n.Messages
 import play.api.mvc.Request
 import play.api.test.FakeRequest
+import viewmodels.{PageOf, Pager}
 import views.html.AddVehicleByImportEntryView
 
 import scala.concurrent.Await
 import scala.concurrent.duration.DurationInt
+import scala.jdk.CollectionConverters.*
 
 class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with BeforeAndAfterAll {
 
@@ -40,18 +45,28 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
 
   val importEntryNumber: String = "12GB3456ACD789EF21"
 
+  val form: Form[Boolean] = new AdditionalVehicleFormProvider()()
+
+  val noVehicles: PageOf[VehicleVinSummary] = Pager.page(Nil, 1)
+
   override def afterAll(): Unit = {
     Await.result(app.stop(), 10.seconds)
     super.afterAll()
   }
 
+  val vehicleRows: List[VehicleVinSummary] =
+    List.tabulate(12)(i => VehicleVinSummary(VehicleNumber(i + 1), s"VIN${i + 1}", "Ford Focus 1.0 EcoBoost Titanium Hatchback"))
+
+  private def renderList(vehicles: PageOf[VehicleVinSummary] = Pager.page(vehicleRows, 1), formToRender: Form[Boolean] = form): String =
+    view(testDraftId, importEntryNumber, ImportNumber(1), formToRender, vehicles).toString
+
   private def render(): String =
-    view(testDraftId, importEntryNumber, ImportNumber(1)).toString
+    view(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles).toString
 
   "AddVehicleByImportEntryView" - {
 
     "must set the page title" in {
-      render() must include("<title>Vehicles brought as part of this import entry number - Notification of Vehicle Arrivals - GOV.UK")
+      Jsoup.parse(render()).title mustEqual "Vehicles brought as part of this import entry number - Notification of Vehicle Arrivals - GOV.UK"
     }
 
     "must render the Add vehicle details caption" in {
@@ -88,16 +103,156 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
       render() must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(testDraftId, ImportNumber(1)).url}"""")
     }
 
+    "must keep everything in the two-thirds column" in {
+      val columns = Jsoup.parse(render()).select("main .govuk-grid-row > div")
+
+      columns.eachAttr("class").asScala.toList mustEqual List("govuk-grid-column-two-thirds")
+      columns.select("h1").size mustBe 1
+      columns.select("form button.govuk-button").text mustEqual msgs("addVehicleByImportEntry.addVehicle")
+    }
+
+    "must not render a vehicle table or the add another vehicle question" in {
+      val html = render()
+
+      html must not include "<table"
+      html must not include """name="value""""
+    }
+
     "must render the same content via the render method" in {
-      val html: String = view.render(testDraftId, importEntryNumber, ImportNumber(1), request, msgs).toString
+      val html: String = view.render(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles, request, msgs).toString
 
       html must include(msgs("addVehicleByImportEntry.heading", importEntryNumber))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(testDraftId, importEntryNumber, ImportNumber(1))(request, msgs).toString
+      val html: String = view.f(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles)(request, msgs).toString
 
       html must include(msgs("addVehicleByImportEntry.heading", importEntryNumber))
+    }
+
+    "with vehicles" - {
+
+      "must set the page title without a page number when there is one page" in {
+        Jsoup.parse(renderList(Pager.page(vehicleRows.take(10), 1))).title mustEqual
+          "Vehicles brought as part of this import entry number - Notification of Vehicle Arrivals - GOV.UK"
+      }
+
+      "must put the page number in the title when there is more than one page" in {
+        Jsoup.parse(renderList(Pager.page(vehicleRows, 2))).title mustEqual
+          "Vehicles brought as part of this import entry number (page 2 of 2) - Notification of Vehicle Arrivals - GOV.UK"
+      }
+
+      "must prefix the title with Error when nothing is selected" in {
+        Jsoup.parse(renderList(Pager.page(vehicleRows.take(10), 1), form.bind(Map.empty[String, String]))).title mustEqual
+          "Error: Vehicles brought as part of this import entry number - Notification of Vehicle Arrivals - GOV.UK"
+      }
+
+      "must render the caption, one heading with the import entry number, and both paragraphs" in {
+        val html = renderList()
+
+        html must include(s"""<span class="govuk-caption-l">${msgs("addVehicleByImportEntry.caption")}</span>""")
+        html must include("""<h1 class="govuk-heading-l govuk-!-margin-bottom-3">Vehicles brought as part of import entry 12GB3456ACD789EF21</h1>""")
+        "<h1".r.findAllMatchIn(html).size mustBe 1
+        html must include(msgs("addVehicleByImportEntry.paragraph.1"))
+        html must include(msgs("addVehicleByImportEntry.paragraph.2"))
+      }
+
+      "must render both bullets in the list" in {
+        val html = renderList()
+
+        html must include("<li>date it was first registered for road use</li>")
+        html must include("<li>country it was first registered in</li>")
+      }
+
+      "must put the list heading and the record count in the two-thirds column with the intro" in {
+        val twoThirds = Jsoup.parse(renderList()).select("main .govuk-grid-row > .govuk-grid-column-two-thirds")
+
+        twoThirds.size mustBe 1
+        twoThirds.select("> h2.govuk-heading-m").text mustEqual "List of vehicles added"
+        twoThirds.select("> p.govuk-body").last.text mustEqual "Showing 1 to 10 of 12 records"
+        twoThirds.select("> p.govuk-body b").eachText.asScala.toList mustEqual List("1", "10", "12")
+      }
+
+      "must put the table, pagination, radios and Continue button in one full-width column starting with the table" in {
+        val columns = Jsoup.parse(renderList()).select("main .govuk-grid-row > div")
+
+        columns.eachAttr("class").asScala.toList mustEqual List("govuk-grid-column-two-thirds", "govuk-grid-column-full")
+
+        val full = columns.last
+        full.child(0).tagName mustEqual "table"
+        full.select("nav.govuk-pagination").size mustBe 1
+        full.select("form input[name=value]").size mustBe 2
+        full.select("form button.govuk-button").text mustEqual msgs("site.continue")
+      }
+
+      "must render a table with the VIN, description and actions headings and a row per vehicle on the page" in {
+        val html = renderList().replaceAll("\\s+", " ")
+
+        html must include("""<table class="govuk-table govuk-table--small-text-until-tablet">""")
+        html must include("""<th scope="col" class="govuk-table__header" >Vehicle identification number</th>""")
+        html must include("""<th scope="col" class="govuk-table__header" >Description</th>""")
+        html must include("""<th scope="col" class="govuk-table__header" >Actions</th>""")
+        html must include("""<td class="govuk-table__cell" >VIN1</td>""")
+        html must include("""<td class="govuk-table__cell" >Ford Focus 1.0 EcoBoost Titanium Hatchback</td>""")
+        html must include("""<td class="govuk-table__cell" >VIN10</td>""")
+        html must not include """<td class="govuk-table__cell" >VIN11</td>"""
+      }
+
+      "must render Edit and Delete links for each vehicle with hidden text naming the VIN" in {
+        val html = renderList().replaceAll("\\s+", " ")
+
+        val editLink   = controllers.routes.LandingPageController.onPageLoad().url
+        val deleteLink = routes.DeleteVehicleController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1)).url
+
+        html must include(s"""<a class="govuk-link" href="$editLink">Edit <span class="govuk-visually-hidden"> vehicle VIN1</span></a>""")
+        html must include("""<span class="table-link-separator" aria-hidden="true"> | </span>""")
+        html must include(s"""<a class="govuk-link" href="$deleteLink">Delete <span class="govuk-visually-hidden"> vehicle VIN1</span></a>""")
+      }
+
+      "must link to the other pages when there are more than ten vehicles" in {
+        val html = renderList().replaceAll("\\s+", " ")
+
+        val pageTwoLink = routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(1), 2).url
+
+        html must include("""<nav class="govuk-pagination"""")
+        html must include(s"""<a class="govuk-link govuk-pagination__link" href="$pageTwoLink" aria-label="Page 2" > 2 </a>""")
+        html must include(s"""<a class="govuk-link govuk-pagination__link" href="$pageTwoLink" rel="next">""")
+      }
+
+      "must not render pagination when there are ten vehicles or fewer" in {
+        renderList(Pager.page(vehicleRows.take(10), 1)) must not include "govuk-pagination"
+      }
+
+      "must ask whether to add another vehicle in a large legend wrapping a medium heading with yes and no radios" in {
+        val html = renderList().replaceAll("\\s+", " ")
+
+        html must include(
+          """<legend class="govuk-fieldset__legend govuk-fieldset__legend--l"> <h2 class="govuk-heading-m">Do you need to add another vehicle?</h2> </legend>"""
+        )
+        html must include("""name="value" type="radio" value="true"""")
+        html must include("""name="value" type="radio" value="false"""")
+      }
+
+      "must post the answer back to this page with a Continue button instead of the Add vehicle button" in {
+        val html = renderList().replaceAll("\\s+", " ")
+
+        html must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(testDraftId, ImportNumber(1)).url}"""")
+        html must include(s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("site.continue")} </button>""")
+        html must not include s"> ${msgs("addVehicleByImportEntry.addVehicle")} </button>"
+      }
+
+      "must turn autocomplete off on the form" in {
+        Jsoup.parse(renderList()).select("main form").attr("autocomplete") mustEqual "off"
+      }
+
+      "must show the error summary and the inline error when nothing is selected" in {
+        val html = renderList(formToRender = form.bind(Map.empty[String, String])).replaceAll("\\s+", " ")
+
+        html must include("""<a href="#value">Select yes if you need to add another vehicle</a>""")
+        html must include(
+          """<p id="value-error" class="govuk-error-message" > <span class="govuk-visually-hidden">Error:</span> Select yes if you need to add another vehicle </p>"""
+        )
+      }
     }
 
     "must return itself via the ref method" in {
