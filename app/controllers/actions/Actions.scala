@@ -20,24 +20,18 @@ import com.google.inject.Inject
 import models.{DraftId, UserAnswers, UserContext}
 import javax.inject.Named
 import models.requests.{DataRequest, OptionalDataRequest}
-import play.api.mvc.{ActionBuilder, AnyContent, Call, DefaultActionBuilder}
+import play.api.mvc.{ActionBuilder, AnyContent, DefaultActionBuilder}
 
 class Actions @Inject() (
   actionBuilder: DefaultActionBuilder,
   @Named("standard") identify: IdentifierAction,
   @Named("vatTrader") identifyVatTrader: IdentifierAction,
   @Named("novaAgent") identifyNovaAgent: IdentifierAction,
-  @Named("ogd") identifyOgd: IdentifierAction,
   getUserData: UserRecordRetrievalAction,
   getDraftData: DraftDataRetrieval,
   requireData: DataRequiredAction,
   guard: GuardAction
 ) {
-  def authAndGetOptionalData(): ActionBuilder[OptionalDataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identify)
-      .andThen(getUserData)
-
   def authAndGetOptionalUserData(): ActionBuilder[OptionalDataRequest, AnyContent] =
     actionBuilder
       .andThen(identify)
@@ -63,6 +57,27 @@ class Actions @Inject() (
   def authAndGetDraftDataWithUserTypeGuard(draftId: DraftId, predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
     authAndGetDraftData(draftId).andThen(guard.forUserTypeAndAnswers(predicate))
 
+  def authAndGetDraftDataWithGuard(draftId: DraftId, predicate: UserAnswers => Boolean): ActionBuilder[DataRequest, AnyContent] =
+    authAndGetDraftData(draftId).andThen(guard(predicate))
+
+  def vatTraderAuthAndGetDraftDataWithGuard(draftId: DraftId, predicate: UserAnswers => Boolean): ActionBuilder[DataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identifyVatTrader)
+      .andThen(getDraftData(draftId))
+      .andThen(requireData)
+      .andThen(guard(predicate))
+
+  def novaAgentAuthAndGetDraftDataRequiringClientWithGuard(
+    draftId: DraftId,
+    predicate: UserAnswers => Boolean
+  ): ActionBuilder[DataRequest, AnyContent] =
+    actionBuilder
+      .andThen(identifyNovaAgent)
+      .andThen(getDraftData(draftId))
+      .andThen(requireData)
+      .andThen(guard.forUserContext(UserContext.agentMustHaveClient))
+      .andThen(guard(predicate))
+
   def vatTraderAuthAndGetDraftDataWithUserTypeGuard(draftId: DraftId, predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
     actionBuilder
       .andThen(identifyVatTrader)
@@ -70,70 +85,4 @@ class Actions @Inject() (
       .andThen(requireData)
       .andThen(guard.forUserTypeAndAnswers(predicate))
 
-  def authAndGetData(): ActionBuilder[DataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identify)
-      .andThen(getUserData)
-      .andThen(requireData)
-
-  def vatTraderAuthAndGetData(): ActionBuilder[DataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identifyVatTrader)
-      .andThen(getUserData)
-      .andThen(requireData)
-
-  def ogdAuthAndGetData(): ActionBuilder[DataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identifyOgd)
-      .andThen(getUserData)
-      .andThen(requireData)
-
-  def novaAgentAuthAndGetOptionalData(): ActionBuilder[OptionalDataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identifyNovaAgent)
-      .andThen(getUserData)
-
-  def novaAgentAuthAndGetData(): ActionBuilder[DataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identifyNovaAgent)
-      .andThen(getUserData)
-      .andThen(requireData)
-
-  def novaAgentAuthAndGetDataRequiringClient(): ActionBuilder[DataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identifyNovaAgent)
-      .andThen(getUserData)
-      .andThen(requireData)
-      .andThen(guard.forUserContext(UserContext.agentMustHaveClient))
-
-  def novaAgentAuthAndGetDataRequiringClient(onClientMissing: Call): ActionBuilder[DataRequest, AnyContent] =
-    actionBuilder
-      .andThen(identifyNovaAgent)
-      .andThen(getUserData)
-      .andThen(requireData)
-      .andThen(guard.forUserContext(UserContext.agentMustHaveClient, onClientMissing))
-
-  def authAndGetDataWithGuard(predicate: UserAnswers => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    authAndGetData().andThen(guard(predicate))
-
-  def authAndGetDataWithUserTypeGuard(predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    authAndGetData().andThen(guard.forUserTypeAndAnswers(predicate))
-
-  def vatTraderAuthAndGetDataWithUserTypeGuard(predicate: DataRequest[?] => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    vatTraderAuthAndGetData().andThen(guard.forUserTypeAndAnswers(predicate))
-
-  def vatTraderAuthAndGetDataWithGuard(predicate: UserAnswers => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    vatTraderAuthAndGetData().andThen(guard(predicate))
-
-  def ogdAuthAndGetDataWithGuard(predicate: UserAnswers => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    ogdAuthAndGetData().andThen(guard(predicate))
-
-  def authAndGetDataWithUserContextGuard(predicate: UserContext => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    authAndGetData().andThen(guard.forUserContext(predicate))
-
-  def authAndGetDataRequiringClient(): ActionBuilder[DataRequest, AnyContent] =
-    authAndGetDataWithUserContextGuard(UserContext.agentMustHaveClient)
-
-  def novaAgentAuthAndGetDataRequiringClientWithGuard(predicate: UserAnswers => Boolean): ActionBuilder[DataRequest, AnyContent] =
-    novaAgentAuthAndGetDataRequiringClient().andThen(guard(predicate))
 }

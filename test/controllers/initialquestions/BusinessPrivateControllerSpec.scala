@@ -41,7 +41,7 @@ class BusinessPrivateControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new BusinessPrivateFormProvider()
   val form         = formProvider()
 
-  lazy val businessPrivateRoute = initialquestions.routes.BusinessPrivateController.onPageLoad(NormalMode).url
+  lazy val businessPrivateRoute = initialquestions.routes.BusinessPrivateController.onPageLoad(testDraftId, NormalMode).url
 
   val userAnswersWithVehicleFromEu = emptyUserAnswers.set(VehicleFromEuPage, true).success.value
 
@@ -59,7 +59,7 @@ class BusinessPrivateControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[BusinessPrivateView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -77,7 +77,10 @@ class BusinessPrivateControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(BusinessOrPrivateIndividual.Business), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(BusinessOrPrivateIndividual.Business), NormalMode)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -149,7 +152,7 @@ class BusinessPrivateControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -169,7 +172,7 @@ class BusinessPrivateControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 

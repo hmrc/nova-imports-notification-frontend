@@ -41,7 +41,7 @@ class PurchaserOrOnBehalfControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new PurchaserOrOnBehalfFormProvider()
   val form         = formProvider()
 
-  lazy val purchaserOrOnBehalfRoute = initialquestions.routes.PurchaserOrOnBehalfController.onPageLoad(NormalMode).url
+  lazy val purchaserOrOnBehalfRoute = initialquestions.routes.PurchaserOrOnBehalfController.onPageLoad(testDraftId, NormalMode).url
 
   private val answersWithGuardData: UserAnswers =
     emptyUserAnswers.set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business).success.value
@@ -60,7 +60,7 @@ class PurchaserOrOnBehalfControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[PurchaserOrOnBehalfView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -78,7 +78,10 @@ class PurchaserOrOnBehalfControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(PurchaserOrOnBehalf.Purchaser), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(PurchaserOrOnBehalf.Purchaser), NormalMode)(
+          request,
+          messages(application)
+        ).toString
       }
     }
 
@@ -124,7 +127,7 @@ class PurchaserOrOnBehalfControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 

@@ -49,45 +49,45 @@ class PurchaserBusinessOrIndividualViewSpec extends SpecBase with Matchers with 
   "PurchaserBusinessOrIndividualView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessOrIndividual.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessOrIndividual.title"))
     }
 
     "must render the correct page caption" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include("govuk-caption-l")
       html must include(msgs("purchaserBusinessOrIndividual.caption"))
     }
 
     "must render the hint text" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessOrIndividual.hint"))
     }
 
     "must render the business radio option" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessOrIndividual.radio.business"))
     }
 
     "must render the private individual radio option" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessOrIndividual.radio.privateIndividual"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserBusinessOrIndividual.error.required"))
     }

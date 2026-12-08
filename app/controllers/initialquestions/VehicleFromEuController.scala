@@ -16,6 +16,8 @@
 
 package controllers.initialquestions
 
+import models.DraftId
+
 import config.FrontendAppConfig
 import controllers.BaseController
 import controllers.actions.*
@@ -51,9 +53,10 @@ class VehicleFromEuController @Inject() (
       case _                                                                => false
     }
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetData() { implicit request =>
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] = actions.authAndGetDraftData(draftId) { implicit request =>
     Ok(
       view(
+        draftId,
         form.withDefault(request.userAnswers.get(VehicleFromEuPage)),
         mode,
         appConfig.importingVehiclesIntoTheUKUrl,
@@ -63,7 +66,7 @@ class VehicleFromEuController @Inject() (
     )
   }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetData().async { implicit request =>
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] = actions.authAndGetDraftData(draftId).async { implicit request =>
 
     form
       .bindFromRequest()
@@ -71,7 +74,7 @@ class VehicleFromEuController @Inject() (
         formWithErrors =>
           Future.successful(
             BadRequest(
-              view(formWithErrors, mode, appConfig.importingVehiclesIntoTheUKUrl, appConfig.euCountriesUrl, showAdditionalGuidance(request))
+              view(draftId, formWithErrors, mode, appConfig.importingVehiclesIntoTheUKUrl, appConfig.euCountriesUrl, showAdditionalGuidance(request))
             )
           ),
         value =>

@@ -19,10 +19,10 @@ package controllers.notification
 import connectors.{GetDraftNotificationError, NovaImportsBackendConnector}
 import controllers.BaseController
 import controllers.actions.*
-import controllers.utils.{ClearedUserAnswers, PurchaserName}
+import controllers.utils.{ClientContext, PurchaserName}
 import forms.DeleteSavedNotificationFormProvider
 import models.requests.OptionalDataRequest
-import models.{DraftId, UserAnswers, UserContext}
+import models.{ClientRef, DraftId, UserContext}
 import play.api.Logging
 import play.api.data.Form
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
@@ -50,39 +50,50 @@ class DeleteSavedNotificationController @Inject() (
 
   val form: Form[Boolean] = formProvider()
 
-  def onPageLoad(draftId: String): Action[AnyContent] =
+  def onPageLoad(draftId: String, client: Option[ClientRef]): Action[AnyContent] =
     actions.authAndGetOptionalUserData().async { implicit request =>
-      renderPage(draftId, form, Ok(_))
+      withClient(client)(ctx => renderPage(draftId, client, ctx, form, Ok(_)))
     }
 
-  def onSubmit(draftId: String): Action[AnyContent] =
+  def onSubmit(draftId: String, client: Option[ClientRef]): Action[AnyContent] =
     actions.authAndGetOptionalUserData().async { implicit request =>
-      form
-        .bindFromRequest()
-        .fold(
-          formWithErrors => renderPage(draftId, formWithErrors, BadRequest(_)),
-          {
-            case true  => deleteAndRedirect(draftId)
-            case false => Future.successful(Redirect(routes.ViewSavedNotificationsController.onPageLoad()))
-          }
-        )
+      withClient(client) { ctx =>
+        form
+          .bindFromRequest()
+          .fold(
+            formWithErrors => renderPage(draftId, client, ctx, formWithErrors, BadRequest(_)),
+            {
+              case true  => deleteAndRedirect(draftId, client, ctx)
+              case false => Future.successful(Redirect(routes.ViewSavedNotificationsController.onPageLoad(client = client)))
+            }
+          )
+      }
     }
 
-  private def deleteAndRedirect(draftId: String)(implicit request: OptionalDataRequest[AnyContent]): Future[Result] = {
+  private def withClient(client: Option[ClientRef])(block: UserContext => Future[Result])(implicit
+    request: OptionalDataRequest[AnyContent]
+  ): Future[Result] =
+    ClientContext.resolve(request, client) match {
+      case Some((_, ctx)) => block(ctx)
+      case None           => Future.successful(Redirect(controllers.routes.LandingPageController.onPageLoad()))
+    }
+
+  private def deleteAndRedirect(draftId: String, client: Option[ClientRef], ctx: UserContext)(implicit
+    request: OptionalDataRequest[AnyContent]
+  ): Future[Result] = {
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-    val (answers, ctx, clientVrn)  = userDetails(request)
+    val clientVrn                  = ctx.selectedClient.map(_.vrn)
 
     connector
       .deleteDraftNotification(DraftId(draftId), clientVrn)
       .flatMap {
         case Right(_) =>
           for {
-            _      <- Future.fromTry(ClearedUserAnswers(request.userId, answers, ctx)).flatMap(sessionRepository.set)
             _      <- sessionRepository.clearDraft(request.userId, DraftId(draftId))
             drafts <- connector.getDraftNotifications(clientVrn = clientVrn, page = 1, pageSize = 1)
           } yield drafts match {
-            case Right(notifications) if notifications.totalCount > 0 => Redirect(routes.ViewSavedNotificationsController.onPageLoad())
-            case Right(_)                                             => Redirect(controllers.routes.LandingPageController.onPageLoad())
+            case Right(notifications) if notifications.totalCount > 0 => Redirect(routes.ViewSavedNotificationsController.onPageLoad(client = client))
+            case Right(_)                                             => Redirect(controllers.routes.LandingPageController.onPageLoad(client))
             case Left(error)                                          =>
               logger.warn(s"failed to fetch draft notifications after deleting $draftId: $error")
               Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
@@ -97,11 +108,11 @@ class DeleteSavedNotificationController @Inject() (
       }
   }
 
-  private def renderPage(draftId: String, form: Form[Boolean], status: Html => Result)(implicit
+  private def renderPage(draftId: String, client: Option[ClientRef], ctx: UserContext, form: Form[Boolean], status: Html => Result)(implicit
     request: OptionalDataRequest[AnyContent]
   ): Future[Result] = {
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-    val (_, ctx, clientVrn)        = userDetails(request)
+    val clientVrn                  = ctx.selectedClient.map(_.vrn)
 
     connector
       .getDraftNotification(DraftId(draftId))
@@ -109,7 +120,7 @@ class DeleteSavedNotificationController @Inject() (
         case Right(draft) =>
           PurchaserName.fetchTraderOrClientSummary(connector, ctx, clientVrn).map { summary =>
             val purchaserName = PurchaserName.toDisplay(PurchaserName.purchaserOrNotifierName(draft, ctx), ctx, summary)
-            status(view(form, draftId, purchaserName, LocalDate.parse(draft.createdDate)))
+            status(view(form, draftId, purchaserName, LocalDate.parse(draft.createdDate), client))
           }
         case Left(error @ (GetDraftNotificationError.Forbidden | GetDraftNotificationError.NotFound)) =>
           logger.warn(s"no access to saved notification $draftId for delete: $error")
@@ -124,9 +135,4 @@ class DeleteSavedNotificationController @Inject() (
       }
   }
 
-  private def userDetails(request: OptionalDataRequest[AnyContent]): (UserAnswers, UserContext, Option[String]) = {
-    val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
-    val ctx     = UserContext.from(request.affinityGroup, request.enrolments, answers)
-    (answers, ctx, ctx.selectedClient.map(_.vrn))
-  }
 }

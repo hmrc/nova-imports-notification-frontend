@@ -52,16 +52,22 @@ class NavigatorSpec extends SpecBase {
         routes.JourneyRecoveryController.onPageLoad()
     }
 
-    "must route the initial questions before a draft exists" in {
+    "must route the initial questions within their draft" in {
+      navigator.nextPage(VehicleBusinessUsePage, NormalMode, userAnswers, NovaUserType.VatRegisteredOrganisation) mustBe
+        initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
+    }
+
+    "must go to Journey Recovery from an initial question with no draft" in {
       navigator.nextPage(VehicleBusinessUsePage, NormalMode, UserAnswers("id"), NovaUserType.VatRegisteredOrganisation) mustBe
-        initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        routes.JourneyRecoveryController.onPageLoad()
     }
 
     "in Normal mode" - {
 
       "must go from a page that doesn't exist in the route map to Index" in {
         case object UnknownPage extends Page
-        navigator.nextPage(UnknownPage, NormalMode, userAnswers, NovaUserType.PrivateIndividual) mustBe routes.LandingPageController.onPageLoad()
+        navigator.nextPage(UnknownPage, NormalMode, userAnswers, NovaUserType.PrivateIndividual) mustBe routes.LandingPageController
+          .onPageLoadForDraft(testDraftId)
       }
 
       "for a PrivateIndividual" - {
@@ -73,9 +79,7 @@ class NavigatorSpec extends SpecBase {
             NormalMode,
             ua,
             NovaUserType.PrivateIndividual
-          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(
-            NormalMode
-          )
+          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to VehicleOutsideEUController when No is selected" in {
@@ -85,7 +89,7 @@ class NavigatorSpec extends SpecBase {
             NormalMode,
             ua,
             NovaUserType.PrivateIndividual
-          ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad()
+          ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId)
         }
 
         "must go from VehicleFromEuPage to JourneyRecovery when no answer is found" in {
@@ -104,7 +108,7 @@ class NavigatorSpec extends SpecBase {
             ua,
             NovaUserType.VatRegisteredOrganisation
           ) mustBe initialquestions.routes.VehicleBusinessUseController
-            .onPageLoad(NormalMode)
+            .onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to VehicleBusinessUseController when No is selected" in {
@@ -115,7 +119,7 @@ class NavigatorSpec extends SpecBase {
             ua,
             NovaUserType.VatRegisteredOrganisation
           ) mustBe initialquestions.routes.VehicleBusinessUseController
-            .onPageLoad(NormalMode)
+            .onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to JourneyRecovery when no answer is found" in {
@@ -197,13 +201,13 @@ class NavigatorSpec extends SpecBase {
         "must go from VehicleFromEuPage to AgentVehicleBusinessUseController when Yes is selected" in {
           val ua = answersWithClient.set(VehicleFromEuPage, true).success.value
           navigator.nextPage(VehicleFromEuPage, NormalMode, ua, NovaUserType.Agent) mustBe initialquestions.routes.AgentVehicleBusinessUseController
-            .onPageLoad(NormalMode)
+            .onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to AgentVehicleBusinessUseController when No is selected" in {
           val ua = answersWithClient.set(VehicleFromEuPage, false).success.value
           navigator.nextPage(VehicleFromEuPage, NormalMode, ua, NovaUserType.Agent) mustBe initialquestions.routes.AgentVehicleBusinessUseController
-            .onPageLoad(NormalMode)
+            .onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to JourneyRecovery when no answer is found" in {
@@ -221,7 +225,7 @@ class NavigatorSpec extends SpecBase {
             NormalMode,
             ua,
             NovaUserType.Agent
-          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(NormalMode)
+          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to BusinessPrivateController when No is selected" in {
@@ -231,7 +235,7 @@ class NavigatorSpec extends SpecBase {
             NormalMode,
             ua,
             NovaUserType.Agent
-          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(NormalMode)
+          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(testDraftId, NormalMode)
         }
       }
 
@@ -244,9 +248,7 @@ class NavigatorSpec extends SpecBase {
             NormalMode,
             ua,
             NovaUserType.NonVatOrganisation
-          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(
-            NormalMode
-          )
+          ) mustBe initialquestions.routes.BusinessPrivateController.onPageLoad(testDraftId, NormalMode)
         }
 
         "must go from VehicleFromEuPage to VehicleOutsideEUController when No is selected" in {
@@ -257,7 +259,7 @@ class NavigatorSpec extends SpecBase {
             ua,
             NovaUserType.NonVatOrganisation
           ) mustBe initialquestions.routes.VehicleOutsideEUController
-            .onPageLoad()
+            .onPageLoad(testDraftId)
         }
       }
 
@@ -267,7 +269,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           userAnswers,
           NovaUserType.VatRegisteredOrganisation
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from AgentVehicleBusinessUsePage AQ1.0 to InitialQuestionsCheckYourAnswersController" in {
@@ -276,7 +278,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           userAnswers,
           NovaUserType.Agent
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from BusinessPrivatePage IQ2.0 to PurchaserOrOnBehalfController" in {
@@ -286,7 +288,7 @@ class NavigatorSpec extends SpecBase {
           userAnswers,
           NovaUserType.PrivateIndividual
         ) mustBe initialquestions.routes.PurchaserOrOnBehalfController
-          .onPageLoad(NormalMode)
+          .onPageLoad(testDraftId, NormalMode)
       }
 
       "must go from PurchaserOrOnBehalfPage IQ3.0 to InitialQuestionsCheckYourAnswersController when Purchaser is selected" in {
@@ -296,7 +298,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from PurchaserOrOnBehalfPage to PurchaserBusinessOrIndividualController when OnBehalfOfPurchaser is selected" in {
@@ -306,7 +308,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(NormalMode)
+        ) mustBe initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(testDraftId, NormalMode)
       }
 
       "must go from PurchaserOrOnBehalfPage to JourneyRecovery when no answer is found" in {
@@ -321,7 +323,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from PhoneNumberPage to EmailAddressController (AYD1.3)" in {
@@ -1542,7 +1544,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           userAnswers,
           NovaUserType.VatRegisteredOrganisation
-        ) mustBe routes.LandingPageController.onPageLoad()
+        ) mustBe routes.LandingPageController.onPageLoadForDraft(testDraftId)
       }
 
       "must go from SupplierBusinessNamePage to the landing page (unused - navigation handled by the controller)" in {
@@ -1551,7 +1553,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           userAnswers,
           NovaUserType.VatRegisteredOrganisation
-        ) mustBe routes.LandingPageController.onPageLoad()
+        ) mustBe routes.LandingPageController.onPageLoadForDraft(testDraftId)
       }
 
       "must go from SupplierBusinessNamePage AVD-S3.0 to the landing page for supplier 3 (unused - navigation handled by the controller)" in {
@@ -1560,7 +1562,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           userAnswers,
           NovaUserType.VatRegisteredOrganisation
-        ) mustBe routes.LandingPageController.onPageLoad()
+        ) mustBe routes.LandingPageController.onPageLoadForDraft(testDraftId)
       }
 
       "must go from SupplierBusinessOrIndividualPage AVD-S2.0 to JourneyRecovery when no answer is found" in {
@@ -1579,7 +1581,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe routes.LandingPageController.onPageLoad() // TODO: assert APA2.0 route when built
+        ) mustBe routes.LandingPageController.onPageLoadForDraft(testDraftId) // TODO: assert APA2.0 route when built
       }
 
       "must go from IsPurchaserAddressInTheUkPage to the international address journey when the purchaser address is not in the UK" in {
@@ -1589,7 +1591,7 @@ class NavigatorSpec extends SpecBase {
           NormalMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe routes.LandingPageController.onPageLoad() // TODO: assert APA1.2 route when built
+        ) mustBe routes.LandingPageController.onPageLoadForDraft(testDraftId) // TODO: assert APA1.2 route when built
       }
 
       "must go from IsPurchaserAddressInTheUkPage to JourneyRecovery when no answer is found" in {
@@ -1606,7 +1608,8 @@ class NavigatorSpec extends SpecBase {
 
       "must go from a page that doesn't exist in the edit route map to LandingPageController" in {
         case object UnknownPage extends Page
-        navigator.nextPage(UnknownPage, CheckMode, userAnswers, NovaUserType.PrivateIndividual) mustBe routes.LandingPageController.onPageLoad()
+        navigator.nextPage(UnknownPage, CheckMode, userAnswers, NovaUserType.PrivateIndividual) mustBe routes.LandingPageController
+          .onPageLoadForDraft(testDraftId)
       }
 
       "must go from VehicleFromEuPage to InitialQuestionsCheckYourAnswersController if agent" in {
@@ -1616,7 +1619,7 @@ class NavigatorSpec extends SpecBase {
           userAnswers,
           NovaUserType.Agent
         ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController
-          .onPageLoad()
+          .onPageLoad(testDraftId)
       }
 
       "must go from VehicleFromEuPage to VehicleOutsideEUController when No is selected for PrivateIndividual" in {
@@ -1626,7 +1629,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad()
+        ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId)
       }
 
       "must go from VehicleFromEuPage to VehicleOutsideEUController when No is selected for NonVatOrganisation" in {
@@ -1636,7 +1639,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           ua,
           NovaUserType.NonVatOrganisation
-        ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad()
+        ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId)
       }
 
       "must go from BusinessPrivatePage to InitialQuestionsCheckYourAnswers" in {
@@ -1645,7 +1648,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           userAnswers,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from PurchaserOrOnBehalfPage IQ3.0 to InitialQuestionsCheckYourAnswersController when Purchaser is selected" in {
@@ -1655,7 +1658,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from PurchaserOrOnBehalfPage IQ3.0 to PurchaserBusinessOrIndividualController IQ3.1 in CheckMode when OnBehalfOfPurchaser is selected" in {
@@ -1665,7 +1668,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           ua,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(CheckMode)
+        ) mustBe initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(testDraftId, CheckMode)
       }
 
       "must go from PurchaserOrOnBehalfPage IQ3.0 to JourneyRecovery when no answer is found" in {
@@ -1683,7 +1686,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           userAnswers,
           NovaUserType.PrivateIndividual
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from SupplierBusinessOrIndividualPage AVD-S2.0  to the supplier business name page when Business is selected" in {
@@ -2024,7 +2027,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           userAnswers,
           NovaUserType.VatRegisteredOrganisation
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from AgentVehicleBusinessUsePage AQ1.0 to InitialQuestionsCheckYourAnswers" in {
@@ -2033,7 +2036,7 @@ class NavigatorSpec extends SpecBase {
           CheckMode,
           userAnswers,
           NovaUserType.Agent
-        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+        ) mustBe initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
       }
 
       "must go from AddYourNamePage to YourDetailsCheckYourAnswersController in CheckMode" in {

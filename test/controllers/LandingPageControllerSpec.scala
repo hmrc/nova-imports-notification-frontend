@@ -20,13 +20,13 @@ import base.SpecBase
 import com.google.inject.name.Names
 import connectors.{GetNotificationSummaryError, NovaImportsBackendConnector}
 import controllers.actions.*
-import models.{AgentSelectedClient, NotificationSummary, UserAnswers}
+import models.{AgentSelectedClient, ClientRef, NotificationSummary, UserAnswers}
 import org.jsoup.Jsoup
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.AgentSelectedClientPage
+import pages.{AgentClientsPage, AgentSelectedClientPage}
 import pages.sections.introduction.NotDeregisteredPage
 import play.api.Application
 import play.api.inject.bind
@@ -42,9 +42,9 @@ import scala.jdk.CollectionConverters.*
 
 class LandingPageControllerSpec extends SpecBase with MockitoSugar {
 
-  private lazy val landingPageRoute    = routes.LandingPageController.onPageLoad().url
-  private lazy val deselectClientRoute = routes.LandingPageController.deselectClient().url
-  private lazy val startUrl            = routes.StartController.start().url
+  private lazy val landingPageRoute   = routes.LandingPageController.onPageLoad().url
+  private lazy val clientLandingRoute = routes.LandingPageController.onPageLoad(Some(testClientRef)).url
+  private lazy val startUrl           = routes.StartController.start().url
 
   private val testTrader = "Tester Trader"
 
@@ -113,8 +113,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
   private val agentSummaryWithClientNoTraderName =
     agentSummaryWithClient.copy(clientTraderName = None)
 
-  private val userAnswersWithClient =
-    emptyUserAnswers.set(AgentSelectedClientPage, AgentSelectedClient(vrn = "700011916", name = Some("Client Co"))).success.value
+  private val userAnswersWithClient = userRecordWithClient(AgentSelectedClient(vrn = "700011916", name = Some("Client Co")))
 
   private def applicationWith(
     identifierAction: Class[? <: IdentifierAction],
@@ -449,7 +448,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           applicationWith(classOf[FakeAgentIdentifierAction], connector, userAnswers = Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
           val result = route(application, request).value
           val body   = contentAsString(result)
@@ -465,7 +464,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           applicationWith(classOf[FakeAgentIdentifierAction], stubConnector(agentSummaryWithClient), userAnswers = Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
           val result   = route(application, request).value
           val document = Jsoup.parse(contentAsString(result))
@@ -478,7 +477,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           document.select(".govuk-summary-list__value").eachText.asScala.toSeq mustEqual Seq("GB700011916")
           document
             .select("a:containsOwn(Manage a saved notification)")
-            .attr("href") mustEqual controllers.notification.routes.ViewSavedNotificationsController.onPageLoad().url
+            .attr("href") mustEqual controllers.notification.routes.ViewSavedNotificationsController.onPageLoad(client = Some(testClientRef)).url
           document.text must include("View, continue or delete a notification you’ve started but not yet submitted")
           document.text must not include "You do not have a saved notification"
         }
@@ -493,7 +492,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           )
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
           val result   = route(application, request).value
           val document = Jsoup.parse(contentAsString(result))
@@ -514,7 +513,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           )
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
           val result   = route(application, request).value
           val document = Jsoup.parse(contentAsString(result))
@@ -532,7 +531,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           applicationWith(classOf[FakeAgentIdentifierAction], failingSummaryConnector, userAnswers = Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
           val result   = route(application, request).value
           val document = Jsoup.parse(contentAsString(result))
@@ -552,7 +551,7 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
           applicationWith(classOf[FakeAgentIdentifierAction], stubConnector(agentSummaryWithDrafts), userAnswers = Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
           val result   = route(application, request).value
           val document = Jsoup.parse(contentAsString(result))
@@ -582,76 +581,120 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "deselectClient" - {
+    "onPageLoad with a client reference" - {
 
-      "must deselect the client and redirect to the landing page when the agent has a selected client" in {
-        val repo = sessionRepository
-
+      "must redirect to the landing page without a client when this session does not know the reference" in {
         given application: Application =
-          applicationWith(
-            classOf[FakeAgentIdentifierAction],
-            stubConnector(agentSummaryWithClient),
-            userAnswers = Some(userAnswersWithClient),
-            repo = repo
-          )
+          applicationWith(classOf[FakeAgentIdentifierAction], stubConnector(agentSummaryWithClient), userAnswers = Some(emptyUserAnswers))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, deselectClientRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
-          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
-          verify(repo).set(any())
-          verify(repo).set(captor.capture())
-          captor.getValue.get(AgentSelectedClientPage) mustBe None
+          redirectLocation(result).value mustEqual landingPageRoute
         }
       }
 
-      "must redirect to the landing page when the agent doesnt have a selected client" in {
-        val repo = sessionRepository
-
+      "must link to before you continue and saved notifications with the client reference" in {
         given application: Application =
-          applicationWith(
-            classOf[FakeAgentIdentifierAction],
-            stubConnector(agentSummaryWithClient),
-            userAnswers = Some(emptyUserAnswers),
-            repo = repo
-          )
+          applicationWith(classOf[FakeAgentIdentifierAction], stubConnector(agentSummaryWithClient), userAnswers = Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, deselectClientRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientLandingRoute)
 
-          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
-          val result = route(application, request).value
+          val html = contentAsString(route(application, request).value)
 
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
-          verify(repo).set(any())
-          verify(repo).set(captor.capture())
-          captor.getValue.get(AgentSelectedClientPage) mustBe None
+          html must include(controllers.introduction.routes.BeforeYouContinueController.onPageLoad(Some(testClientRef)).url)
+          html must include(controllers.introduction.routes.BeforeYouContinueController.onPageLoadAmend(Some(testClientRef)).url)
+          html must include(controllers.notification.routes.ViewSavedNotificationsController.onPageLoad(client = Some(testClientRef)).url)
         }
       }
 
-      "must redirect to the landing page when the agent doesnt have any session data" in {
-        val repo = sessionRepository
-
+      "must show the agent without a client when the URL has no client reference" in {
         given application: Application =
-          applicationWith(classOf[FakeAgentIdentifierAction], stubConnector(agentSummaryWithClient), repo = repo)
+          applicationWith(classOf[FakeAgentIdentifierAction], stubConnector(agentSummaryWithDrafts), userAnswers = Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, deselectClientRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+
+          val html = contentAsString(route(application, request).value)
+
+          html must not include "Client Co"
+          html must include(controllers.introduction.routes.BeforeYouContinueController.onPageLoad().url)
+        }
+      }
+    }
+
+    "onPageLoadForDraft" - {
+
+      def draftApplication(draftRecord: UserAnswers, userRecord: Option[UserAnswers], repo: SessionRepository): Application =
+        new GuiceApplicationBuilder()
+          .overrides(
+            bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeAgentIdentifierAction],
+            bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(draftRecord))),
+            bind[SessionRepository].toInstance(repo)
+          )
+          .build()
+
+      "must go to the landing page for the draft's client, reusing the client's reference" in {
+        val repo = sessionRepository
+        when(repo.get(any())).thenReturn(Future.successful(Some(userAnswersWithClient)))
+        val draftRecord = emptyUserAnswers.set(AgentSelectedClientPage, AgentSelectedClient("700011916", Some("Client Co"))).success.value
+
+        given application: Application = draftApplication(draftRecord, Some(userAnswersWithClient), repo)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, routes.LandingPageController.onPageLoadForDraft(testDraftId).url)
 
           val result = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
+          redirectLocation(result).value mustEqual clientLandingRoute
           verify(repo, never()).set(any())
         }
       }
 
-    }
+      "must give the draft's client a reference when this session has none for it" in {
+        val repo = sessionRepository
+        when(repo.get(any())).thenReturn(Future.successful(None))
+        val draftRecord = emptyUserAnswers.set(AgentSelectedClientPage, AgentSelectedClient("111111111")).success.value
 
+        given application: Application = draftApplication(draftRecord, None, repo)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, routes.LandingPageController.onPageLoadForDraft(testDraftId).url)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(repo).set(captor.capture())
+          val (ref, client) = captor.getValue.get(AgentClientsPage).value.head
+          client.vrn mustEqual "111111111"
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad(Some(ClientRef(ref))).url
+        }
+      }
+
+      "must go to the landing page without a client for a draft that has none" in {
+        val repo = sessionRepository
+
+        given application: Application = draftApplication(emptyUserAnswers, None, repo)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, routes.LandingPageController.onPageLoadForDraft(testDraftId).url)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual landingPageRoute
+          verify(repo, never()).set(any())
+        }
+      }
+    }
   }
 }

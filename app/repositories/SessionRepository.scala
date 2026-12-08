@@ -98,12 +98,10 @@ class SessionRepository @Inject() (
       result <- get(answers.id)
     } yield result.getOrElse(answers)
 
-  def startDraft(userId: String, userAnswers: UserAnswers, draftAnswers: UserAnswers, draftId: DraftId): Future[UserAnswers] =
+  def startDraft(userId: String, draftAnswers: UserAnswers, draftId: DraftId): Future[UserAnswers] =
     for {
-      userRecord  <- Future.fromTry(userAnswers.copy(id = userId).set(DraftIdPage, draftId))
       draftRecord <- Future.fromTry(draftAnswers.copy(id = UserAnswers.draftRecordId(userId, draftId)).set(DraftIdPage, draftId))
       _           <- set(draftRecord)
-      _           <- set(userRecord)
     } yield draftRecord
 
   def getDraft(userId: String, draftId: DraftId): Future[Option[UserAnswers]] =

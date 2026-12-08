@@ -46,7 +46,7 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new VehicleFromEuFormProvider()
   val form         = formProvider()
 
-  lazy val vehicleFromEuRoute = initialquestions.routes.VehicleFromEuController.onPageLoad(NormalMode).url
+  lazy val vehicleFromEuRoute = initialquestions.routes.VehicleFromEuController.onPageLoad(testDraftId, NormalMode).url
 
   private def applicationWithStandardIdentifier(standardIdentifier: Class[? <: IdentifierAction]): Application =
     new GuiceApplicationBuilder()
@@ -57,7 +57,7 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(Some(emptyUserAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(emptyUserAnswers)))
       )
       .build()
 
@@ -76,7 +76,14 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
         val appConfig = application.injector.instanceOf[FrontendAppConfig]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode, appConfig.importingVehiclesIntoTheUKUrl, appConfig.euCountriesUrl, true)(
+        contentAsString(result) mustEqual view(
+          testDraftId,
+          form,
+          NormalMode,
+          appConfig.importingVehiclesIntoTheUKUrl,
+          appConfig.euCountriesUrl,
+          true
+        )(
           request,
           messages(application)
         ).toString
@@ -99,6 +106,7 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(
+          testDraftId,
           form.fill(true),
           NormalMode,
           appConfig.importingVehiclesIntoTheUKUrl,
@@ -152,6 +160,7 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual BAD_REQUEST
         contentAsString(result) mustEqual view(
+          testDraftId,
           boundForm,
           NormalMode,
           appConfig.importingVehiclesIntoTheUKUrl,
