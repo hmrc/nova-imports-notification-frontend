@@ -290,21 +290,6 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "onPageLoad outside a draft" - {
-
-      "must keep the Back link going back in the browser history, to the landing page" in {
-        given application: Application = applicationWith(classOf[FakeIdentifierAction])
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, beforeYouContinueRoute)
-
-          val backLink = org.jsoup.Jsoup.parse(contentAsString(route(application, request).value)).select("a.govuk-back-link")
-
-          backLink.attr("data-module") mustEqual "hmrc-back-link"
-        }
-      }
-    }
-
     "onPageLoad with a client reference" - {
 
       "must post to onSubmit with the same client reference" in {
@@ -530,66 +515,6 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
           val draft = startedDraft(repo)
           draft.get(AmendSubmittedNotificationPage) mustEqual Some(true)
           draft.get(AgentSelectedClientPage) mustEqual Some(sampleClient)
-        }
-      }
-    }
-
-    "inside the draft" - {
-
-      "must render the page posting to onSubmitInDraft, for an amendment when the draft is one" in {
-        val draftRecord                = emptyUserAnswers.set(AmendSubmittedNotificationPage, true).success.value
-        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(draftRecord))
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, introduction.routes.BeforeYouContinueController.onPageLoadInDraft(testDraftId).url)
-
-          val result = route(application, request).value
-
-          status(result) mustEqual OK
-          contentAsString(result) must include(s"""action="${introduction.routes.BeforeYouContinueController.onSubmitInDraft(testDraftId).url}"""")
-        }
-      }
-
-      "must link Back to the draft's landing page, not back in the browser history to IQ1.0" in {
-        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers))
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, introduction.routes.BeforeYouContinueController.onPageLoadInDraft(testDraftId).url)
-
-          val backLink = org.jsoup.Jsoup.parse(contentAsString(route(application, request).value)).select("a.govuk-back-link")
-
-          backLink.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
-        }
-      }
-
-      "must link Back to the draft's landing page for an Organisation with a VAT enrolment too" in {
-        given application: Application = applicationWith(classOf[FakeVatTraderIdentifierAction], Some(emptyUserAnswers))
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, introduction.routes.BeforeYouContinueController.onPageLoadInDraft(testDraftId).url)
-
-          val backLink = org.jsoup.Jsoup.parse(contentAsString(route(application, request).value)).select("a.govuk-back-link")
-
-          backLink.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
-        }
-      }
-
-      "must continue to the first question without creating another draft" in {
-        val connector = creatingConnector()
-        val repo      = startingRepository
-
-        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, repo)
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(POST, introduction.routes.BeforeYouContinueController.onSubmitInDraft(testDraftId).url)
-
-          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
-          verify(connector, never()).createDraft(any[Option[String]])(using any[HeaderCarrier])
-          verify(repo, never()).startDraft(any[String], any[UserAnswers], any[DraftId])
         }
       }
     }

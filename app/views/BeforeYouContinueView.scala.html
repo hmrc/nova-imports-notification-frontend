@@ -22,9 +22,9 @@
     govukButton: GovukButton
 )
 
-@(isAmendment: Boolean, submit: Call, backLinkUrl: Option[String] = None)(implicit request: Request[?], messages: Messages)
+@(isAmendment: Boolean, submit: Call)(implicit request: Request[?], messages: Messages)
 
-@layout(pageTitle = titleNoForm(messages("beforeYouContinue.title")), backLinkUrl = backLinkUrl) {
+@layout(pageTitle = titleNoForm(messages("beforeYouContinue.title"))) {
 
     <h1 class="govuk-heading-l">@messages("beforeYouContinue.heading")</h1>
 

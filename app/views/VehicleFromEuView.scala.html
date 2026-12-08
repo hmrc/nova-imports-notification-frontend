@@ -33,10 +33,7 @@
     else messages("vehicleFromEu.heading")
 }
 
-@layout(
-    pageTitle = title(form, pageTitle),
-    backLinkUrl = if (mode == models.NormalMode) Some(controllers.introduction.routes.BeforeYouContinueController.onPageLoadInDraft(draftId).url) else None
-) {
+@layout(pageTitle = title(form, pageTitle)) {
 
     @formHelper(action = routes.VehicleFromEuController.onSubmit(draftId, mode), Symbol("autoComplete") -> "off") {
 
