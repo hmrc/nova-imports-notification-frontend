@@ -23,7 +23,7 @@ import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.{ClientContext, PurchaserName}
 import models.requests.OptionalDataRequest
-import models.{AgentSelectedClient, ClientRef, DraftId, UserAnswers, UserContext}
+import models.{AgentSelectedClient, ClientRef, DraftId, DraftNotification, NormalMode, UserAnswers, UserContext}
 import pages.{AgentClientsPage, AgentSelectedClientPage}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
@@ -113,7 +113,7 @@ class ViewSavedNotificationsController @Inject() (
               draftRecord <- sessionRepository.startDraft(request.userId, draftAnswers, id)
               draftCtx = UserContext.from(request.affinityGroup, request.enrolments, draftRecord)
               _ <- userDataService.storeDraftNotification(draft, draftRecord, draftCtx)
-            } yield Redirect(controllers.routes.NotificationTaskListController.onPageLoad(id, draftLoaded = true))
+            } yield ViewSavedNotificationsController.resumeAt(draft, id)
           case Left(error) =>
             logger.warn(s"failed to load saved notification $draftId: $error")
             Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
@@ -127,6 +127,14 @@ class ViewSavedNotificationsController @Inject() (
 }
 
 object ViewSavedNotificationsController {
+
+  def resumeAt(draft: DraftNotification, draftId: DraftId): Result = {
+    import play.api.mvc.Results.Redirect
+    if (draft.sections.get(DraftNotification.SectionId.InitialQuestions).flatMap(_.data).isDefined)
+      Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId, draftLoaded = true))
+    else
+      Redirect(controllers.initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
+  }
 
   def withDraftClient(draftAnswers: UserAnswers, userRecord: UserAnswers, draftClientVrn: Option[String]): Try[UserAnswers] =
     draftClientVrn match {

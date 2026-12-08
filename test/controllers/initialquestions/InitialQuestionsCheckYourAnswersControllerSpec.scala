@@ -23,7 +23,7 @@ import controllers.actions.*
 import controllers.{initialquestions, routes}
 import models.responses.CreateDraftResponse
 import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, UserAnswers}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.*
@@ -456,7 +456,8 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
           verify(connector, never()).createDraft(any[Option[String]])(any[HeaderCarrier])
-          verify(connector, times(2)).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
+          verify(connector, times(1)).updateDraftSection(any(), eqTo("initial-questions"), any())(any[HeaderCarrier])
+          verify(connector, never()).updateDraftSection(any(), eqTo("introduction"), any())(any[HeaderCarrier])
         }
       }
 
