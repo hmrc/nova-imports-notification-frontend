@@ -75,7 +75,6 @@ class UserDataServiceImpl @Inject() (
   def storeDraftNotification(draft: DraftNotification, userAnswers: UserAnswers, userContext: UserContext)(implicit
     hc: HeaderCarrier
   ): Future[UserAnswers] =
-    // TODO: update NumberOfVehiclesPage from the SupplierVehicleMultipleVins/ImportVehicleMultipleVins
     for {
       u0 <- storeIntroductionPages(draft, userAnswers, repository)
       u1 <- storeInitialQuestionsPages(draft, u0, repository, userContext)
@@ -540,7 +539,14 @@ object UserDataService {
         case "supplier" => a.vehicleSupplierNumber(vehicleNumber).contains(SupplierNumber(groupNumber))
         case _          => a.vehicleImportNumber(vehicleNumber).contains(ImportNumber(groupNumber))
       }
-      if (belongsToGroup) additionalInformationAnswers(a, vehicleNumber, data) else a
+      if (belongsToGroup)
+        additionalInformationAnswers(
+          a,
+          vehicleNumber,
+          data,
+          numberOfVehiclesToMultiplyFor(draft, s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/multiple-vehicles")
+        )
+      else a
     }
 
     if (updated == answers) Future.successful(answers)
@@ -551,11 +557,18 @@ object UserDataService {
 
   private def parseFormPDate(value: String): Option[LocalDate] = Try(LocalDate.parse(value, FormPDateFormat)).toOption
 
-  private def additionalInformationAnswers(answers: UserAnswers, vehicleNumber: VehicleNumber, data: JsObject): UserAnswers = {
+  private def numberOfVehiclesToMultiplyFor(draft: DraftNotification, sectionId: String): Option[Int] =
+    draft.sections.get(sectionId).flatMap(_.data).flatMap(data => (data \ "numberOfVehiclesToMultiply").asOpt[Int])
+
+  private def additionalInformationAnswers(
+    answers: UserAnswers,
+    vehicleNumber: VehicleNumber,
+    data: JsObject,
+    numberOfVehiclesToMultiply: Option[Int]
+  ): UserAnswers = {
     def text(key: String): Option[String] = (data \ key).asOpt[String].filter(_.nonEmpty)
 
-    val oneVehicle = text("oneOrMultipleVehicls").contains("One")
-    val mileage    = for {
+    val mileage = for {
       value <- text("mileage")
       unit  <- text("mileageUnits").flatMap(u => MileageUnit.values.find(_.jsonValue == u))
     } yield Mileage(unit, value)
@@ -567,7 +580,14 @@ object UserDataService {
       value.flatMap(v => a.set(page, v).toOption).getOrElse(a)
 
     Seq[UserAnswers => UserAnswers](
-      setIfDefined(_, NumberOfVehiclesPage(vehicleNumber), Option.when(oneVehicle)(NumberOfVehicles(OneMultiVehicle.One, None))),
+      setIfDefined(
+        _,
+        NumberOfVehiclesPage(vehicleNumber),
+        text("oneOrMultipleVehicls").collect {
+          case "One"      => NumberOfVehicles(OneMultiVehicle.One, None)
+          case "Multiple" => NumberOfVehicles(OneMultiVehicle.More, numberOfVehiclesToMultiply)
+        }
+      ),
       setIfDefined(_, VehicleIdentificationNumberPage(vehicleNumber), text("vehicleIdNumber")),
       setIfDefined(_, NotificationReferencePage(vehicleNumber), text("notificationReference")),
       setIfDefined(_, VehicleRegistrationNumberKnownPage(vehicleNumber), registration.map(_ => true)),
