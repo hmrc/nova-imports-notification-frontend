@@ -27,7 +27,7 @@
     govukButton: GovukButton
 )
 
-@(form: Form[?], draftId: String, purchaserName: Option[String], createdDate: LocalDate)(implicit request: Request[?], messages: Messages)
+@(form: Form[?], draftId: String, purchaserName: Option[String], createdDate: LocalDate, client: Option[models.ClientRef])(implicit request: Request[?], messages: Messages)
 
 @purchaserNameText = @{ HtmlFormat.escape(purchaserName.getOrElse(messages("viewSavedNotifications.notProvided"))) }
 
@@ -47,7 +47,7 @@
         s"""${messages("deleteSavedNotification.purchaserName")} <b>$purchaserNameText</b><br>${messages("deleteSavedNotification.dateCreated")} <b>$createdDateText</b>"""
     ))
 
-    @formHelper(action = notification.routes.DeleteSavedNotificationController.onSubmit(draftId), Symbol("autoComplete") -> "off") {
+    @formHelper(action = notification.routes.DeleteSavedNotificationController.onSubmit(draftId, client), Symbol("autoComplete") -> "off") {
 
         @govukRadios(
             RadiosViewModel.yesNo(

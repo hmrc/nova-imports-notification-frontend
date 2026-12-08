@@ -174,7 +174,7 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
       case (ImportJourney, Some(false), OneMultiVehicle.More) =>
         routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, ImportNumber(groupNumber), vehicleNumber)
       case _ =>
-        controllers.routes.LandingPageController.onPageLoad()
+        controllers.routes.LandingPageController.onPageLoadForDraft(draftId)
     }
 }
 

@@ -22,7 +22,7 @@
     govukButton: GovukButton
 )
 
-@(isAmendment: Boolean)(implicit request: Request[?], messages: Messages)
+@(isAmendment: Boolean, submit: Call)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("beforeYouContinueOrg.title"))) {
 
@@ -65,7 +65,7 @@
         @messages("beforeYouContinueOrg.multiple.body.3")
     </p>
 
-    @formHelper(action = if (isAmendment) routes.BeforeYouContinueController.onSubmitAmend() else routes.BeforeYouContinueController.onSubmit()) {
+    @formHelper(action = submit) {
         @govukButton(
             ButtonViewModel(messages("site.continue"))
         )

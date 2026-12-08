@@ -14,19 +14,12 @@
  * limitations under the License.
  */
 
-package controllers.utils
+package pages
 
-import models.{UserAnswers, UserContext}
-import pages.AgentSelectedClientPage
+import models.AgentSelectedClient
+import play.api.libs.json.JsPath
 
-import scala.util.{Success, Try}
-
-object ClearedUserAnswers {
-
-  // keeps the selected client for an agent with a client
-  def apply(userId: String, answers: UserAnswers, ctx: UserContext): Try[UserAnswers] =
-    (if (ctx.isAgentWithClient) answers.get(AgentSelectedClientPage) else None) match {
-      case Some(client) => UserAnswers(userId).set(AgentSelectedClientPage, client)
-      case None         => Success(UserAnswers(userId))
-    }
+case object AgentClientsPage extends QuestionPage[Map[String, AgentSelectedClient]] {
+  override def path: JsPath     = JsPath \ toString
+  override def toString: String = "agentClients"
 }

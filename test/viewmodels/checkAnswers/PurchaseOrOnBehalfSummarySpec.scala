@@ -34,29 +34,29 @@ class PurchaseOrOnBehalfSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser).success.value
 
-      val result = PurchaseOrOnBehalfSummary.row(userAnswers).value
+      val result = PurchaseOrOnBehalfSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("purchaserOrOnBehalf.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("purchaserOrOnBehalf.radio.purchaser"))
-      result.actions.value.items.head.href mustBe routes.PurchaserOrOnBehalfController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PurchaserOrOnBehalfController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return a summary row with the correct value when the answer is OnBehalfOfPurchaser" in {
 
       val userAnswers = UserAnswers(userAnswersId).set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser).success.value
 
-      val result = PurchaseOrOnBehalfSummary.row(userAnswers).value
+      val result = PurchaseOrOnBehalfSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("purchaserOrOnBehalf.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("purchaserOrOnBehalf.radio.behalfOfPurchaser"))
-      result.actions.value.items.head.href mustBe routes.PurchaserOrOnBehalfController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PurchaserOrOnBehalfController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must describe the change link with the notifying capacity question in visually hidden text" in {
 
       val userAnswers = UserAnswers(userAnswersId).set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser).success.value
 
-      val result = PurchaseOrOnBehalfSummary.row(userAnswers).value
+      val result = PurchaseOrOnBehalfSummary.row(testDraftId, userAnswers).value
 
       result.actions.value.items.head.visuallyHiddenText.value mustBe
         "whether you are notifying as the purchaser or on behalf of a purchaser"
@@ -66,7 +66,7 @@ class PurchaseOrOnBehalfSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId)
 
-      PurchaseOrOnBehalfSummary.row(userAnswers) mustBe None
+      PurchaseOrOnBehalfSummary.row(testDraftId, userAnswers) mustBe None
     }
   }
 }

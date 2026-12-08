@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.initialquestions.routes
-import models.{CheckMode, PurchaserOrOnBehalf, UserAnswers}
+import models.{CheckMode, DraftId, PurchaserOrOnBehalf, UserAnswers}
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,7 +26,7 @@ import viewmodels.implicits.*
 
 object PurchaseOrOnBehalfSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(NotifyingAsPurchaserPage).map { answer =>
 
       val value = answer match {
@@ -38,7 +38,7 @@ object PurchaseOrOnBehalfSummary {
         key = "purchaserOrOnBehalf.checkYourAnswersLabel",
         value = ValueViewModel(value),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.PurchaserOrOnBehalfController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.PurchaserOrOnBehalfController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("purchaserOrOnBehalf.change.hidden"))
         )
       )

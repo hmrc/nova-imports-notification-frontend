@@ -33,7 +33,13 @@
     autocompleteJavascript: HmrcAccessibleAutocompleteJavascript
 )
 
-@(pageTitle: String, showBackLink: Boolean = true, timeout: Boolean = true, showSignOut: Boolean = true, showHmrcBanner: Boolean = false, headBlock: Option[Html] = None, fullWidth: Boolean = false)(contentBlock: Html)(implicit rh: RequestHeader, messages: Messages)
+@(pageTitle: String, showBackLink: Boolean = true, timeout: Boolean = true, showSignOut: Boolean = true, showHmrcBanner: Boolean = false, headBlock: Option[Html] = None, fullWidth: Boolean = false, backLinkUrl: Option[String] = None)(contentBlock: Html)(implicit rh: RequestHeader, messages: Messages)
+
+@homeUrl = @{
+    // Inside a notification, home is the landing page for the notification's client
+    "/notification/([0-9]+)/".r.findFirstMatchIn(rh.path)
+        .fold(routes.LandingPageController.onPageLoad().url)(m => routes.LandingPageController.onPageLoadForDraft(models.DraftId(m.group(1))).url)
+}
 
 @head = {
 
@@ -70,7 +76,7 @@
         mainContentLayout = if (fullWidth) Some(TemplateOverrides.noMainContentLayout) else None
     ),
     serviceURLs = ServiceURLs(
-        serviceUrl = Some(routes.LandingPageController.onPageLoad().url),
+        serviceUrl = Some(homeUrl),
         signOutUrl = if(showSignOut) Some(controllers.auth.routes.AuthController.signOut().url) else None
     ),
     banners = Banners(
@@ -78,5 +84,5 @@
         phaseBanner = Some(alphaBanner(appConfig.feedbackUrl))
     ),
     isWelshTranslationAvailable = appConfig.languageTranslationEnabled,
-    backLink = if (showBackLink) Some(BackLink.mimicsBrowserBackButtonViaJavaScript) else None
+    backLink = if (!showBackLink) None else Some(backLinkUrl.fold(BackLink.mimicsBrowserBackButtonViaJavaScript)(url => BackLink(href = url)))
 ))(content)

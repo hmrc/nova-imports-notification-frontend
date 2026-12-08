@@ -161,7 +161,7 @@ class CheckVinNumbersController @Inject() (
                                   )
                                 case None =>
                                   Future.successful(
-                                    Redirect(controllers.routes.LandingPageController.onPageLoad())
+                                    Redirect(controllers.routes.LandingPageController.onPageLoadForDraft(draftId))
                                   )
                               }
 

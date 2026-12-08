@@ -17,6 +17,7 @@
 @import models.DraftNotificationSummary
 @import _root_.utils.{DateTimeFormats, PurchaseLocation}
 @import viewmodels.{PageOf, Pager}
+@import models.ClientRef
 
 @this(
     layout: templates.Layout,
@@ -25,7 +26,7 @@
     govukPagination: GovukPagination
 )
 
-@(results: PageOf[DraftNotificationSummary])(implicit request: Request[?], messages: Messages)
+@(results: PageOf[DraftNotificationSummary], client: Option[ClientRef])(implicit request: Request[?], messages: Messages)
 
 @notProvided = @{ messages("viewSavedNotifications.notProvided") }
 
@@ -34,7 +35,7 @@
 @actions(draft: DraftNotificationSummary) = {
     <a class="govuk-link" href="@controllers.notification.routes.ViewSavedNotificationsController.onContinue(draft.draftId)">@messages("viewSavedNotifications.table.continue")<span class="govuk-visually-hidden"> @purchaserName(draft)</span></a>
     <span class="table-link-separator" aria-hidden="true"> | </span>
-    <a class="govuk-link" href="@controllers.notification.routes.DeleteSavedNotificationController.onPageLoad(draft.draftId)">@messages("viewSavedNotifications.table.delete")<span class="govuk-visually-hidden"> @purchaserName(draft)</span></a>
+    <a class="govuk-link" href="@controllers.notification.routes.DeleteSavedNotificationController.onPageLoad(draft.draftId, client)">@messages("viewSavedNotifications.table.delete")<span class="govuk-visually-hidden"> @purchaserName(draft)</span></a>
 }
 
 @pageTitle = @{
@@ -78,10 +79,10 @@
                 classes = "govuk-table--small-text-until-tablet"
             ))
 
-            @Pager.paginationFor(results, p => controllers.notification.routes.ViewSavedNotificationsController.onPageLoad(p).url).map(govukPagination(_))
+            @Pager.paginationFor(results, p => controllers.notification.routes.ViewSavedNotificationsController.onPageLoad(p, client).url).map(govukPagination(_))
 
             <p class="govuk-body-s govuk-!-margin-bottom-8">
-                <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad()">@messages("viewSavedNotifications.returnHome")</a>
+                <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoad(client)">@messages("viewSavedNotifications.returnHome")</a>
             </p>
         </div>
     </div>

@@ -43,13 +43,13 @@ class AddingMultipleVehiclesErrorController @Inject() (
   def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
-        Ok(view(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)))
+        Ok(view(draftId, routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)))
     }
 
   def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
-        Ok(view(routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)))
+        Ok(view(draftId, routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)))
     }
 }
 

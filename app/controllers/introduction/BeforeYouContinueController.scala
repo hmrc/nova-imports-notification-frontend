@@ -17,70 +17,111 @@
 package controllers.introduction
 
 import com.google.inject.Inject
+import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
 import controllers.initialquestions
-import models.{NormalMode, UserAnswers, UserContext}
-import models.NovaUserType
+import controllers.utils.ClientContext
+import controllers.routes.{JourneyRecoveryController, LandingPageController}
+import models.*
+import models.requests.OptionalDataRequest
+import models.responses.CreateDraftResponse
+import pages.{AgentSelectedClientPage, DraftVersionIdPage}
 import pages.sections.introduction.{AmendSubmittedNotificationPage, IntroductionAcknowledgePage}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.Logging
+import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Request, Result}
 import repositories.SessionRepository
-import pages.AgentSelectedClientPage
+import services.NotificationSummaryService
+import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.play.http.HeaderCarrierConverter
 import views.html.{BeforeYouContinueOrganisationView, BeforeYouContinueView}
 
 import scala.concurrent.{ExecutionContext, Future}
-import play.api.mvc.Result
-
 import scala.util.{Success, Try}
 
 class BeforeYouContinueController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   individualView: BeforeYouContinueView,
   organisationView: BeforeYouContinueOrganisationView,
+  backendConnector: NovaImportsBackendConnector,
+  notificationSummaryService: NotificationSummaryService,
   sessionRepository: SessionRepository,
   actions: Actions
 )(implicit ec: ExecutionContext)
-    extends BaseController {
+    extends BaseController
+    with Logging {
 
-  def onPageLoad: Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
-    renderPage(isAmendment = false)
+  def onPageLoad(client: Option[ClientRef]): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
+    withClient(client)(ctx => Future.successful(render(ctx, isAmendment = false, routes.BeforeYouContinueController.onSubmit(client))))
   }
 
-  def onPageLoadAmend: Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
-    renderPage(isAmendment = true)
+  def onPageLoadAmend(client: Option[ClientRef]): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
+    withClient(client)(ctx => Future.successful(render(ctx, isAmendment = true, routes.BeforeYouContinueController.onSubmitAmend(client))))
   }
 
-  private def renderPage(isAmendment: Boolean)(implicit request: models.requests.OptionalDataRequest[AnyContent]): Future[Result] = {
-    val existingAnswers       = request.userAnswers.getOrElse(UserAnswers(request.userId))
-    val ctx                   = UserContext.from(request.affinityGroup, request.enrolments, existingAnswers)
+  def onSubmit(client: Option[ClientRef]): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
+    withClient(client)(startNotification(_, isAmendment = false))
+  }
+
+  def onSubmitAmend(client: Option[ClientRef]): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
+    withClient(client)(startNotification(_, isAmendment = true))
+  }
+
+  def onPageLoadInDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { implicit request =>
+    val isAmendment = request.userAnswers.get(AmendSubmittedNotificationPage).getOrElse(false)
+    render(request.userContext, isAmendment, routes.BeforeYouContinueController.onSubmitInDraft(draftId))
+  }
+
+  def onSubmitInDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { _ =>
+    Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
+  }
+
+  private def render(ctx: UserContext, isAmendment: Boolean, submit: Call)(implicit request: Request[?]): Result = {
     val showIndividualContent =
       ctx.userType == NovaUserType.PrivateIndividual || ctx.userType == NovaUserType.NonVatOrganisation || ctx.isAgentWithoutClient
+    if showIndividualContent then Ok(individualView(isAmendment, submit)) else Ok(organisationView(isAmendment, submit))
+  }
 
-    sessionRepository.setPage(existingAnswers, AmendSubmittedNotificationPage, isAmendment).map { _ =>
-      if showIndividualContent then Ok(individualView(isAmendment)) else Ok(organisationView(isAmendment))
+  private def withClient(client: Option[ClientRef])(
+    block: UserContext => Future[Result]
+  )(implicit request: OptionalDataRequest[AnyContent]): Future[Result] =
+    ClientContext.resolve(request, client) match {
+      case Some((_, ctx)) => block(ctx)
+      case None           => Future.successful(Redirect(LandingPageController.onPageLoad()))
+    }
+
+  private def startNotification(ctx: UserContext, isAmendment: Boolean)(implicit request: OptionalDataRequest[AnyContent]): Future[Result] = {
+    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+    val clientVrn                  = ctx.selectedClient.map(_.vrn)
+
+    backendConnector.createDraft(clientVrn).flatMap {
+      case Left(error) =>
+        logger.warn(s"Failed to create a draft notification: $error")
+        Future.successful(Redirect(JourneyRecoveryController.onPageLoad()))
+      case Right(CreateDraftResponse(id, versionId)) =>
+        val draftId = DraftId(id)
+        for {
+          answers     <- Future.fromTry(BeforeYouContinueController.draftAnswers(request.userId, ctx.selectedClient, isAmendment, versionId))
+          draftRecord <- sessionRepository.startDraft(request.userId, answers, draftId)
+          _           <- storeDeregisteredStatus(draftRecord, clientVrn)
+        } yield Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
     }
   }
 
-  def onSubmit(): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
-    submit(isAmendment = false)
-  }
+  private def storeDeregisteredStatus(draftRecord: UserAnswers, clientVrn: Option[String])(implicit hc: HeaderCarrier): Future[Unit] =
+    notificationSummaryService.getSummaryAndStoreDeregisteredStatus(draftRecord, clientVrn).map {
+      case Right(_)    => ()
+      case Left(error) => logger.warn(s"Could not fetch the notification summary for a new draft: $error")
+    }
+}
 
-  def onSubmitAmend(): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
-    submit(isAmendment = true)
-  }
+object BeforeYouContinueController {
 
-  private def submit(isAmendment: Boolean)(implicit request: models.requests.OptionalDataRequest[AnyContent]): Future[Result] = {
-    val existingAnswers                    = request.userAnswers.getOrElse(UserAnswers(request.userId))
-    val ctx                                = UserContext.from(request.affinityGroup, request.enrolments, existingAnswers)
-    val selectedClient                     = if (ctx.isAgentWithClient) existingAnswers.get(AgentSelectedClientPage) else None
-    val freshUserAnswers: Try[UserAnswers] = for {
-      a1 <- UserAnswers(request.userId).set(AmendSubmittedNotificationPage, isAmendment)
-      a2 <- selectedClient.fold(Success(a1): Try[UserAnswers])(client => a1.set(AgentSelectedClientPage, client))
-    } yield a2
-
+  def draftAnswers(userId: String, client: Option[AgentSelectedClient], isAmendment: Boolean, versionId: Long): Try[UserAnswers] =
     for {
-      answers <- Future.fromTry(freshUserAnswers)
-      _       <- sessionRepository.setPage(answers, IntroductionAcknowledgePage, true)
-    } yield Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(NormalMode).url)
-  }
+      a1 <- UserAnswers(userId).set(IntroductionAcknowledgePage, true)
+      a2 <- a1.set(AmendSubmittedNotificationPage, isAmendment)
+      a3 <- a2.set(DraftVersionIdPage, versionId)
+      a4 <- client.fold(Success(a3): Try[UserAnswers])(a3.set(AgentSelectedClientPage, _))
+    } yield a4
 }

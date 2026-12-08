@@ -25,11 +25,11 @@
     govukButton: GovukButton
 )
 
-@(form: Form[_], mode: Mode)(implicit request: Request[_], messages: Messages)
+@(draftId: DraftId, form: Form[_], mode: Mode)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("purchaserBusinessOrIndividual.title"))) {
 
-    @formHelper(action = routes.PurchaserBusinessOrIndividualController.onSubmit(mode), Symbol("autoComplete") -> "off") {
+    @formHelper(action = routes.PurchaserBusinessOrIndividualController.onSubmit(draftId, mode), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form))

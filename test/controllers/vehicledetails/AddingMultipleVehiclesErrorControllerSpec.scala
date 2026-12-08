@@ -117,6 +117,7 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual view(
+            testDraftId,
             vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber)
           )(request, messages(application)).toString
         }
@@ -211,7 +212,10 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
           val view    = application.injector.instanceOf[AddingMultipleVehiclesErrorView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view(vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber))(
+          contentAsString(result) mustEqual view(
+            testDraftId,
+            vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber)
+          )(
             request,
             messages(application)
           ).toString

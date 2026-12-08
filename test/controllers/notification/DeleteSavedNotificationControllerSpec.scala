@@ -17,14 +17,17 @@
 package controllers.notification
 
 import base.SpecBase
+import controllers.actions.{FakeAgentIdentifierAction, FakeUserRecordRetrievalAction, IdentifierAction, UserRecordRetrievalAction}
+import com.google.inject.name.Names
 import connectors.{DeleteDraftNotificationError, GetDraftNotificationError, GetNotificationSummaryError, NovaImportsBackendConnector}
 import controllers.routes
-import models.{DraftId, DraftNotification, DraftNotificationSection, DraftNotifications, UserAnswers}
+import models.{AgentSelectedClient, DraftId, DraftNotification, DraftNotificationSection, DraftNotifications, UserAnswers}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.Application
 import play.api.inject.bind
+import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
@@ -143,7 +146,48 @@ class DeleteSavedNotificationControllerSpec extends SpecBase with MockitoSugar {
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual controllers.notification.routes.ViewSavedNotificationsController.onPageLoad().url
         verify(connector).deleteDraftNotification(eqTo(DraftId("12345")), eqTo(None))(using any[HeaderCarrier])
-        verify(sessionRepository).set(any[UserAnswers])
+        verify(sessionRepository).clearDraft(any[String], eqTo(DraftId("12345")))
+        verify(sessionRepository, never()).set(any[UserAnswers])
+      }
+    }
+
+    "must delete as the client in the URL, and return to that client's saved notifications" in {
+      val connector          = connectorReturning(Right(savedDraft))
+      val sessionRepository  = sessionRepositorySaving()
+      given app: Application =
+        new GuiceApplicationBuilder()
+          .overrides(
+            bind[IdentifierAction].qualifiedWith(Names.named("standard")).to[FakeAgentIdentifierAction],
+            bind[UserRecordRetrievalAction].toInstance(
+              new FakeUserRecordRetrievalAction(Some(userRecordWithClient(AgentSelectedClient("700011916", Some("Client Co")))))
+            ),
+            bind[NovaImportsBackendConnector].toInstance(connector),
+            bind[SessionRepository].toInstance(sessionRepository)
+          )
+          .build()
+
+      running(app) {
+        val request =
+          FakeRequest(POST, controllers.notification.routes.DeleteSavedNotificationController.onSubmit("12345", Some(testClientRef)).url)
+            .withFormUrlEncodedBody("value" -> "true")
+
+        val result = route(app, request).value
+
+        redirectLocation(result).value mustEqual
+          controllers.notification.routes.ViewSavedNotificationsController.onPageLoad(client = Some(testClientRef)).url
+        verify(connector).deleteDraftNotification(eqTo(DraftId("12345")), eqTo(Some("700011916")))(using any[HeaderCarrier])
+      }
+    }
+
+    "must redirect to the landing page for a client reference this session does not know" in {
+      val connector          = connectorReturning(Right(savedDraft))
+      given app: Application = application(connector, sessionRepositorySaving())
+
+      running(app) {
+        val request = FakeRequest(GET, controllers.notification.routes.DeleteSavedNotificationController.onPageLoad("12345", Some(testClientRef)).url)
+
+        redirectLocation(route(app, request).value).value mustEqual routes.LandingPageController.onPageLoad().url
+        verify(connector, never()).getDraftNotification(any[DraftId])(using any[HeaderCarrier])
       }
     }
 

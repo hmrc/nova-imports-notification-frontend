@@ -17,7 +17,8 @@
 package base
 
 import controllers.actions.*
-import models.{DraftId, UserAnswers}
+import models.{AgentSelectedClient, ClientRef, DraftId, UserAnswers}
+import pages.AgentClientsPage
 import play.api.libs.json.Writes
 import queries.Settable
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
@@ -39,6 +40,12 @@ trait SpecBase extends AnyFreeSpec with Matchers with TryValues with OptionValue
   val testDraftId: DraftId = DraftId("12345")
 
   def emptyUserAnswers: UserAnswers = UserAnswers(userAnswersId)
+
+  val testClientRef: ClientRef = ClientRef("0b6d6f8e-3c1a-4f6e-9a2b-5d7c8e9f1a2b")
+
+  // A user record on which the agent has selected this client, as testClientRef
+  def userRecordWithClient(client: AgentSelectedClient, answers: UserAnswers = emptyUserAnswers): UserAnswers =
+    answers.set(AgentClientsPage, Map(testClientRef.value -> client)).get
 
   extension (answers: UserAnswers)
     def unsafeSet[A](page: Settable[A], value: A)(using Writes[A]): UserAnswers =

@@ -21,9 +21,10 @@ import config.FrontendAppConfig
 import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
-import controllers.utils.{ClearedUserAnswers, PurchaserName}
-import models.{AgentSelectedClient, DraftId, UserAnswers, UserContext}
-import pages.AgentSelectedClientPage
+import controllers.utils.{ClientContext, PurchaserName}
+import models.requests.OptionalDataRequest
+import models.{AgentSelectedClient, ClientRef, DraftId, UserAnswers, UserContext}
+import pages.{AgentClientsPage, AgentSelectedClientPage}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
@@ -49,59 +50,67 @@ class ViewSavedNotificationsController @Inject() (
     extends BaseController
     with Logging {
 
-  def onPageLoad(page: Int): Action[AnyContent] =
+  def onPageLoad(page: Int, client: Option[ClientRef]): Action[AnyContent] =
     actions.authAndGetOptionalUserData().async { implicit request =>
-      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-
-      val answers     = request.userAnswers.getOrElse(UserAnswers(request.userId))
-      val ctx         = UserContext.from(request.affinityGroup, request.enrolments, answers)
-      val clientVrn   = ctx.selectedClient.map(_.vrn)
-      val currentPage = math.max(1, page)
-      val pageSize    = appConfig.savedNotificationsPageSize
-
-      connector
-        .getDraftNotifications(clientVrn, currentPage, pageSize)
-        .flatMap {
-          case Right(notifications) if notifications.totalCount == 0 =>
-            Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
-          case Right(notifications) =>
-            PurchaserName.fetchTraderOrClientSummary(connector, ctx, clientVrn).map { summary =>
-              val notificationsWithNames =
-                notifications.copy(drafts =
-                  notifications.drafts.map(draft => draft.copy(purchaserName = PurchaserName.toDisplay(draft.purchaserName, ctx, summary)))
-                )
-              val results = PageOf(notificationsWithNames.drafts, currentPage, pageSize, notifications.totalCount)
-              if (results.items.isEmpty && currentPage > results.totalPages)
-                Redirect(routes.ViewSavedNotificationsController.onPageLoad(results.totalPages))
-              else
-                Ok(view(results))
-            }
-          case Left(error) =>
-            logger.warn(s"failed to fetch draft notifications: $error")
-            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
-        }
-        .recover { case NonFatal(e) =>
-          logger.warn("failed to fetch draft notifications", e)
-          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-        }
+      ClientContext.resolve(request, client) match {
+        case Some((_, ctx)) => listDrafts(page, client, ctx)
+        case None           => Future.successful(Redirect(controllers.routes.LandingPageController.onPageLoad()))
+      }
     }
+
+  private def listDrafts(
+    page: Int,
+    client: Option[ClientRef],
+    ctx: UserContext
+  )(implicit request: OptionalDataRequest[AnyContent]): Future[Result] = {
+    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
+
+    val clientVrn   = ctx.selectedClient.map(_.vrn)
+    val currentPage = math.max(1, page)
+    val pageSize    = appConfig.savedNotificationsPageSize
+
+    connector
+      .getDraftNotifications(clientVrn, currentPage, pageSize)
+      .flatMap {
+        case Right(notifications) if notifications.totalCount == 0 =>
+          Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
+        case Right(notifications) =>
+          PurchaserName.fetchTraderOrClientSummary(connector, ctx, clientVrn).map { summary =>
+            val notificationsWithNames =
+              notifications.copy(drafts =
+                notifications.drafts.map(draft => draft.copy(purchaserName = PurchaserName.toDisplay(draft.purchaserName, ctx, summary)))
+              )
+            val results = PageOf(notificationsWithNames.drafts, currentPage, pageSize, notifications.totalCount)
+            if (results.items.isEmpty && currentPage > results.totalPages)
+              Redirect(routes.ViewSavedNotificationsController.onPageLoad(results.totalPages, client))
+            else
+              Ok(view(results, client))
+          }
+        case Left(error) =>
+          logger.warn(s"failed to fetch draft notifications: $error")
+          Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+      }
+      .recover { case NonFatal(e) =>
+        logger.warn("failed to fetch draft notifications", e)
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      }
+  }
 
   def onContinue(draftId: String): Action[AnyContent] =
     actions.authAndGetOptionalUserData().async { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-      val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
-      val ctx     = UserContext.from(request.affinityGroup, request.enrolments, answers)
-      val id      = DraftId(draftId)
+      val userRecord = request.userAnswers.getOrElse(UserAnswers(request.userId))
+      val id         = DraftId(draftId)
 
       connector
         .getDraftNotification(id)
         .flatMap {
           case Right(draft) =>
             for {
-              cleared      <- Future.fromTry(ClearedUserAnswers(request.userId, answers, ctx))
-              draftAnswers <- Future.fromTry(ViewSavedNotificationsController.withDraftClient(cleared, draft.clientVrn))
-              draftRecord  <- sessionRepository.startDraft(request.userId, cleared, draftAnswers, id)
+              draftAnswers <-
+                Future.fromTry(ViewSavedNotificationsController.withDraftClient(UserAnswers(request.userId), userRecord, draft.clientVrn))
+              draftRecord <- sessionRepository.startDraft(request.userId, draftAnswers, id)
               draftCtx = UserContext.from(request.affinityGroup, request.enrolments, draftRecord)
               _ <- userDataService.storeDraftNotification(draft, draftRecord, draftCtx)
             } yield Redirect(controllers.routes.NotificationTaskListController.onPageLoad(id, draftLoaded = true))
@@ -119,11 +128,12 @@ class ViewSavedNotificationsController @Inject() (
 
 object ViewSavedNotificationsController {
 
-  def withDraftClient(answers: UserAnswers, draftClientVrn: Option[String]): Try[UserAnswers] =
+  def withDraftClient(draftAnswers: UserAnswers, userRecord: UserAnswers, draftClientVrn: Option[String]): Try[UserAnswers] =
     draftClientVrn match {
-      case Some(vrn) if answers.get(AgentSelectedClientPage).exists(_.vrn == vrn) => Success(answers)
-      case Some(vrn)                                                              => answers.set(AgentSelectedClientPage, AgentSelectedClient(vrn))
-      case None                                                                   => answers.remove(AgentSelectedClientPage)
+      case Some(vrn) =>
+        val known = userRecord.get(AgentClientsPage).flatMap(_.values.find(_.vrn == vrn))
+        draftAnswers.set(AgentSelectedClientPage, known.getOrElse(AgentSelectedClient(vrn)))
+      case None => Success(draftAnswers)
     }
 
 }

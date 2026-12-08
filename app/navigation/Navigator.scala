@@ -35,70 +35,71 @@ import javax.inject.{Inject, Singleton}
 @Singleton
 class Navigator @Inject() () {
 
-  // Initial questions come before the draft exists, so they are routed without a draftId
-  private val preDraftNormalRoutes: PartialFunction[Page, (UserAnswers, NovaUserType) => Call] = {
+  private def initialQuestionsNormalRoutes(using draftId: DraftId): PartialFunction[Page, (UserAnswers, NovaUserType) => Call] = {
     case VehicleFromEuPage =>
       (userAnswers, userType) =>
         userType match {
           case NovaUserType.VatRegisteredOrganisation =>
             userAnswers.get(VehicleFromEuPage) match {
-              case Some(_) => initialquestions.routes.VehicleBusinessUseController.onPageLoad(NormalMode)
+              case Some(_) => initialquestions.routes.VehicleBusinessUseController.onPageLoad(draftId, NormalMode)
               case _       => routes.JourneyRecoveryController.onPageLoad()
             }
           case NovaUserType.Agent if userAnswers.get(AgentSelectedClientPage).isDefined =>
             userAnswers.get(VehicleFromEuPage) match {
-              case Some(_) => initialquestions.routes.AgentVehicleBusinessUseController.onPageLoad(NormalMode)
+              case Some(_) => initialquestions.routes.AgentVehicleBusinessUseController.onPageLoad(draftId, NormalMode)
               case _       => routes.JourneyRecoveryController.onPageLoad()
             }
           case NovaUserType.Agent =>
             userAnswers.get(VehicleFromEuPage) match {
-              case Some(_) => initialquestions.routes.BusinessPrivateController.onPageLoad(NormalMode)
+              case Some(_) => initialquestions.routes.BusinessPrivateController.onPageLoad(draftId, NormalMode)
               case _       => routes.JourneyRecoveryController.onPageLoad()
             }
           case _ =>
             userAnswers.get(VehicleFromEuPage) match {
-              case Some(true)  => initialquestions.routes.BusinessPrivateController.onPageLoad(NormalMode)
-              case Some(false) => initialquestions.routes.VehicleOutsideEUController.onPageLoad()
+              case Some(true)  => initialquestions.routes.BusinessPrivateController.onPageLoad(draftId, NormalMode)
+              case Some(false) => initialquestions.routes.VehicleOutsideEUController.onPageLoad(draftId)
               case _           => routes.JourneyRecoveryController.onPageLoad()
             }
         }
     case VehicleBusinessUsePage =>
-      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
     case AgentClientVehicleBusinessUsePage =>
-      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
     case NotifyingAsPurchaserPage =>
       (userAnswers, _) =>
         userAnswers.get(NotifyingAsPurchaserPage) match {
-          case Some(PurchaserOrOnBehalf.Purchaser)           => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
-          case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) => initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(NormalMode)
-          case _                                             => routes.JourneyRecoveryController.onPageLoad()
+          case Some(PurchaserOrOnBehalf.Purchaser)           => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
+          case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) =>
+            initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(draftId, NormalMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
         }
     case BusinessOrPrivatePage =>
-      (_, _) => initialquestions.routes.PurchaserOrOnBehalfController.onPageLoad(NormalMode)
+      (_, _) => initialquestions.routes.PurchaserOrOnBehalfController.onPageLoad(draftId, NormalMode)
     case PurchaserBusinessOrIndividualPage =>
-      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
   }
 
-  private val preDraftCheckRoutes: PartialFunction[Page, (UserAnswers, NovaUserType) => Call] = {
+  private def initialQuestionsCheckRoutes(using draftId: DraftId): PartialFunction[Page, (UserAnswers, NovaUserType) => Call] = {
     case VehicleFromEuPage =>
       (userAnswers, userType) =>
         userType match {
           case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation =>
             userAnswers.get(VehicleFromEuPage) match {
-              case Some(false) => initialquestions.routes.VehicleOutsideEUController.onPageLoad()
-              case Some(true)  => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+              case Some(false) => initialquestions.routes.VehicleOutsideEUController.onPageLoad(draftId)
+              case Some(true)  => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
               case _           => routes.JourneyRecoveryController.onPageLoad()
             }
-          case _ => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+          case _ => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
         }
     case VehicleBusinessUsePage | AgentClientVehicleBusinessUsePage | BusinessOrPrivatePage | PurchaserBusinessOrIndividualPage =>
-      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
+      (_, _) => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
     case NotifyingAsPurchaserPage =>
       (userAnswers, _) =>
         userAnswers.get(NotifyingAsPurchaserPage) match {
-          case Some(PurchaserOrOnBehalf.Purchaser)           => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad()
-          case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) => initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(CheckMode)
-          case _                                             => routes.JourneyRecoveryController.onPageLoad()
+          case Some(PurchaserOrOnBehalf.Purchaser)           => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
+          case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) =>
+            initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(draftId, CheckMode)
+          case _ => routes.JourneyRecoveryController.onPageLoad()
         }
   }
 
@@ -164,8 +165,8 @@ class Navigator @Inject() () {
     case IsYourAddressInTheUkPage =>
       (userAnswers, _) =>
         userAnswers.get(IsYourAddressInTheUkPage) match {
-          case Some(true)  => routes.LandingPageController.onPageLoad() // TODO: navigate to address-lookup-service - to be added later
-          case Some(false) => routes.LandingPageController.onPageLoad() // TODO: navigate to AYA1.1 - to be added later
+          case Some(true)  => routes.LandingPageController.onPageLoadForDraft(draftId) // TODO: navigate to address-lookup-service - to be added later
+          case Some(false) => routes.LandingPageController.onPageLoadForDraft(draftId) // TODO: navigate to AYA1.1 - to be added later
           case _           => routes.JourneyRecoveryController.onPageLoad()
         }
     case EmailAddressPage =>
@@ -185,8 +186,8 @@ class Navigator @Inject() () {
     case IsPurchaserAddressInTheUkPage =>
       (userAnswers, _) =>
         userAnswers.get(IsPurchaserAddressInTheUkPage) match {
-          case Some(true)  => routes.LandingPageController.onPageLoad() // TODO: navigate to APA2.0 when built
-          case Some(false) => routes.LandingPageController.onPageLoad() // TODO: navigate to APA1.2 when built
+          case Some(true)  => routes.LandingPageController.onPageLoadForDraft(draftId) // TODO: navigate to APA2.0 when built
+          case Some(false) => routes.LandingPageController.onPageLoadForDraft(draftId) // TODO: navigate to APA1.2 when built
           case _           => routes.JourneyRecoveryController.onPageLoad()
         }
     case page: IsSupplierVatRegisteredPage =>
@@ -486,7 +487,7 @@ class Navigator @Inject() () {
     case page: AddVehicleDetailsMotorCaravanPage        => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsAgriculturalTractorPage => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
     case page: AddVehicleDetailsContractorsPlantPage    => (userAnswers, _) => addVehicleDetailsRoute(page, userAnswers)
-    case _                                              => (_, _) => routes.LandingPageController.onPageLoad()
+    case _                                              => (_, _) => routes.LandingPageController.onPageLoadForDraft(draftId)
   }
 
   private def checkRouteMap(using draftId: DraftId): Page => (UserAnswers, NovaUserType) => Call = {
@@ -601,7 +602,7 @@ class Navigator @Inject() () {
     case page: ImportEntryNumberPage => (_, _) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, page.importNumber)
     case page: ImportEntryDatePage   => (_, _) => vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, page.importNumber)
     case _                           =>
-      (_, _) => routes.LandingPageController.onPageLoad()
+      (_, _) => routes.LandingPageController.onPageLoadForDraft(draftId)
   }
 
   private def confirmAdditionalVehicleDetailsRoute(userAnswers: UserAnswers, vehicleNumber: VehicleNumber)(using draftId: DraftId): Call =
@@ -646,21 +647,21 @@ class Navigator @Inject() () {
     }
 
   // Pages inside a notification are routed to the draft whose record holds the answers
-  def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers, userType: NovaUserType): Call = {
-    val preDraftRoutes = if (mode == NormalMode) preDraftNormalRoutes else preDraftCheckRoutes
-    preDraftRoutes.lift(page) match {
-      case Some(route) => route(userAnswers, userType)
-      case None        =>
-        userAnswers.get(DraftIdPage) match {
-          case Some(draftId) if mode == NormalMode => normalRoutes(using draftId)(page)(userAnswers, userType)
-          case Some(draftId)                       =>
+  def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers, userType: NovaUserType): Call =
+    userAnswers.get(DraftIdPage) match {
+      case Some(draftId) =>
+        given DraftId              = draftId
+        val initialQuestionsRoutes = if (mode == NormalMode) initialQuestionsNormalRoutes else initialQuestionsCheckRoutes
+        initialQuestionsRoutes.lift(page) match {
+          case Some(route)                => route(userAnswers, userType)
+          case None if mode == NormalMode => normalRoutes(page)(userAnswers, userType)
+          case None                       =>
             ConfirmVehicleDetailsWithVinJourney
               .editModeRoute(draftId, userAnswers, page)
-              .getOrElse(checkRouteMap(using draftId)(page)(userAnswers, userType))
-          case None => routes.JourneyRecoveryController.onPageLoad()
+              .getOrElse(checkRouteMap(page)(userAnswers, userType))
         }
+      case None => routes.JourneyRecoveryController.onPageLoad()
     }
-  }
 
   private def purchaseInvoiceDateSelected(userAnswers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Boolean =
     dateSelected(userAnswers, supplierNumber, vehicleNumber, VehicleDates.PurchaseInvoiceDate)
