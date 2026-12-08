@@ -568,11 +568,7 @@ object UserDataService {
 
     Seq[UserAnswers => UserAnswers](
       setIfDefined(_, NumberOfVehiclesPage(vehicleNumber), Option.when(oneVehicle)(NumberOfVehicles(OneMultiVehicle.One, None))),
-      setIfDefined(
-        _,
-        VehicleIdentificationNumberPage(vehicleNumber),
-        text("vehicleIdNumber").filter(_ => !text("oneOrMultipleVehicls").contains("Multiple"))
-      ),
+      setIfDefined(_, VehicleIdentificationNumberPage(vehicleNumber), text("vehicleIdNumber")),
       setIfDefined(_, NotificationReferencePage(vehicleNumber), text("notificationReference")),
       setIfDefined(_, VehicleRegistrationNumberKnownPage(vehicleNumber), registration.map(_ => true)),
       setIfDefined(_, VehicleRegistrationNumberPage(vehicleNumber), registration),

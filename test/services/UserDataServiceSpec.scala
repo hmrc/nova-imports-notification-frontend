@@ -976,14 +976,14 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       result.get(MileagePage(v)) mustBe Some(Mileage(MileageUnit.MILES, "25000"))
     }
 
-    "must not restore the number of vehicles or a single VIN for a multiplied vehicle" in {
+    "must restore the VIN but not the number of vehicles for a multiplied vehicle" in {
       val section =
         Json.obj("oneOrMultipleVehicls" -> "Multiple", "vehicleIdNumber" -> "VIN00000000000001", "mileage" -> "10", "mileageUnits" -> "KM")
       val draft  = draftWith(Map("supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(section))))
       val result = UserDataService.storeVehicleAdditionalInformationPages(draft, supplierVehicleAnswers, repositoryAcceptingSet()).futureValue
 
       result.get(NumberOfVehiclesPage(v)) mustBe None
-      result.get(VehicleIdentificationNumberPage(v)) mustBe None
+      result.get(VehicleIdentificationNumberPage(v)) mustBe Some("VIN00000000000001")
       result.get(MileagePage(v)) mustBe Some(Mileage(MileageUnit.KM, "10"))
     }
 

@@ -18,14 +18,13 @@ package controllers.vehicledetails
 
 import controllers.{BaseController, routes, vehicledetails}
 import controllers.actions.*
-import controllers.utils.{IsDraftIdDefined, IsOneVehicleOrAmend}
+import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.AddVehicleByImportEntryController.*
 import forms.AdditionalVehicleFormProvider
-import models.{DraftId, ImportNumber, NormalMode, OneMultiVehicle, UserAnswers, VehicleNumber, VehicleVinSummary}
+import models.{DraftId, ImportNumber, NormalMode, UserAnswers, VehicleVinSummary}
 import models.requests.DataRequest
-import pages.ValidatedVinListPage
 import pages.sections.initialquestions.VehicleFromEuPage
-import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage, NumberOfVehiclesPage, VehicleIdentificationNumberPage}
+import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage, VehicleIdentificationNumberPage}
 import play.api.data.Form
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import play.twirl.api.Html
@@ -99,19 +98,14 @@ class AddVehicleByImportEntryController @Inject() (
       .toList
       .collect { case (vehicleNumber, _) if vehicleService.belongsToImport(answers, vehicleNumber, importNumber) => vehicleNumber }
       .flatMap { vehicleNumber =>
-        VehicleDetailsInset.details(answers, vehicleNumber).toList.flatMap { details =>
-          vinsFor(answers, vehicleNumber).map(vin => VehicleVinSummary(vehicleNumber, vin, details.mkString(" ")))
-        }
+        for {
+          details <- VehicleDetailsInset.details(answers, vehicleNumber)
+          vin     <- answers.get(VehicleIdentificationNumberPage(vehicleNumber))
+        } yield VehicleVinSummary(vehicleNumber, vin, details.mkString(" "))
       }
 }
 
 object AddVehicleByImportEntryController {
-
-  private def vinsFor(answers: UserAnswers, vehicleNumber: VehicleNumber): List[String] =
-    if (IsOneVehicleOrAmend(answers, vehicleNumber)) answers.get(VehicleIdentificationNumberPage(vehicleNumber)).toList
-    else if (answers.get(NumberOfVehiclesPage(vehicleNumber)).exists(_.oneMultiVehicle == OneMultiVehicle.More))
-      answers.get(ValidatedVinListPage).toList.flatten
-    else Nil
 
   def guardPredicate(importService: ImportService, importNumber: ImportNumber)(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) &&

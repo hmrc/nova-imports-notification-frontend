@@ -157,12 +157,11 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
         html must include(msgs("addVehicleByImportEntry.paragraph.2"))
       }
 
-      "must use the vehicles added wording for the second bullet" in {
+      "must render both bullets in the list" in {
         val html = renderList()
 
-        html must include(msgs("addVehicleByImportEntry.list.1"))
-        html must include("<li>country it was first registration in</li>")
-        html must not include msgs("addVehicleByImportEntry.list.2")
+        html must include("<li>date it was first registered for road use</li>")
+        html must include("<li>country it was first registered in</li>")
       }
 
       "must put the list heading and the record count in the two-thirds column with the intro" in {
@@ -240,6 +239,10 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
         html must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(testDraftId, ImportNumber(1)).url}"""")
         html must include(s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("site.continue")} </button>""")
         html must not include s"> ${msgs("addVehicleByImportEntry.addVehicle")} </button>"
+      }
+
+      "must turn autocomplete off on the form" in {
+        Jsoup.parse(renderList()).select("main form").attr("autocomplete") mustEqual "off"
       }
 
       "must show the error summary and the inline error when nothing is selected" in {

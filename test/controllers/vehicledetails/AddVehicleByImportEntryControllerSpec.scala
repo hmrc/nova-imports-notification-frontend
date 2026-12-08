@@ -172,13 +172,16 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must list every validated VIN of a more-than-one vehicle with the same description" in {
+      "must list each of the multiplied vehicles against its own vehicle number" in {
 
         val vins    = List("VIN0000000000001", "VIN0000000000002", "VIN0000000000003")
-        val answers =
-          withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
+        val rows    = vins.zipWithIndex.map { case (vin, index) => expectedRow(index + 1, vin) }
+        val answers = rows.foldLeft(
+          userAnswersWithGuardData
+            .unsafeSet(AllVehiclesQuery, rows.map(_.vehicleNumber.value.toString -> Json.obj("importNumber" -> 1)).toMap)
             .unsafeSet(NumberOfVehiclesPage(VehicleNumber(1)), NumberOfVehicles(OneMultiVehicle.More, Some(3)))
             .unsafeSet(ValidatedVinListPage, vins)
+        )((answers, row) => withCarDetails(answers, row.vehicleNumber.value).unsafeSet(VehicleIdentificationNumberPage(row.vehicleNumber), row.vin))
 
         val application = applicationBuilderWithVatTrader(userAnswers = Some(answers)).build()
 
@@ -187,7 +190,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           val result  = route(application, request).value
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual listView(application, request, vins.map(vin => expectedRow(1, vin)))
+          contentAsString(result) mustEqual listView(application, request, rows)
         }
       }
 

@@ -1794,7 +1794,6 @@ addVehicleByImportEntry.addVehicle = Add vehicle
 ######################################################################################
 
 addVehicleByImportEntry.pagination.title = Vehicles brought as part of this import entry number (page {0} of {1})
-addVehicleByImportEntry.vehiclesAdded.list.2 = country it was first registration in
 addVehicleByImportEntry.heading.2 = List of vehicles added
 addVehicleByImportEntry.table.caption = Showing {0} to {1} of {2} records
 addVehicleByImportEntry.table.vin = Vehicle identification number

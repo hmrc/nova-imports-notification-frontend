@@ -20,13 +20,14 @@ import base.SpecBase
 import config.FrontendAppConfig
 import controllers.{routes, vehicledetails}
 import forms.AdditionalVehicleFormProvider
-import models.{BusinessOrPrivateIndividual, DraftId, NormalMode, SupplierNumber, UserAnswers, VehicleNumber}
+import models.{AddVehicleDetailsCar, AddVehicleType, BusinessOrPrivateIndividual, DraftId, NormalMode, NumberOfVehicles, OneMultiVehicle, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.DraftIdPage
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, UsePersonalDetailsAsSupplierPage}
+import pages.sections.vehicledetails.{AddVehicleDetailsCarPage, AddVehicleTypePage, NumberOfVehiclesPage, VehicleIdentificationNumberPage}
 import play.api.inject.bind
 import play.api.libs.json.{JsObject, Json}
 import play.api.test.FakeRequest
@@ -282,6 +283,68 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(3), NormalMode).url
+      }
+    }
+
+    "must list each vehicle for the supplier with its own VIN in the session for a GET" in {
+
+      val carDetails = AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType")
+      val answers    = userAnswersWithGuardData
+        .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1), "2" -> Json.obj("supplierNumber" -> 1)))
+        .unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Car)
+        .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(1)), carDetails)
+        .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(1)), "1ABCD2E03FG456701")
+        .unsafeSet(AddVehicleTypePage(VehicleNumber(2)), AddVehicleType.Car)
+        .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(2)), carDetails)
+        .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(2)), "1ABCD2E03FG456702")
+
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, vehiclesBoughtFromSupplierRoute)
+
+        val result = route(application, request).value
+
+        val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+        val rows      = Seq(
+          VehicleVinSummary(VehicleNumber(1), "1ABCD2E03FG456701", "Make Model Derivative Trim BodyType"),
+          VehicleVinSummary(VehicleNumber(2), "1ABCD2E03FG456702", "Make Model Derivative Trim BodyType")
+        )
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(testDraftId, form, Pager.page(rows, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
+            request,
+            messages(application)
+          ).toString
+      }
+    }
+
+    "must not list a vehicle with no VIN in the session for a GET" in {
+
+      val answers = userAnswersWithGuardData
+        .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
+        .unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Car)
+        .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(1)), AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+        .unsafeSet(NumberOfVehiclesPage(VehicleNumber(1)), NumberOfVehicles(OneMultiVehicle.More, Some(3)))
+
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, vehiclesBoughtFromSupplierRoute)
+
+        val result = route(application, request).value
+
+        val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
+            request,
+            messages(application)
+          ).toString
       }
     }
 

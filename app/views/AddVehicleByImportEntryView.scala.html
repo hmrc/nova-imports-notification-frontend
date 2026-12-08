@@ -62,7 +62,7 @@
 
             <ul class="govuk-list govuk-list--bullet">
                 <li>@messages("addVehicleByImportEntry.list.1")</li>
-                <li>@messages(if (vehicles.total == 0) "addVehicleByImportEntry.list.2" else "addVehicleByImportEntry.vehiclesAdded.list.2")</li>
+                <li>@messages("addVehicleByImportEntry.list.2")</li>
             </ul>
 
             <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.2")</p>
@@ -101,7 +101,7 @@
                     @govukPagination(pagination)
                 }
 
-                @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
+                @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber), Symbol("autoComplete") -> "off") {
                     @govukRadios(
                         RadiosViewModel.yesNo(
                             field  = form("value"),
