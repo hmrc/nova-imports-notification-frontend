@@ -2201,6 +2201,12 @@ class NavigatorSpec extends SpecBase {
           navigator.nextPage(MileagePage(vehicleNumber), NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
             vehicledetails.routes.LeftOrRightHandDriveController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, NormalMode)
         }
+
+        "must go from VatReliefPage AVD11.0 to AVD11.1 in check mode when editMode is on and Yes is selected" in {
+          val ua = supplierEditMode.unsafeSet(VatReliefPage(vehicleNumber), true)
+          navigator.nextPage(VatReliefPage(vehicleNumber), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.VatReliefReasonController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, CheckMode)
+        }
       }
 
       "must go from NumberOfVehiclesPage AVD10.0 to JourneyRecovery when one vehicle is selected and the vehicle has no supplier or import" in {
