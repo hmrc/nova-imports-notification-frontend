@@ -290,6 +290,21 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "onPageLoad outside a draft" - {
+
+      "must keep the Back link going back in the browser history, to the landing page" in {
+        given application: Application = applicationWith(classOf[FakeIdentifierAction])
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, beforeYouContinueRoute)
+
+          val backLink = org.jsoup.Jsoup.parse(contentAsString(route(application, request).value)).select("a.govuk-back-link")
+
+          backLink.attr("data-module") mustEqual "hmrc-back-link"
+        }
+      }
+    }
+
     "onPageLoad with a client reference" - {
 
       "must post to onSubmit with the same client reference" in {
@@ -533,6 +548,32 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           contentAsString(result) must include(s"""action="${introduction.routes.BeforeYouContinueController.onSubmitInDraft(testDraftId).url}"""")
+        }
+      }
+
+      "must link Back to the draft's landing page, not back in the browser history to IQ1.0" in {
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, introduction.routes.BeforeYouContinueController.onPageLoadInDraft(testDraftId).url)
+
+          val backLink = org.jsoup.Jsoup.parse(contentAsString(route(application, request).value)).select("a.govuk-back-link")
+
+          backLink.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+        }
+      }
+
+      "must link Back to the draft's landing page for an Organisation with a VAT enrolment too" in {
+        given application: Application = applicationWith(classOf[FakeVatTraderIdentifierAction], Some(emptyUserAnswers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, introduction.routes.BeforeYouContinueController.onPageLoadInDraft(testDraftId).url)
+
+          val backLink = org.jsoup.Jsoup.parse(contentAsString(route(application, request).value)).select("a.govuk-back-link")
+
+          backLink.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
         }
       }
 

@@ -69,17 +69,20 @@ class BeforeYouContinueController @Inject() (
 
   def onPageLoadInDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { implicit request =>
     val isAmendment = request.userAnswers.get(AmendSubmittedNotificationPage).getOrElse(false)
-    render(request.userContext, isAmendment, routes.BeforeYouContinueController.onSubmitInDraft(draftId))
+    val backLink    = LandingPageController.onPageLoadForDraft(draftId).url
+    render(request.userContext, isAmendment, routes.BeforeYouContinueController.onSubmitInDraft(draftId), Some(backLink))
   }
 
   def onSubmitInDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { _ =>
     Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
   }
 
-  private def render(ctx: UserContext, isAmendment: Boolean, submit: Call)(implicit request: Request[?]): Result = {
+  private def render(ctx: UserContext, isAmendment: Boolean, submit: Call, backLinkUrl: Option[String] = None)(implicit
+    request: Request[?]
+  ): Result = {
     val showIndividualContent =
       ctx.userType == NovaUserType.PrivateIndividual || ctx.userType == NovaUserType.NonVatOrganisation || ctx.isAgentWithoutClient
-    if showIndividualContent then Ok(individualView(isAmendment, submit)) else Ok(organisationView(isAmendment, submit))
+    if showIndividualContent then Ok(individualView(isAmendment, submit, backLinkUrl)) else Ok(organisationView(isAmendment, submit, backLinkUrl))
   }
 
   private def withClient(client: Option[ClientRef])(
