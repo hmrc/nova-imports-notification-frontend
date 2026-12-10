@@ -128,6 +128,10 @@ class VehicleFromEuViewSpec extends SpecBase with Matchers with BeforeAndAfterAl
       render(form.bind(Map("value" -> ""))) must include(msgs("vehicleFromEu.error.required"))
     }
 
+    "must go Back in the browser history, so the pages before it stay in order" in {
+      org.jsoup.Jsoup.parse(render()).select("a.govuk-back-link").attr("data-module") mustBe "hmrc-back-link"
+    }
+
     "must render the same content via the render method" in {
       view.render(testDraftId, form, NormalMode, importingUrl, euCountriesUrl, true, request, msgs).toString must include(
         msgs("vehicleFromEu.title")

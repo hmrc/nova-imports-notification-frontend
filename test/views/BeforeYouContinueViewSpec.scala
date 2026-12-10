@@ -96,12 +96,12 @@ class BeforeYouContinueViewSpec extends SpecBase with Matchers with BeforeAndAft
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(false, controllers.introduction.routes.BeforeYouContinueController.onSubmit(), None, request, msgs).toString
+      val html: String = view.render(false, controllers.introduction.routes.BeforeYouContinueController.onSubmit(), request, msgs).toString
       html must include(msgs("beforeYouContinue.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(false, controllers.introduction.routes.BeforeYouContinueController.onSubmit(), None)(request, msgs).toString
+      val html: String = view.f(false, controllers.introduction.routes.BeforeYouContinueController.onSubmit())(request, msgs).toString
       html must include(msgs("beforeYouContinue.heading"))
     }
 
