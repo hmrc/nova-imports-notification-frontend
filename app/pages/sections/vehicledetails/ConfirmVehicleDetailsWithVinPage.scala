@@ -14,19 +14,15 @@
  * limitations under the License.
  */
 
-package controllers.utils
+package pages.sections.vehicledetails
 
-import models.{UserAnswers, UserContext}
-import pages.AgentSelectedClientPage
+import models.VehicleNumber
+import pages.QuestionPage
+import play.api.libs.json.JsPath
 
-import scala.util.{Success, Try}
+final case class ConfirmVehicleDetailsWithVinPage(vehicleNumber: VehicleNumber) extends QuestionPage[Boolean] {
 
-object ClearedUserAnswers {
+  override def path: JsPath = JsPath \ "vehicles" \ vehicleNumber.value.toString \ "details" \ toString
 
-  // keeps the selected client for an agent with a client
-  def apply(userId: String, answers: UserAnswers, ctx: UserContext): Try[UserAnswers] =
-    (if (ctx.isAgentWithClient) answers.get(AgentSelectedClientPage) else None) match {
-      case Some(client) => UserAnswers(userId).set(AgentSelectedClientPage, client)
-      case None         => Success(UserAnswers(userId))
-    }
+  override def toString: String = "editMode"
 }

@@ -54,7 +54,7 @@ class UploadVehicleSpreadsheetConfirmController @Inject() (
             case true  => Redirect(routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true))
             case false =>
               if (request.userAnswers.get(VehicleFromEuPage).contains(true)) Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId))
-              else Redirect(controllers.routes.LandingPageController.onPageLoad()) // TODO: navigate to AVD-IE6.0 when built
+              else Redirect(controllers.routes.LandingPageController.onPageLoadForDraft(draftId)) // TODO: navigate to AVD-IE6.0 when built
           }
         )
     }

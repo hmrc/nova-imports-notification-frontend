@@ -47,7 +47,7 @@ class DeleteSavedNotificationViewSpec extends SpecBase with Matchers with Before
   val form = new DeleteSavedNotificationFormProvider()()
 
   private def render(purchaserName: Option[String], boundForm: play.api.data.Form[Boolean] = form) =
-    Jsoup.parse(view(boundForm, "12345", purchaserName, LocalDate.of(2026, 3, 12)).toString)
+    Jsoup.parse(view(boundForm, "12345", purchaserName, LocalDate.of(2026, 3, 12), None).toString)
 
   "DeleteSavedNotificationView" - {
 

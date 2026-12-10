@@ -35,11 +35,11 @@ class PurchaserBusinessOrIndividualSummarySpec extends SpecBase {
       val userAnswers =
         UserAnswers(userAnswersId).set(PurchaserBusinessOrIndividualPage, PurchaserBusinessOrIndividual.NonVatRegisteredBusiness).success.value
 
-      val result = PurchaserBusinessOrIndividualSummary.row(userAnswers).value
+      val result = PurchaserBusinessOrIndividualSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("purchaserBusinessOrIndividual.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("purchaserBusinessOrIndividual.radio.business"))
-      result.actions.value.items.head.href mustBe routes.PurchaserBusinessOrIndividualController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PurchaserBusinessOrIndividualController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return a summary row with the correct value when the answer is NonVatRegisteredPrivateIndividual" in {
@@ -49,11 +49,11 @@ class PurchaserBusinessOrIndividualSummarySpec extends SpecBase {
         .success
         .value
 
-      val result = PurchaserBusinessOrIndividualSummary.row(userAnswers).value
+      val result = PurchaserBusinessOrIndividualSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("purchaserBusinessOrIndividual.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("purchaserBusinessOrIndividual.radio.privateIndividual"))
-      result.actions.value.items.head.href mustBe routes.PurchaserBusinessOrIndividualController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.PurchaserBusinessOrIndividualController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must describe the change link with the purchaser type question in visually hidden text" in {
@@ -61,7 +61,7 @@ class PurchaserBusinessOrIndividualSummarySpec extends SpecBase {
       val userAnswers =
         UserAnswers(userAnswersId).set(PurchaserBusinessOrIndividualPage, PurchaserBusinessOrIndividual.NonVatRegisteredBusiness).success.value
 
-      val result = PurchaserBusinessOrIndividualSummary.row(userAnswers).value
+      val result = PurchaserBusinessOrIndividualSummary.row(testDraftId, userAnswers).value
 
       result.actions.value.items.head.visuallyHiddenText.value mustBe
         "whether the purchaser you are notifying on behalf of is a business or private individual"
@@ -71,7 +71,7 @@ class PurchaserBusinessOrIndividualSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId)
 
-      PurchaserBusinessOrIndividualSummary.row(userAnswers) mustBe None
+      PurchaserBusinessOrIndividualSummary.row(testDraftId, userAnswers) mustBe None
     }
   }
 }

@@ -21,21 +21,26 @@ import com.google.inject.name.Names
 import connectors.NovaImportsBackendConnector
 import controllers.actions.*
 import controllers.{initialquestions, introduction}
-import models.{AgentSelectedClient, PurchaserOrOnBehalf, UserAnswers}
+import connectors.{CreateDraftError, UpdateSectionError}
+import models.{AgentSelectedClient, DraftId, NotificationSummary, PurchaserOrOnBehalf, UserAnswers}
+import models.responses.CreateDraftResponse
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{atLeastOnce, never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.AgentSelectedClientPage
+import pages.{AgentSelectedClientPage, DraftVersionIdPage}
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
 import pages.sections.introduction.{AmendSubmittedNotificationPage, IntroductionAcknowledgePage}
 import play.api.Application
+import play.api.libs.json.JsObject
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.mvc.AnyContentAsEmpty
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
+import services.NotificationSummaryService
+import uk.gov.hmrc.http.HeaderCarrier
 
 import scala.concurrent.Future
 
@@ -45,14 +50,16 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
   private lazy val beforeYouContinueAmendRoute = introduction.routes.BeforeYouContinueController.onPageLoadAmend().url
   private lazy val onSubmitRoute               = introduction.routes.BeforeYouContinueController.onSubmit().url
   private lazy val onSubmitAmendRoute          = introduction.routes.BeforeYouContinueController.onSubmitAmend().url
-  private lazy val vehicleFromEuTarget         = initialquestions.routes.VehicleFromEuController.onPageLoad(models.NormalMode).url
+  private lazy val vehicleFromEuTarget         = initialquestions.routes.VehicleFromEuController.onPageLoad(testDraftId, models.NormalMode).url
 
   private val spreadsheetSection = "Notifying for multiple vehicles"
 
   private val sampleClient = AgentSelectedClient(vrn = "GB123456789", name = Some("Acme Ltd"))
 
-  private val userAnswersWithClient =
-    emptyUserAnswers.set(AgentSelectedClientPage, sampleClient).success.value
+  // The user's record, on which the agent has selected sampleClient as testClientRef
+  private val userAnswersWithClient = userRecordWithClient(sampleClient)
+
+  private lazy val clientRoute = introduction.routes.BeforeYouContinueController.onPageLoad(Some(testClientRef)).url
 
   private def mockSessionRepository: SessionRepository = {
     val sessionRepo = mock[SessionRepository]
@@ -84,10 +91,51 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
         bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector),
-        bind[SessionRepository].toInstance(sessionRepo)
+        bind[SessionRepository].toInstance(sessionRepo),
+        bind[NotificationSummaryService].toInstance(summaryService)
       )
       .build()
+
+  private val summaryService: NotificationSummaryService = {
+    val service = mock[NotificationSummaryService]
+    when(service.getSummaryAndStoreDeregisteredStatus(any[UserAnswers], any[Option[String]])(using any[HeaderCarrier]))
+      .thenAnswer(inv =>
+        Future.successful(Right((NotificationSummary.IndividualOrOrganisation(None, None, false, false), inv.getArgument[UserAnswers](0))))
+      )
+    service
+  }
+
+  private def creatingConnector(
+    result: Either[CreateDraftError, CreateDraftResponse] = Right(CreateDraftResponse("12345", 0L))
+  ): NovaImportsBackendConnector = {
+    val connector = mock[NovaImportsBackendConnector]
+    when(connector.createDraft(any[Option[String]])(using any[HeaderCarrier])).thenReturn(Future.successful(result))
+    when(connector.updateDraftSection(any[DraftId], any[String], any[JsObject])(using any[HeaderCarrier])).thenReturn(Future.successful(Right(1L)))
+    connector
+  }
+
+  private def savedIntroduction(connector: NovaImportsBackendConnector): JsObject = {
+    val captor = ArgumentCaptor.forClass(classOf[JsObject])
+    verify(connector).updateDraftSection(eqTo(DraftId("12345")), eqTo("introduction"), captor.capture())(using any[HeaderCarrier])
+    captor.getValue
+  }
+
+  private def startingRepository: SessionRepository = {
+    val repo = mock[SessionRepository]
+    when(repo.startDraft(any[String], any[UserAnswers], any[DraftId]))
+      .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](1)))
+    when(repo.setPage(any[UserAnswers], any(), any())(any()))
+      .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](0)))
+    repo
+  }
+
+  private def startedDraft(repo: SessionRepository): UserAnswers = {
+    val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+    verify(repo).startDraft(any[String], captor.capture(), eqTo(DraftId("12345")))
+    captor.getValue
+  }
 
   private val staleIndividualAnswers =
     emptyUserAnswers
@@ -169,7 +217,7 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
           applicationWith(classOf[FakeAgentIdentifierAction], Some(userAnswersWithClient))
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, beforeYouContinueRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientRoute)
 
           val result = route(application, request).value
           val body   = contentAsString(result)
@@ -242,14 +290,38 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "onPageLoad with a client reference" - {
+
+      "must post to onSubmit with the same client reference" in {
+        given application: Application = applicationWith(classOf[FakeAgentIdentifierAction], Some(userAnswersWithClient))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientRoute)
+
+          contentAsString(route(application, request).value) must include(
+            introduction.routes.BeforeYouContinueController.onSubmit(Some(testClientRef)).url
+          )
+        }
+      }
+
+      "must redirect to the landing page for a client reference this session does not know" in {
+        given application: Application = applicationWith(classOf[FakeAgentIdentifierAction], Some(emptyUserAnswers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, clientRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual controllers.routes.LandingPageController.onPageLoad().url
+        }
+      }
+    }
+
     "onSubmit" - {
 
-      "starts a fresh session (clearing previous answers), records the acknowledgement, and redirects to VehicleFromEuController for a non-agent user" in {
-        val sessionRepo   = mockSessionRepository
-        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      "must create the draft, start its record with only the introduction answers, and go to the first question" in {
+        val connector = creatingConnector()
+        val repo      = startingRepository
 
-        given application: Application =
-          applicationWith(classOf[FakeIdentifierAction], Some(staleIndividualAnswers), mock[NovaImportsBackendConnector], sessionRepo)
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(staleIndividualAnswers), connector, repo)
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
@@ -258,136 +330,191 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicleFromEuTarget
+          verify(connector).createDraft(eqTo(None))(using any[HeaderCarrier])
 
-          // the acknowledgement is recorded, and it is written onto a new set of answers
-          verify(sessionRepo).setPage(answersCaptor.capture(), eqTo(IntroductionAcknowledgePage), eqTo(true))(any())
-
-          val capturedAnswers = answersCaptor.getValue
-          // answers from the previous session have been cleared
-          capturedAnswers.get(VehicleFromEuPage) mustEqual None
-          capturedAnswers.get(NotifyingAsPurchaserPage) mustEqual None
-          // a new notification must NOT inherit a stale amendment flag from a previous, unrelated session -
-          // it is instead set explicitly to false here, from the route actually posted to (onSubmit, not
-          // onSubmitAmend), not read back from the stale answers
-          capturedAnswers.get(AmendSubmittedNotificationPage) mustEqual Some(false)
-          capturedAnswers.get(AgentSelectedClientPage) mustEqual None
+          val draft = startedDraft(repo)
+          draft.get(IntroductionAcknowledgePage) mustEqual Some(true)
+          draft.get(AmendSubmittedNotificationPage) mustEqual Some(false)
+          draft.get(DraftVersionIdPage) mustEqual Some(0L)
+          draft.get(AgentSelectedClientPage) mustEqual None
+          draft.get(VehicleFromEuPage) mustEqual None
+          draft.get(NotifyingAsPurchaserPage) mustEqual None
         }
       }
 
-      "sets the selected client into the fresh session and records the acknowledgement for an agent with a selected client" in {
-        val sessionRepo   = mockSessionRepository
-        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      "must create the draft for the client in the URL" in {
+        val connector = creatingConnector()
+        val repo      = startingRepository
 
-        given application: Application =
-          applicationWith(classOf[FakeAgentIdentifierAction], Some(staleAgentAnswersWithClient), mock[NovaImportsBackendConnector], sessionRepo)
+        given application: Application = applicationWith(classOf[FakeAgentIdentifierAction], Some(staleAgentAnswersWithClient), connector, repo)
 
         running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(POST, introduction.routes.BeforeYouContinueController.onSubmit(Some(testClientRef)).url)
 
-          val result = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicleFromEuTarget
-
-          verify(sessionRepo).setPage(answersCaptor.capture(), eqTo(IntroductionAcknowledgePage), eqTo(true))(any())
-
-          val capturedAnswers = answersCaptor.getValue
-          // the agent's selected client is the only thing preserved into the new session
-          capturedAnswers.get(AgentSelectedClientPage) mustEqual Some(sampleClient)
-          capturedAnswers.get(VehicleFromEuPage) mustEqual None
-          capturedAnswers.get(NotifyingAsPurchaserPage) mustEqual None
-          capturedAnswers.get(AmendSubmittedNotificationPage) mustEqual Some(false)
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          verify(connector).createDraft(eqTo(Some(sampleClient.vrn)))(using any[HeaderCarrier])
+          startedDraft(repo).get(AgentSelectedClientPage) mustEqual Some(sampleClient)
+          verify(summaryService, atLeastOnce()).getSummaryAndStoreDeregisteredStatus(any[UserAnswers], eqTo(Some(sampleClient.vrn)))(using
+            any[HeaderCarrier]
+          )
         }
       }
 
-      "does not carry a client into the fresh session for agent when there is not a selected client" in {
-        val sessionRepo   = mockSessionRepository
-        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      "must create the draft without a client when the URL has none, whichever clients the agent has selected" in {
+        val connector = creatingConnector()
+        val repo      = startingRepository
 
-        given application: Application =
-          applicationWith(classOf[FakeAgentIdentifierAction], Some(staleIndividualAnswers), mock[NovaImportsBackendConnector], sessionRepo)
+        given application: Application = applicationWith(classOf[FakeAgentIdentifierAction], Some(userAnswersWithClient), connector, repo)
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
 
-          val result = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicleFromEuTarget
-
-          verify(sessionRepo).setPage(answersCaptor.capture(), eqTo(IntroductionAcknowledgePage), eqTo(true))(any())
-
-          val capturedAnswers = answersCaptor.getValue
-          capturedAnswers.get(AgentSelectedClientPage) mustEqual None
-          capturedAnswers.get(VehicleFromEuPage) mustEqual None
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          verify(connector).createDraft(eqTo(None))(using any[HeaderCarrier])
+          startedDraft(repo).get(AgentSelectedClientPage) mustEqual None
         }
       }
 
-      "starts a fresh session and redirects to VehicleFromEuController when there is no existing session" in {
-        val sessionRepo   = mockSessionRepository
-        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      "must redirect to the landing page without creating a draft for a client reference this session does not know" in {
+        val connector = creatingConnector()
+        val repo      = startingRepository
+
+        given application: Application = applicationWith(classOf[FakeAgentIdentifierAction], Some(emptyUserAnswers), connector, repo)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(POST, introduction.routes.BeforeYouContinueController.onSubmit(Some(testClientRef)).url)
+
+          redirectLocation(route(application, request).value).value mustEqual controllers.routes.LandingPageController.onPageLoad().url
+          verify(connector, never()).createDraft(any[Option[String]])(using any[HeaderCarrier])
+        }
+      }
+
+      "must redirect to Journey Recovery without starting a record when the draft can't be created" in {
+        val repo = startingRepository
 
         given application: Application =
-          applicationWith(classOf[FakeIdentifierAction], userAnswers = None, mock[NovaImportsBackendConnector], sessionRepo)
+          applicationWith(
+            classOf[FakeIdentifierAction],
+            Some(emptyUserAnswers),
+            creatingConnector(Left(CreateDraftError.UpstreamError(500, "boom"))),
+            repo
+          )
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
 
-          val result = route(application, request).value
+          redirectLocation(route(application, request).value).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+          verify(repo, never()).startDraft(any[String], any[UserAnswers], any[DraftId])
+        }
+      }
 
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicleFromEuTarget
+      "must create the draft when there is no existing session" in {
+        val repo = startingRepository
 
-          verify(sessionRepo).setPage(answersCaptor.capture(), eqTo(IntroductionAcknowledgePage), eqTo(true))(any())
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], None, creatingConnector(), repo)
 
-          answersCaptor.getValue.get(AgentSelectedClientPage) mustEqual None
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          startedDraft(repo).get(IntroductionAcknowledgePage) mustEqual Some(true)
+        }
+      }
+    }
+
+    "onSubmit saving the introduction section" - {
+
+      "must save the introduction section, with the deregistered status, before going to the first question" in {
+        val connector = creatingConnector()
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, startingRepository)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          val body = savedIntroduction(connector)
+          (body \ "acknowledged").as[Boolean] mustEqual true
+          (body \ "amendSubmittedNotification").as[Boolean] mustEqual false
+          (body \ "notDeregistered").as[Boolean] mustEqual true
+        }
+      }
+
+      "must keep the version the backend returns" in {
+        val repo = startingRepository
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), creatingConnector(), repo)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          route(application, request).value.futureValue
+          verify(repo).setPage(any[UserAnswers], eqTo(DraftVersionIdPage), eqTo(1L))(any())
+        }
+      }
+
+      "must redirect to Journey Recovery when the introduction section can't be saved" in {
+        val connector = creatingConnector()
+        when(connector.updateDraftSection(any[DraftId], any[String], any[JsObject])(using any[HeaderCarrier]))
+          .thenReturn(Future.successful(Left(UpdateSectionError.UpstreamError(500, "boom"))))
+
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, startingRepository)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitRoute)
+
+          redirectLocation(route(application, request).value).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
         }
       }
     }
 
     "onSubmitAmend" - {
 
-      "starts a fresh session with the amendment flag set, records the acknowledgement, and redirects to VehicleFromEuController for a non-agent user" in {
-        val sessionRepo   = mockSessionRepository
-        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      "must create the draft with the amendment flag set" in {
+        val repo = startingRepository
 
-        given application: Application =
-          applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), mock[NovaImportsBackendConnector], sessionRepo)
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), creatingConnector(), repo)
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitAmendRoute)
 
-          val result = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicleFromEuTarget
-
-          verify(sessionRepo).setPage(answersCaptor.capture(), eqTo(IntroductionAcknowledgePage), eqTo(true))(any())
-
-          answersCaptor.getValue.get(AmendSubmittedNotificationPage) mustEqual Some(true)
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          startedDraft(repo).get(AmendSubmittedNotificationPage) mustEqual Some(true)
         }
       }
 
-      "sets the selected client into the fresh session alongside the amendment flag for an agent with a selected client" in {
-        val sessionRepo   = mockSessionRepository
-        val answersCaptor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      "must save the amendment flag to the draft's introduction section straight away" in {
+        val connector = creatingConnector()
 
-        given application: Application =
-          applicationWith(classOf[FakeAgentIdentifierAction], Some(userAnswersWithClient), mock[NovaImportsBackendConnector], sessionRepo)
+        given application: Application = applicationWith(classOf[FakeIdentifierAction], Some(emptyUserAnswers), connector, startingRepository)
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, onSubmitAmendRoute)
 
-          val result = route(application, request).value
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          val body = savedIntroduction(connector)
+          (body \ "acknowledged").as[Boolean] mustEqual true
+          (body \ "amendSubmittedNotification").as[Boolean] mustEqual true
+          (body \ "versionId").as[Long] mustEqual 0L
+        }
+      }
 
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual vehicleFromEuTarget
+      "must create the draft for the client in the URL alongside the amendment flag" in {
+        val connector = creatingConnector()
+        val repo      = startingRepository
 
-          verify(sessionRepo).setPage(answersCaptor.capture(), eqTo(IntroductionAcknowledgePage), eqTo(true))(any())
+        given application: Application = applicationWith(classOf[FakeAgentIdentifierAction], Some(userAnswersWithClient), connector, repo)
 
-          val capturedAnswers = answersCaptor.getValue
-          capturedAnswers.get(AmendSubmittedNotificationPage) mustEqual Some(true)
-          capturedAnswers.get(AgentSelectedClientPage) mustEqual Some(sampleClient)
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(POST, introduction.routes.BeforeYouContinueController.onSubmitAmend(Some(testClientRef)).url)
+
+          redirectLocation(route(application, request).value).value mustEqual vehicleFromEuTarget
+          val draft = startedDraft(repo)
+          draft.get(AmendSubmittedNotificationPage) mustEqual Some(true)
+          draft.get(AgentSelectedClientPage) mustEqual Some(sampleClient)
         }
       }
     }

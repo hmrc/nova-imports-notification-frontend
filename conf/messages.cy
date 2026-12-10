@@ -1803,6 +1803,22 @@ addVehicleByImportEntry.list.2 = country it was first registered in
 addVehicleByImportEntry.paragraph.2 = You can usually find these details in the vehicle log book. If you do not have them, you can still continue with this notification.
 addVehicleByImportEntry.addVehicle = Add vehicle
 
+######################################################################################
+# AVD-IE5.0 - Add vehicles by import entry: Vehicles brought as part of import entry #
+######################################################################################
+
+addVehicleByImportEntry.pagination.title = Vehicles brought as part of this import entry number (page {0} of {1})
+addVehicleByImportEntry.heading.2 = List of vehicles added
+addVehicleByImportEntry.table.caption = Showing {0} to {1} of {2} records
+addVehicleByImportEntry.table.vin = Vehicle identification number
+addVehicleByImportEntry.table.description = Description
+addVehicleByImportEntry.table.actions = Actions
+addVehicleByImportEntry.action.edit = Edit
+addVehicleByImportEntry.action.edit.hidden = vehicle {0}
+addVehicleByImportEntry.action.delete = Delete
+addVehicleByImportEntry.action.delete.hidden = vehicle {0}
+addVehicleByImportEntry.heading.3 = Do you need to add another vehicle?
+
 ######################################################################################################
 # AVD-IE4.0 - Add vehicles by import entry: Do you know the date of first registration              #
 ######################################################################################################
@@ -2141,3 +2157,14 @@ confirmAdditionalVehicleDetails.areYouClaimingRelief.label = Are you claiming re
 confirmAdditionalVehicleDetails.areYouClaimingRelief.change.hidden = whether you are claiming VAT relief for the vehicle
 confirmAdditionalVehicleDetails.reasonForClaimingRelief.label = Why are you claiming relief from VAT for the vehicle?
 confirmAdditionalVehicleDetails.reasonForClaimingRelief.change.hidden = why you are claiming VAT relief for the vehicle
+
+####################################################################################
+# C-AVD4.0 - Check the details for the vehicle with VIN                            #
+####################################################################################
+# TODO: Welsh translations to be supplied by content team.
+confirmVehicleDetailsWithVin.title = Check the details for the vehicle with this VIN
+confirmVehicleDetailsWithVin.heading = Check the details for the vehicle with VIN {0}
+confirmVehicleDetailsWithVin.caption = Add vehicle details
+confirmVehicleDetailsWithVin.vehicleDetails.heading = Vehicle details
+confirmVehicleDetailsWithVin.vehicleTypeDetails.heading = Vehicle type details
+confirmVehicleDetailsWithVin.additionalVehicleDetails.heading = Additional vehicle details

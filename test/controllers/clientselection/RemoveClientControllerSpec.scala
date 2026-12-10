@@ -234,7 +234,7 @@ class RemoveClientControllerSpec extends SpecBase with MockitoSugar {
           val result = submit(app, "true")
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.deselectClient().url
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
         }
       }
 
@@ -245,7 +245,7 @@ class RemoveClientControllerSpec extends SpecBase with MockitoSugar {
           val result = submit(app, "true")
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.deselectClient().url
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
         }
       }
 

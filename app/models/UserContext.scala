@@ -43,9 +43,15 @@ final case class UserContext(
 
 object UserContext {
 
-  def from(affinityGroup: AffinityGroup, enrolments: Enrolments, userAnswers: UserAnswers): UserContext = {
-    val selectedClient = userAnswers.get(AgentSelectedClientPage)
+  def from(affinityGroup: AffinityGroup, enrolments: Enrolments, userAnswers: UserAnswers): UserContext =
+    forClient(affinityGroup, enrolments, userAnswers, userAnswers.get(AgentSelectedClientPage))
 
+  def forClient(
+    affinityGroup: AffinityGroup,
+    enrolments: Enrolments,
+    userAnswers: UserAnswers,
+    selectedClient: Option[AgentSelectedClient]
+  ): UserContext =
     UserContext(
       userType = NovaUserType.from(affinityGroup, enrolments),
       selectedClient = selectedClient,
@@ -55,7 +61,6 @@ object UserContext {
       agentHasVatAgentEnrolment = affinityGroup == AffinityGroup.Agent && enrolments.getEnrolment("HMCE-VAT-AGNT").exists(_.isActivated),
       isForBusinessUse = userAnswers.get(VehicleBusinessUsePage).getOrElse(false)
     )
-  }
 
   val agentMustHaveClient: UserContext => Boolean =
     ctx => !ctx.isAgent || ctx.selectedClient.isDefined

@@ -976,15 +976,29 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       result.get(MileagePage(v)) mustBe Some(Mileage(MileageUnit.MILES, "25000"))
     }
 
-    "must restore the VIN but not the number of vehicles for a multiplied vehicle" in {
+    "must restore the VIN and more than one vehicle with no count for a multiplied vehicle" in {
       val section =
         Json.obj("oneOrMultipleVehicls" -> "Multiple", "vehicleIdNumber" -> "VIN00000000000001", "mileage" -> "10", "mileageUnits" -> "KM")
       val draft  = draftWith(Map("supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(section))))
       val result = UserDataService.storeVehicleAdditionalInformationPages(draft, supplierVehicleAnswers, repositoryAcceptingSet()).futureValue
 
-      result.get(NumberOfVehiclesPage(v)) mustBe None
+      result.get(NumberOfVehiclesPage(v)) mustBe Some(NumberOfVehicles(OneMultiVehicle.More, None))
       result.get(VehicleIdentificationNumberPage(v)) mustBe Some("VIN00000000000001")
       result.get(MileagePage(v)) mustBe Some(Mileage(MileageUnit.KM, "10"))
+    }
+
+    "must restore AVD10.0 as more than one vehicle with the count of 10 when the vehicle has a count saved" in {
+      val section = Json.obj("oneOrMultipleVehicls" -> "Multiple", "vehicleIdNumber" -> "VIN00000000000001")
+      val draft   = draftWith(
+        Map(
+          "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(section)),
+          "supplier/1/vehicle/1/multiple-vehicles"      -> DraftNotificationSection(Some(Json.obj("numberOfVehiclesToMultiply" -> 10)))
+        )
+      )
+      val result = UserDataService.storeVehicleAdditionalInformationPages(draft, supplierVehicleAnswers, repositoryAcceptingSet()).futureValue
+
+      result.get(NumberOfVehiclesPage(v)) mustBe Some(NumberOfVehicles(OneMultiVehicle.More, Some(10)))
+      result.get(VehicleIdentificationNumberPage(v)) mustBe Some("VIN00000000000001")
     }
 
     "must restore the VIN for a vehicle saved from a spreadsheet" in {

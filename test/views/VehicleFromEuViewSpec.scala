@@ -43,7 +43,7 @@ class VehicleFromEuViewSpec extends SpecBase with Matchers with BeforeAndAfterAl
   val euCountriesUrl: String  = "https://example.com/eu-eea"
 
   def render(f: Form[Boolean] = form, showAdditionalGuidance: Boolean = true): String =
-    view(f, NormalMode, importingUrl, euCountriesUrl, showAdditionalGuidance)(request, msgs).toString
+    view(testDraftId, f, NormalMode, importingUrl, euCountriesUrl, showAdditionalGuidance)(request, msgs).toString
 
   override def afterAll(): Unit = {
     Await.result(app.stop(), 10.seconds)
@@ -128,14 +128,18 @@ class VehicleFromEuViewSpec extends SpecBase with Matchers with BeforeAndAfterAl
       render(form.bind(Map("value" -> ""))) must include(msgs("vehicleFromEu.error.required"))
     }
 
+    "must go Back in the browser history, so the pages before it stay in order" in {
+      org.jsoup.Jsoup.parse(render()).select("a.govuk-back-link").attr("data-module") mustBe "hmrc-back-link"
+    }
+
     "must render the same content via the render method" in {
-      view.render(form, NormalMode, importingUrl, euCountriesUrl, true, request, msgs).toString must include(
+      view.render(testDraftId, form, NormalMode, importingUrl, euCountriesUrl, true, request, msgs).toString must include(
         msgs("vehicleFromEu.title")
       )
     }
 
     "must render the same content via the f method" in {
-      view.f(form, NormalMode, importingUrl, euCountriesUrl, true)(request, msgs).toString must include(
+      view.f(testDraftId, form, NormalMode, importingUrl, euCountriesUrl, true)(request, msgs).toString must include(
         msgs("vehicleFromEu.title")
       )
     }

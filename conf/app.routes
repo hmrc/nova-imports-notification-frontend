@@ -4,8 +4,8 @@
 
 GET         /                                                                                                                                         controllers.StartController.start()
 
-GET         /notification-of-vehicle-arrivals                                                                                                         controllers.LandingPageController.onPageLoad()
-GET         /client/deselect                                                                                                                          controllers.LandingPageController.deselectClient()
+GET         /notification-of-vehicle-arrivals                                                                                                         controllers.LandingPageController.onPageLoad(client: Option[ClientRef] ?= None)
+GET         /notification/:draftId/home                                                                                                               controllers.LandingPageController.onPageLoadForDraft(draftId: DraftId)
 
 GET         /assets/*file                                                                                                                             controllers.Assets.versioned(path="/public", file: Asset)
 
@@ -15,8 +15,8 @@ GET         /refresh-session                                                    
 
 GET         /there-is-a-problem                                                                                                                       controllers.JourneyRecoveryController.onPageLoad(continueUrl: Option[RedirectUrl] ?= None)
 
-GET         /check-answers/initial-questions                                                                                                          controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onPageLoad()
-POST        /check-answers/initial-questions                                                                                                          controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onSubmit()
+GET         /notification/:draftId/check-answers/initial-questions                                                                                    controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId: DraftId)
+POST        /notification/:draftId/check-answers/initial-questions                                                                                    controllers.initialquestions.InitialQuestionsCheckYourAnswersController.onSubmit(draftId: DraftId)
 
 GET         /notification/:draftId/create-vehicle-notification                                                                                        controllers.NotificationTaskListController.onPageLoad(draftId: DraftId, draftLoaded: Boolean ?= false)
 
@@ -26,12 +26,12 @@ GET         /account/signed-out                                                 
 
 GET         /no-permission                                                                                                                            controllers.UnauthorisedController.onPageLoad()
 
-GET         /vehicle-from-eu-to-northern-ireland                                                                                                      controllers.initialquestions.VehicleFromEuController.onPageLoad(mode: Mode = NormalMode)
-POST        /vehicle-from-eu-to-northern-ireland                                                                                                      controllers.initialquestions.VehicleFromEuController.onSubmit(mode: Mode = NormalMode)
-GET         /vehicle-from-eu-to-northern-ireland/change                                                                                               controllers.initialquestions.VehicleFromEuController.onPageLoad(mode: Mode = CheckMode)
-POST        /vehicle-from-eu-to-northern-ireland/change                                                                                               controllers.initialquestions.VehicleFromEuController.onSubmit(mode: Mode = CheckMode)
+GET         /notification/:draftId/vehicle-from-eu-to-northern-ireland                                                                                controllers.initialquestions.VehicleFromEuController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+POST        /notification/:draftId/vehicle-from-eu-to-northern-ireland                                                                                controllers.initialquestions.VehicleFromEuController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/vehicle-from-eu-to-northern-ireland/change                                                                         controllers.initialquestions.VehicleFromEuController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+POST        /notification/:draftId/vehicle-from-eu-to-northern-ireland/change                                                                         controllers.initialquestions.VehicleFromEuController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
-GET         /vehicle-outside-eu-to-northern-ireland                                                                                                   controllers.initialquestions.VehicleOutsideEUController.onPageLoad()
+GET         /notification/:draftId/vehicle-outside-eu-to-northern-ireland                                                                             controllers.initialquestions.VehicleOutsideEUController.onPageLoad(draftId: DraftId)
 
 GET         /load-client-list                                                                                                                         controllers.clientselection.LoadingClientListController.onPageLoad(interval: Option[Int] ?= None, attempt: Int ?= 0)
 
@@ -46,31 +46,31 @@ POST        /remove-client                                                      
 
 GET         /no-clients                                                                                                                               controllers.clientselection.NoAuthorisedClientsController.onPageLoad()
 
-GET         /saved-notifications                                                                                                                      controllers.notification.ViewSavedNotificationsController.onPageLoad(page: Int ?= 1)
+GET         /saved-notifications                                                                                                                      controllers.notification.ViewSavedNotificationsController.onPageLoad(page: Int ?= 1, client: Option[ClientRef] ?= None)
 GET         /saved-notifications/continue/:draftId                                                                                                    controllers.notification.ViewSavedNotificationsController.onContinue(draftId: String)
 
-GET         /delete-saved-notification/:draftId                                                                                                       controllers.notification.DeleteSavedNotificationController.onPageLoad(draftId: String)
-POST        /delete-saved-notification/:draftId                                                                                                       controllers.notification.DeleteSavedNotificationController.onSubmit(draftId: String)
+GET         /delete-saved-notification/:draftId                                                                                                       controllers.notification.DeleteSavedNotificationController.onPageLoad(draftId: String, client: Option[ClientRef] ?= None)
+POST        /delete-saved-notification/:draftId                                                                                                       controllers.notification.DeleteSavedNotificationController.onSubmit(draftId: String, client: Option[ClientRef] ?= None)
 
 GET         /notification/:draftId/delete-notification                                                                                                controllers.notification.DeleteCurrentNotificationController.onPageLoad(draftId: DraftId)
 POST        /notification/:draftId/delete-notification                                                                                                controllers.notification.DeleteCurrentNotificationController.onSubmit(draftId: DraftId)
 
-GET         /before-you-continue                                                                                                                      controllers.introduction.BeforeYouContinueController.onPageLoad()
-GET         /before-you-continue/update                                                                                                               controllers.introduction.BeforeYouContinueController.onPageLoadAmend()
-POST        /before-you-continue                                                                                                                      controllers.introduction.BeforeYouContinueController.onSubmit()
-POST        /before-you-continue/update                                                                                                               controllers.introduction.BeforeYouContinueController.onSubmitAmend()
+GET         /before-you-continue                                                                                                                      controllers.introduction.BeforeYouContinueController.onPageLoad(client: Option[ClientRef] ?= None)
+GET         /before-you-continue/update                                                                                                               controllers.introduction.BeforeYouContinueController.onPageLoadAmend(client: Option[ClientRef] ?= None)
+POST        /before-you-continue                                                                                                                      controllers.introduction.BeforeYouContinueController.onSubmit(client: Option[ClientRef] ?= None)
+POST        /before-you-continue/update                                                                                                               controllers.introduction.BeforeYouContinueController.onSubmitAmend(client: Option[ClientRef] ?= None)
 
 GET         /client-list-problem                                                                                                                      controllers.clientselection.CouldNotRetrieveClientListController.onPageLoad()
 
-GET         /purchaser-or-on-behalf                                                                                                                   controllers.initialquestions.PurchaserOrOnBehalfController.onPageLoad(mode: Mode = NormalMode)
-POST        /purchaser-or-on-behalf                                                                                                                   controllers.initialquestions.PurchaserOrOnBehalfController.onSubmit(mode: Mode = NormalMode)
-GET         /purchaser-or-on-behalf/change                                                                                                            controllers.initialquestions.PurchaserOrOnBehalfController.onPageLoad(mode: Mode = CheckMode)
-POST        /purchaser-or-on-behalf/change                                                                                                            controllers.initialquestions.PurchaserOrOnBehalfController.onSubmit(mode: Mode = CheckMode)
+GET         /notification/:draftId/purchaser-or-on-behalf                                                                                             controllers.initialquestions.PurchaserOrOnBehalfController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+POST        /notification/:draftId/purchaser-or-on-behalf                                                                                             controllers.initialquestions.PurchaserOrOnBehalfController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/purchaser-or-on-behalf/change                                                                                      controllers.initialquestions.PurchaserOrOnBehalfController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+POST        /notification/:draftId/purchaser-or-on-behalf/change                                                                                      controllers.initialquestions.PurchaserOrOnBehalfController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
-GET         /purchaser-business-or-private-individual                                                                                                 controllers.initialquestions.PurchaserBusinessOrIndividualController.onPageLoad(mode: Mode = NormalMode)
-POST        /purchaser-business-or-private-individual                                                                                                 controllers.initialquestions.PurchaserBusinessOrIndividualController.onSubmit(mode: Mode = NormalMode)
-GET         /purchaser-business-or-private-individual/change                                                                                          controllers.initialquestions.PurchaserBusinessOrIndividualController.onPageLoad(mode: Mode = CheckMode)
-POST        /purchaser-business-or-private-individual/change                                                                                          controllers.initialquestions.PurchaserBusinessOrIndividualController.onSubmit(mode: Mode = CheckMode)
+GET         /notification/:draftId/purchaser-business-or-private-individual                                                                           controllers.initialquestions.PurchaserBusinessOrIndividualController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+POST        /notification/:draftId/purchaser-business-or-private-individual                                                                           controllers.initialquestions.PurchaserBusinessOrIndividualController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/purchaser-business-or-private-individual/change                                                                    controllers.initialquestions.PurchaserBusinessOrIndividualController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+POST        /notification/:draftId/purchaser-business-or-private-individual/change                                                                    controllers.initialquestions.PurchaserBusinessOrIndividualController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
 GET         /notification/:draftId/purchaser-business-name                                                                                            controllers.purchaserdetails.PurchaserBusinessNameController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
 POST        /notification/:draftId/purchaser-business-name                                                                                            controllers.purchaserdetails.PurchaserBusinessNameController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
@@ -82,20 +82,20 @@ POST        /notification/:draftId/is-the-purchaser-address-in-uk               
 GET         /notification/:draftId/is-the-purchaser-address-in-uk/change                                                                              controllers.purchaseraddress.IsPurchaserAddressInTheUkController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
 POST        /notification/:draftId/is-the-purchaser-address-in-uk/change                                                                              controllers.purchaseraddress.IsPurchaserAddressInTheUkController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
-GET         /vehicle-business-use                                                                                                                     controllers.initialquestions.VehicleBusinessUseController.onPageLoad(mode: Mode = NormalMode)
-POST        /vehicle-business-use                                                                                                                     controllers.initialquestions.VehicleBusinessUseController.onSubmit(mode: Mode = NormalMode)
-GET         /change-vehicle-business-use                                                                                                              controllers.initialquestions.VehicleBusinessUseController.onPageLoad(mode: Mode = CheckMode)
-POST        /change-vehicle-business-use                                                                                                              controllers.initialquestions.VehicleBusinessUseController.onSubmit(mode: Mode = CheckMode)
+GET         /notification/:draftId/vehicle-business-use                                                                                               controllers.initialquestions.VehicleBusinessUseController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+POST        /notification/:draftId/vehicle-business-use                                                                                               controllers.initialquestions.VehicleBusinessUseController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/change-vehicle-business-use                                                                                        controllers.initialquestions.VehicleBusinessUseController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+POST        /notification/:draftId/change-vehicle-business-use                                                                                        controllers.initialquestions.VehicleBusinessUseController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
-GET         /client-vehicle-business-use                                                                                                              controllers.initialquestions.AgentVehicleBusinessUseController.onPageLoad(mode: Mode = NormalMode)
-POST        /client-vehicle-business-use                                                                                                              controllers.initialquestions.AgentVehicleBusinessUseController.onSubmit(mode: Mode = NormalMode)
-GET         /client-vehicle-business-use/change                                                                                                       controllers.initialquestions.AgentVehicleBusinessUseController.onPageLoad(mode: Mode = CheckMode)
-POST        /client-vehicle-business-use/change                                                                                                       controllers.initialquestions.AgentVehicleBusinessUseController.onSubmit(mode: Mode = CheckMode)
+GET         /notification/:draftId/client-vehicle-business-use                                                                                        controllers.initialquestions.AgentVehicleBusinessUseController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+POST        /notification/:draftId/client-vehicle-business-use                                                                                        controllers.initialquestions.AgentVehicleBusinessUseController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/client-vehicle-business-use/change                                                                                 controllers.initialquestions.AgentVehicleBusinessUseController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+POST        /notification/:draftId/client-vehicle-business-use/change                                                                                 controllers.initialquestions.AgentVehicleBusinessUseController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
-GET         /business-or-private-individual                                                                                                           controllers.initialquestions.BusinessPrivateController.onPageLoad(mode: Mode = NormalMode)
-POST        /business-or-private-individual                                                                                                           controllers.initialquestions.BusinessPrivateController.onSubmit(mode: Mode = NormalMode)
-GET         /business-or-private-individual/change                                                                                                    controllers.initialquestions.BusinessPrivateController.onPageLoad(mode: Mode = CheckMode)
-POST        /business-or-private-individual/change                                                                                                    controllers.initialquestions.BusinessPrivateController.onSubmit(mode: Mode = CheckMode)
+GET         /notification/:draftId/business-or-private-individual                                                                                     controllers.initialquestions.BusinessPrivateController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+POST        /notification/:draftId/business-or-private-individual                                                                                     controllers.initialquestions.BusinessPrivateController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/business-or-private-individual/change                                                                              controllers.initialquestions.BusinessPrivateController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+POST        /notification/:draftId/business-or-private-individual/change                                                                              controllers.initialquestions.BusinessPrivateController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
 GET         /notification/:draftId/about-your-details                                                                                                 controllers.notifierdetails.AboutYourDetailsController.onPageLoad(draftId: DraftId)
 POST        /notification/:draftId/about-your-details                                                                                                 controllers.notifierdetails.AboutYourDetailsController.onSubmit(draftId: DraftId)
@@ -243,7 +243,7 @@ POST        /notification/:draftId/import/:importNumber/import-entry-date/change
 GET         /notification/:draftId/import/:importNumber/confirm-import-entry-details                                                                  controllers.vehicledetails.ConfirmImportEntryDetailsController.onPageLoad(draftId: DraftId, importNumber: ImportNumber)
 POST        /notification/:draftId/import/:importNumber/confirm-import-entry-details                                                                  controllers.vehicledetails.ConfirmImportEntryDetailsController.onSubmit(draftId: DraftId, importNumber: ImportNumber)
 
-GET         /notification/:draftId/import/:importNumber/vehicles-from-import-entry-number                                                             controllers.vehicledetails.AddVehicleByImportEntryController.onPageLoad(draftId: DraftId, importNumber: ImportNumber)
+GET         /notification/:draftId/import/:importNumber/vehicles-from-import-entry-number                                                             controllers.vehicledetails.AddVehicleByImportEntryController.onPageLoad(draftId: DraftId, importNumber: ImportNumber, page: Int ?= 1)
 POST        /notification/:draftId/import/:importNumber/vehicles-from-import-entry-number                                                             controllers.vehicledetails.AddVehicleByImportEntryController.onSubmit(draftId: DraftId, importNumber: ImportNumber)
 
 GET         /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/first-registration-date-known                                          controllers.vehicledetails.DateOfFirstRegistrationKnownController.onPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode = NormalMode)
@@ -594,6 +594,11 @@ POST        /notification/:draftId/import/:importNumber/delete                  
 # C-AVD3.0 - Confirm additional vehicle details
 GET         /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                 controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
 POST        /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                 controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
-
 GET         /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                     controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber)
 POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                     controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber)
+
+# C-AVD4.0 - Check the details for the vehicle with VIN
+GET         /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                        controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
+POST        /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                        controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
+GET         /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                            controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber)
+POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                            controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber)

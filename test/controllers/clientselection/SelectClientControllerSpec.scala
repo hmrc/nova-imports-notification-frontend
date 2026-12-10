@@ -21,11 +21,12 @@ import com.google.inject.name.Names
 import connectors.{GetNotificationSummaryError, NovaImportsBackendConnector}
 import controllers.actions.*
 import controllers.{clientselection, routes}
-import models.{AgentSelectedClient, NotificationSummary}
+import models.{AgentSelectedClient, ClientRef, NotificationSummary, UserAnswers}
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.AgentSelectedClientPage
+import pages.AgentClientsPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -60,11 +61,12 @@ class SelectClientControllerSpec extends SpecBase with MockitoSugar {
   private def sessionRepository: SessionRepository = {
     val repo = mock[SessionRepository]
     when(repo.setPage(any(), any(), any())(any())).thenReturn(Future.successful(emptyUserAnswers))
+    when(repo.set(any())).thenReturn(Future.successful(true))
     repo
   }
 
-  private def application(connector: NovaImportsBackendConnector, repo: SessionRepository): Application =
-    applicationBuilderWithAgentAsNovaAgent(userAnswers = Some(emptyUserAnswers))
+  private def application(connector: NovaImportsBackendConnector, repo: SessionRepository, userRecord: UserAnswers = emptyUserAnswers): Application =
+    applicationBuilderWithAgentAsNovaAgent(userAnswers = Some(userRecord))
       .overrides(
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(repo)
@@ -83,7 +85,7 @@ class SelectClientControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must store the client and redirect to the landing page when the agent has the client" in {
+      "must give the client a reference on the user's record and open the landing page for it" in {
         val connector          = connectorReturning(Right(clientSummary))
         val repo               = sessionRepository
         given app: Application = application(connector, repo)
@@ -94,9 +96,26 @@ class SelectClientControllerSpec extends SpecBase with MockitoSugar {
           val result = route(app, request).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
           verify(connector).getNotificationSummary(eqTo(Some(vrn)))(using any[HeaderCarrier])
-          verify(repo).setPage(any(), eqTo(AgentSelectedClientPage), eqTo(AgentSelectedClient(vrn, Some("Client Co"))))(any())
+          val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+          verify(repo).set(captor.capture())
+          val (ref, client) = captor.getValue.get(AgentClientsPage).value.head
+          client mustEqual AgentSelectedClient(vrn, Some("Client Co"))
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad(Some(ClientRef(ref))).url
+        }
+      }
+
+      "must reuse the reference of a client already selected this session" in {
+        val connector          = connectorReturning(Right(clientSummary))
+        val repo               = sessionRepository
+        given app: Application = application(connector, repo, userRecordWithClient(AgentSelectedClient(vrn, Some("Client Co"))))
+
+        running(app) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, selectRoute)
+
+          val result = route(app, request).value
+
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad(Some(testClientRef)).url
         }
       }
 
@@ -111,7 +130,7 @@ class SelectClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
-          verify(repo, never).setPage(any(), any(), any())(any())
+          verify(repo, never).set(any())
         }
       }
 
@@ -126,7 +145,7 @@ class SelectClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          verify(repo, never).setPage(any(), any(), any())(any())
+          verify(repo, never).set(any())
         }
       }
 
@@ -143,7 +162,7 @@ class SelectClientControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          verify(repo, never).setPage(any(), any(), any())(any())
+          verify(repo, never).set(any())
         }
       }
 

@@ -187,7 +187,7 @@ class UploadVehicleSpreadsheetConfirmControllerSpec extends SpecBase {
 
           status(result) mustEqual SEE_OTHER
 //          TODO: update to AVD-IE6.0 when built
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoadForDraft(testDraftId).url
         }
       }
 

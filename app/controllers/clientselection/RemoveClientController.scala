@@ -91,7 +91,7 @@ class RemoveClientController @Inject() (
         case Right(_) =>
           connector.getClientList(ClientListQuery(start = 0, count = 2)).map {
             case Right(list) if !list.clients.exists(_.vatRegistrationNumber != vrn) =>
-              Redirect(LandingPageController.deselectClient())
+              Redirect(LandingPageController.onPageLoad())
             case Right(_) =>
               Redirect(routes.ViewClientsController.onPageLoad(None, None, 1))
             case Left(GetClientListError.UpstreamError(status, _)) =>
