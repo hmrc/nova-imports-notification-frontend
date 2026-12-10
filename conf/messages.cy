@@ -233,7 +233,7 @@ deleteImport.heading = Delete import entry details
 deleteImport.hint = You’ll lose all the details for this import entry.
 deleteImport.inset.importEntryNumber = Import entry number:
 deleteImport.inset.importEntryDate = Import entry date:
-deleteImport.int.vehicleCount = Number of vehicles:
+deleteImport.inset.vehicleCount = Number of vehicles:
 deleteImport.legend = Are you sure you want to delete this import entry?
 deleteImport.error.required = Select yes if you want to delete this import entry
 
