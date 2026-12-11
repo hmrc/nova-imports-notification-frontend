@@ -59,8 +59,6 @@ GET         /before-you-continue                                                
 GET         /before-you-continue/update                                                                                                               controllers.introduction.BeforeYouContinueController.onPageLoadAmend(client: Option[ClientRef] ?= None)
 POST        /before-you-continue                                                                                                                      controllers.introduction.BeforeYouContinueController.onSubmit(client: Option[ClientRef] ?= None)
 POST        /before-you-continue/update                                                                                                               controllers.introduction.BeforeYouContinueController.onSubmitAmend(client: Option[ClientRef] ?= None)
-GET         /notification/:draftId/before-you-continue                                                                                                controllers.introduction.BeforeYouContinueController.onPageLoadInDraft(draftId: DraftId)
-POST        /notification/:draftId/before-you-continue                                                                                                controllers.introduction.BeforeYouContinueController.onSubmitInDraft(draftId: DraftId)
 
 GET         /client-list-problem                                                                                                                      controllers.clientselection.CouldNotRetrieveClientListController.onPageLoad()
 

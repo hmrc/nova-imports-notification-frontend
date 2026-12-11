@@ -67,15 +67,6 @@ class BeforeYouContinueController @Inject() (
     withClient(client)(startNotification(_, isAmendment = true))
   }
 
-  def onPageLoadInDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { implicit request =>
-    val isAmendment = request.userAnswers.get(AmendSubmittedNotificationPage).getOrElse(false)
-    render(request.userContext, isAmendment, routes.BeforeYouContinueController.onSubmitInDraft(draftId))
-  }
-
-  def onSubmitInDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { _ =>
-    Redirect(initialquestions.routes.VehicleFromEuController.onPageLoad(draftId, NormalMode))
-  }
-
   private def render(ctx: UserContext, isAmendment: Boolean, submit: Call)(implicit request: Request[?]): Result = {
     val showIndividualContent =
       ctx.userType == NovaUserType.PrivateIndividual || ctx.userType == NovaUserType.NonVatOrganisation || ctx.isAgentWithoutClient
