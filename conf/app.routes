@@ -142,9 +142,9 @@ POST        /notification/:draftId/email-address                                
 GET         /notification/:draftId/email-address/change                                                                                               controllers.notifierdetails.EmailAddressController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
 POST        /notification/:draftId/email-address/change                                                                                               controllers.notifierdetails.EmailAddressController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
-GET         /notification/:draftId/vehicles-brought-from-outside-uk-or-eu                                                                             controllers.vehicledetails.AddImportVehicleDetailsController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode)
+GET         /notification/:draftId/vehicles-brought-from-outside-uk-or-eu                                                                             controllers.vehicledetails.AddImportVehicleDetailsController.onPageLoad(draftId: DraftId, mode: Mode = NormalMode, page: Int ?= 1)
 POST        /notification/:draftId/vehicles-brought-from-outside-uk-or-eu                                                                             controllers.vehicledetails.AddImportVehicleDetailsController.onSubmit(draftId: DraftId, mode: Mode = NormalMode)
-GET         /notification/:draftId/vehicles-brought-from-outside-uk-or-eu/change                                                                      controllers.vehicledetails.AddImportVehicleDetailsController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode)
+GET         /notification/:draftId/vehicles-brought-from-outside-uk-or-eu/change                                                                      controllers.vehicledetails.AddImportVehicleDetailsController.onPageLoad(draftId: DraftId, mode: Mode = CheckMode, page: Int ?= 1)
 POST        /notification/:draftId/vehicles-brought-from-outside-uk-or-eu/change                                                                      controllers.vehicledetails.AddImportVehicleDetailsController.onSubmit(draftId: DraftId, mode: Mode = CheckMode)
 
 # AVD1.0 - AVD13.0 - Add vehicle details
