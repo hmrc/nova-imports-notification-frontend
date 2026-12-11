@@ -104,7 +104,7 @@ object PhoneNumberController {
         answers.get(AboutYourDetailsPage).contains(true) && answers.get(VehicleBusinessUsePage).contains(true)
       case ctx if ctx.isAgentWithClient    => answers.get(AgentClientVehicleBusinessUsePage).contains(true)
       case ctx if ctx.isAgentWithoutClient =>
-        answers.get(VehicleFromEuPage).contains(true) &&
+        answers.get(VehicleFromEuPage).isDefined &&
         answers.get(BusinessOrPrivatePage).isDefined &&
         answers.get(NotifyingAsPurchaserPage).exists {
           case PurchaserOrOnBehalf.Purchaser           => true
