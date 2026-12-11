@@ -39,7 +39,7 @@
     <a class="govuk-link" href="@routes.AddVehicleByImportEntryController.onPageLoad(draftId, anImport.importNumber)">@messages("addImportVehicleDetailsWithImports.table.vehicles")
         <span class="govuk-visually-hidden"> @messages("addImportVehicleDetailsWithImports.table.vehicles.hidden", anImport.importEntryNumber)</span></a>
     <span class="table-link-separator" aria-hidden="true"> | </span>
-    <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoadForDraft(draftId)">@messages("addImportVehicleDetailsWithImports.table.delete")
+    <a class="govuk-link" href="@routes.DeleteImportController.onPageLoad(draftId, anImport.importNumber)">@messages("addImportVehicleDetailsWithImports.table.delete")
         <span class="govuk-visually-hidden"> @messages("addImportVehicleDetailsWithImports.table.delete.hidden", anImport.importEntryNumber)</span></a>
 }
 

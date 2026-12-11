@@ -100,7 +100,7 @@ class AddImportVehicleDetailsNoSpreadsheetWithImportsViewSpec extends SpecBase w
         Seq("26GB1234567890ABCD", "20/03/2026", "3")
     }
 
-    "must link the import entry number to AVD-IE2.1, Vehicles to AVD-IE5.0 and Delete to the placeholder for import 2" in {
+    "must link the import entry number to AVD-IE2.1, Vehicles to AVD-IE5.0 and Delete to DIV1.0 for import 2" in {
       val row = Jsoup.parse(render(PageOf(Seq(importTwo), 1, 10, 1))).select("tbody tr").first
 
       row.select("td").first.select("a").attr("href") mustEqual
@@ -110,7 +110,8 @@ class AddImportVehicleDetailsNoSpreadsheetWithImportsViewSpec extends SpecBase w
       actions.get(0).attr("href") mustEqual
         controllers.vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(2)).url
       actions.get(0).text mustEqual "Vehicles for import entry 26GB1234567890ABCD"
-      actions.get(1).attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+      actions.get(1).attr("href") mustEqual
+        controllers.vehicledetails.routes.DeleteImportController.onPageLoad(testDraftId, ImportNumber(2)).url
       actions.get(1).text mustEqual "Delete import entry 26GB1234567890ABCD"
     }
 
