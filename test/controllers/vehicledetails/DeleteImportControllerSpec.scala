@@ -17,6 +17,7 @@
 package controllers.vehicledetails
 
 import base.SpecBase
+import com.google.inject.name.Names
 import connectors.{NovaImportsBackendConnector, UpdateSectionError}
 import controllers.actions.*
 import controllers.{routes, vehicledetails}
@@ -30,6 +31,7 @@ import pages.sections.vehicledetails.*
 import pages.{DraftIdPage, DraftVersionIdPage}
 import play.api.Application
 import play.api.inject.bind
+import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -116,6 +118,19 @@ class DeleteImportControllerSpec extends SpecBase with MockitoSugar {
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[NovaImportsBackendConnector].toInstance(connector),
         bind[SessionRepository].toInstance(repository)
+      )
+      .build()
+
+  private def applicationFor(identifierAction: Class[? <: IdentifierAction], answers: Option[UserAnswers]): play.api.Application =
+    new GuiceApplicationBuilder()
+      .overrides(
+        bind[DataRequiredAction].to[DataRequiredActionImpl],
+        bind[IdentifierAction].to(identifierAction),
+        bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
+        bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
+        bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to(identifierAction),
+        bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(answers))
       )
       .build()
 
@@ -391,6 +406,28 @@ class DeleteImportControllerSpec extends SpecBase with MockitoSugar {
             updatedAnswers.data == deletedAnswers.data
           }
         )
+      }
+    }
+
+    "must redirect a GET to Unauthorised for a private individual" in {
+      val application = applicationFor(classOf[FakeIdentifierAction], Some(importAnswers))
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, deleteImportRoute)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+      }
+    }
+
+    "must redirect a GET to Unauthorised for a non-VAT organisation" in {
+      val application = applicationFor(classOf[FakeOrganisationIdentifierAction], Some(importAnswers))
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, deleteImportRoute)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
       }
     }
 

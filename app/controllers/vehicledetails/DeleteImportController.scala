@@ -58,10 +58,10 @@ class DeleteImportController @Inject() (
   val form: Form[Boolean] = formProvider()
 
   def onPageLoad(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
-    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
       implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-      val importDetailsSeq           = importDetails(request.userAnswers, importNumber, importService, vehicleService)
-      Future.successful(Ok(view(form, importDetailsSeq, routes.DeleteImportController.onSubmit(draftId, importNumber))))
+      val importDetailsSeq           = importDetails(request.userAnswers, importNumber, vehicleService)
+      Ok(view(form, importDetailsSeq, routes.DeleteImportController.onSubmit(draftId, importNumber)))
     }
 
   def onSubmit(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
@@ -70,7 +70,7 @@ class DeleteImportController @Inject() (
         .bindFromRequest()
         .fold(
           formWithErrors =>
-            val importDetailsSeq = importDetails(request.userAnswers, importNumber, importService, vehicleService)
+            val importDetailsSeq = importDetails(request.userAnswers, importNumber, vehicleService)
             Future.successful(BadRequest(view(formWithErrors, importDetailsSeq, routes.DeleteImportController.onSubmit(draftId, importNumber))))
           ,
           {
@@ -133,7 +133,7 @@ object DeleteImportController {
 
   private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-  def importDetails(answers: UserAnswers, importNumber: ImportNumber, importService: ImportService, vehicleService: VehicleService)(implicit
+  def importDetails(answers: UserAnswers, importNumber: ImportNumber, vehicleService: VehicleService)(implicit
     request: DataRequest[AnyContent],
     ec: ExecutionContext,
     hc: HeaderCarrier,
