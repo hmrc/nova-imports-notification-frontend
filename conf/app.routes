@@ -587,6 +587,10 @@ POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/d
 GET         /notification/:draftId/supplier/:supplierNumber/delete                                                                                    controllers.vehicledetails.DeleteSupplierController.onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber)
 POST        /notification/:draftId/supplier/:supplierNumber/delete                                                                                    controllers.vehicledetails.DeleteSupplierController.onSubmit(draftId: DraftId, supplierNumber: SupplierNumber)
 
+# DIV1.0 - Delete Import Confirmation
+GET         /notification/:draftId/import/:importNumber/delete                                                                                        controllers.vehicledetails.DeleteImportController.onPageLoad(draftId: DraftId, importNumber: ImportNumber)
+POST        /notification/:draftId/import/:importNumber/delete                                                                                        controllers.vehicledetails.DeleteImportController.onSubmit(draftId: DraftId, importNumber: ImportNumber)
+
 # C-AVD3.0 - Confirm additional vehicle details
 GET         /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                 controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
 POST        /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-additional-vehicle-details                                 controllers.vehicledetails.ConfirmAdditionalVehicleDetailsController.supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
