@@ -313,6 +313,40 @@ class PhoneNumberControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must return OK for a VAT agent (HMCE-VAT-AGNT) without a client on the import journey" in {
+
+      val agentWithoutClientImport = baseRequiredAnswers
+        .unsafeSet(VehicleFromEuPage, false)
+        .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
+        .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
+
+      val application = agentWithClientApplicationBuilder(Some(agentWithoutClientImport)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, phoneNumberRoute)
+        val result  = route(application, request).value
+
+        status(result) mustEqual OK
+      }
+    }
+
+    "must return OK for a non-VAT agent without a client on the import journey who answered business" in {
+
+      val nonVatAgentImportBusiness = baseRequiredAnswers
+        .unsafeSet(VehicleFromEuPage, false)
+        .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
+        .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
+
+      val application = nonVatAgentApplicationBuilder(Some(nonVatAgentImportBusiness)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, phoneNumberRoute)
+        val result  = route(application, request).value
+
+        status(result) mustEqual OK
+      }
+    }
+
     "must return OK for a non-VAT agent without a client who answered business" in {
 
       val nonVatAgentBusiness = baseRequiredAnswers
