@@ -28,6 +28,7 @@ import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{DraftIdPage, DraftVersionIdPage}
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
+import pages.sections.submission.CheckNotificationDetailsPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -160,6 +161,24 @@ class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with Mocki
     }
 
     "onSubmit" - {
+
+      "when it succeeds with NS1.0 edit mode on must redirect to NS1.0" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        given application: Application =
+          applicationForSubmit(classOf[FakeIdentifierAction], Some(individualAnswers.unsafeSet(CheckNotificationDetailsPage, true)), connector)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, purchaserDetailsCheckYourAnswersRoute)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+        }
+      }
 
       // TODO: change correct downstream redirect once NTL set up for all user types
       "when it succeeds for an individual purchaser must redirect to the notification task list" in {

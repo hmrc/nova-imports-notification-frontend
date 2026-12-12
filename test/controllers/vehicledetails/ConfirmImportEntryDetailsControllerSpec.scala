@@ -28,6 +28,7 @@ import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
+import pages.sections.submission.CheckNotificationDetailsPage
 import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
 import play.api.Application
 import play.api.inject.bind
@@ -242,6 +243,19 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual
             vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, importNumber).url
+        }
+      }
+
+      "must redirect a POST to NS1.0 when the save succeeds and NS1.0 edit mode is on" in {
+
+        val application =
+          applicationForSubmit(userAnswersWithGuardData.unsafeSet(CheckNotificationDetailsPage, true), connectorReturning(Right(2L)))
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, confirmImportEntryDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
         }
       }
 

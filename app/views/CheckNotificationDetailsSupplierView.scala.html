@@ -1,0 +1,91 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import controllers.submission.routes
+@import models.SupplierSummary
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
+@import viewmodels.{PageOf, Pager}
+
+@this(
+    layout: templates.Layout,
+    formHelper: FormWithCSRF,
+    govukSummaryList: GovukSummaryList,
+    govukTable: GovukTable,
+    govukPagination: GovukPagination,
+    govukButton: GovukButton
+)
+
+@(draftId: DraftId, aboutYou: SummaryList, aboutThePurchaser: Option[SummaryList], suppliers: PageOf[SupplierSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
+
+@notProvided = @{ messages("checkNotificationDetails.notProvided") }
+
+@supplierName(supplier: SupplierSummary) = {
+    <a class="govuk-link" href="@controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, supplier.supplierNumber)">@supplier.name.getOrElse(notProvided)</a>
+}
+
+@pageTitle = @{
+    if (suppliers.totalPages > 1) messages("checkNotificationDetails.pagination.title", suppliers.page, suppliers.totalPages)
+    else messages("checkNotificationDetails.title")
+}
+
+@layout(pageTitle = titleNoForm(pageTitle)) {
+
+    <h1 class="govuk-heading-l">@messages("checkNotificationDetails.heading")</h1>
+
+    <p class="govuk-body">@messages("checkNotificationDetails.paragraph.1")</p>
+
+    <h2 class="govuk-heading-m">@messages("checkNotificationDetails.aboutYou.heading")</h2>
+    @govukSummaryList(aboutYou)
+
+    @aboutThePurchaser.map { purchaser =>
+        <h2 class="govuk-heading-m">@messages("checkNotificationDetails.aboutThePurchaser.heading")</h2>
+        @govukSummaryList(purchaser)
+    }
+
+    <h2 class="govuk-heading-m">@messages("checkNotificationDetails.aboutTheVehicles.heading")</h2>
+
+    <p class="govuk-body govuk-!-padding-bottom-3">@Html(messages("checkNotificationDetails.showing", s"<b>${suppliers.from}</b>", s"<b>${suppliers.to}</b>", s"<b>${suppliers.total}</b>"))</p>
+
+    @govukTable(Table(
+        head = Some(Seq(
+            HeadCell(content = Text(messages("checkNotificationDetails.table.supplierName"))),
+            HeadCell(content = Text(messages("checkNotificationDetails.table.vatRegNumber"))),
+            HeadCell(content = Text(messages("checkNotificationDetails.table.numberOfVehicles")))
+        )),
+        rows = suppliers.items.map { supplier =>
+            Seq(
+                TableRow(content = HtmlContent(supplierName(supplier))),
+                TableRow(content = Text(supplier.vatRegistrationNumber.getOrElse(notProvided))),
+                TableRow(content = Text(supplier.numberOfVehicles.toString))
+            )
+        },
+        classes = "govuk-table--small-text-until-tablet"
+    ))
+
+    @Pager.paginationFor(suppliers, urlForPage).map(govukPagination(_))
+
+    <p class="govuk-body govuk-!-margin-bottom-8">
+        <a class="govuk-link" href="@controllers.vehicledetails.routes.AddVehicleDetailsController.onPageLoad(draftId)">@messages("checkNotificationDetails.reviewSuppliers")</a>
+    </p>
+
+    @formHelper(action = routes.CheckNotificationDetailsController.onSubmit(draftId)) {
+        <div class="govuk-button-group">
+            @govukButton(ButtonViewModel(messages("site.continue")))
+
+            <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoadForDraft(draftId).url">@messages("checkNotificationDetails.returnLink")</a>
+        </div>
+    }
+}
