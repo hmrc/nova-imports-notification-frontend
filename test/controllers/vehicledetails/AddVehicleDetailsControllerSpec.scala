@@ -33,6 +33,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import pages.AgentSelectedClientPage
 import pages.DraftIdPage
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
+import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.supplieraddress.SupplierAddressPage
 import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierVatRegistrationNumberPage, UseClientDetailsAsSupplierPage, UsePersonalDetailsAsSupplierPage, UsePurchaserDetailsAsSupplierPage}
 import pages.sections.vehicledetails.AddVehicleDetailsPage
@@ -203,6 +204,23 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view(testDraftId, form, spreadsheetUrl(application))(request, messages(application)).toString
+      }
+    }
+
+    "must return OK and the simplified by-supplier-only view for a GET for a deregistered VAT-registered organisation" in {
+
+      val answers     = userAnswersWithIQ1Yes.unsafeSet(NotDeregisteredPage, false)
+      val application = applicationBuilderWithVatTrader(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, addVehicleDetailsRoute)
+
+        val result = route(application, request).value
+
+        val view = application.injector.instanceOf[AddVehicleDetailsBySupplierOnlyView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view(testDraftId)(request, messages(application)).toString
       }
     }
 

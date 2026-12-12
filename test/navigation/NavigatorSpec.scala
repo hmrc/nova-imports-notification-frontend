@@ -21,6 +21,7 @@ import controllers.*
 import models.*
 import pages.*
 import pages.sections.initialquestions.*
+import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.notifierdetails.*
 import pages.sections.purchaseraddress.IsPurchaserAddressInTheUkPage
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
@@ -129,6 +130,33 @@ class NavigatorSpec extends SpecBase {
             userAnswers,
             NovaUserType.VatRegisteredOrganisation
           ) mustBe routes.JourneyRecoveryController.onPageLoad()
+        }
+
+        "must go from VehicleFromEuPage to VehicleBusinessUseController when the organisation is not deregistered" in {
+          val ua = userAnswers.unsafeSet(NotDeregisteredPage, true).unsafeSet(VehicleFromEuPage, true)
+          navigator.nextPage(VehicleFromEuPage, NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            initialquestions.routes.VehicleBusinessUseController.onPageLoad(testDraftId, NormalMode)
+        }
+
+        "must go from VehicleFromEuPage to InitialQuestionsCheckYourAnswersController when a deregistered organisation selects Yes" in {
+          val ua = userAnswers.unsafeSet(NotDeregisteredPage, false).unsafeSet(VehicleFromEuPage, true)
+          navigator.nextPage(VehicleFromEuPage, NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
+        }
+
+        "must go from VehicleFromEuPage to VehicleBusinessUseController for a deregistered organisation's notification saved before deregistration" in {
+          val ua = userAnswers
+            .unsafeSet(NotDeregisteredPage, false)
+            .unsafeSet(VehicleBusinessUsePage, true)
+            .unsafeSet(VehicleFromEuPage, false)
+          navigator.nextPage(VehicleFromEuPage, NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            initialquestions.routes.VehicleBusinessUseController.onPageLoad(testDraftId, NormalMode)
+        }
+
+        "must go from VehicleFromEuPage to VehicleOutsideEUController when a deregistered organisation selects No" in {
+          val ua = userAnswers.unsafeSet(NotDeregisteredPage, false).unsafeSet(VehicleFromEuPage, false)
+          navigator.nextPage(VehicleFromEuPage, NormalMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId)
         }
 
         "must go from AboutYourDetailsPage to PhoneNumberController (AYD1.2) when OQ1.0 was answered yes" in {
@@ -1640,6 +1668,18 @@ class NavigatorSpec extends SpecBase {
           ua,
           NovaUserType.NonVatOrganisation
         ) mustBe initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId)
+      }
+
+      "must go from VehicleFromEuPage to InitialQuestionsCheckYourAnswersController when Yes is selected for a deregistered VatRegisteredOrganisation" in {
+        val ua = userAnswers.unsafeSet(NotDeregisteredPage, false).unsafeSet(VehicleFromEuPage, true)
+        navigator.nextPage(VehicleFromEuPage, CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+          initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId)
+      }
+
+      "must go from VehicleFromEuPage to VehicleOutsideEUController when No is selected for a deregistered VatRegisteredOrganisation" in {
+        val ua = userAnswers.unsafeSet(NotDeregisteredPage, false).unsafeSet(VehicleFromEuPage, false)
+        navigator.nextPage(VehicleFromEuPage, CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+          initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId)
       }
 
       "must go from BusinessPrivatePage to InitialQuestionsCheckYourAnswers" in {

@@ -29,6 +29,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import pages.*
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, VehicleBusinessUsePage, VehicleFromEuPage}
+import pages.sections.introduction.NotDeregisteredPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -90,6 +91,22 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
           body must include(phone)
           body must include(email)
           body must not include "Smith"
+        }
+      }
+
+      "for a deregistered VatRegisteredOrganisation that has added a name, phone and email must return OK with the name row" in {
+        val answers = vatOrgWithNameAnswers.remove(VehicleBusinessUsePage).success.value.unsafeSet(NotDeregisteredPage, false)
+
+        given application: Application = applicationForPageLoad(classOf[FakeVatTraderIdentifierAction], Some(answers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, yourDetailsCheckYourAnswersRoute)
+
+          val result = route(application, request).value
+          val body   = contentAsString(result)
+
+          status(result) mustEqual OK
+          body must (include("Mr") and include("John") and include("Smith"))
         }
       }
 

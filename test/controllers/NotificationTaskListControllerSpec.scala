@@ -60,6 +60,10 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
   private val answersPrivateUse =
     baseAnswers.set(VehicleBusinessUsePage, false).success.value
 
+  private val deregisteredOrgAnswers = baseAnswers
+    .unsafeSet(NotDeregisteredPage, false)
+    .unsafeSet(VehicleFromEuPage, true)
+
   private val individualAsPurchaserPrivate = baseAnswers
     .unsafeSet(VehicleFromEuPage, true)
     .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
@@ -394,6 +398,51 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual OK
           body must include(notifierdetails.routes.AboutYourDetailsController.onPageLoad(testDraftId).url)
           body must include(routes.LandingPageController.onPageLoadForDraft(testDraftId).url)
+        }
+      }
+
+      "must render OK for a deregistered VAT-registered organisation that answered Yes to IQ1.0, linking 'Add your details' to AYD1.1" in {
+        given application: Application =
+          applicationWith(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(deregisteredOrgAnswers),
+            stubConnector(summary = Right(deregisteredOrgSummary))
+          )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, notificationTaskListRoute)
+
+          val result = route(application, request).value
+          val body   = contentAsString(result)
+
+          status(result) mustEqual OK
+          yourDetailsLinkHref(body) mustEqual notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, NormalMode).url
+          vehiclesLinkHref(body) mustEqual avd10Url
+        }
+      }
+
+      "must render OK for a deregistered VAT-registered organisation's import notification saved before deregistration, linking 'Add your details' to AYD1.0" in {
+        val answers = answersPrivateUse
+          .unsafeSet(NotDeregisteredPage, false)
+          .unsafeSet(VehicleFromEuPage, false)
+
+        given application: Application =
+          applicationWith(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(answers),
+            stubConnector(summary = Right(deregisteredOrgSummary))
+          )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, notificationTaskListRoute)
+
+          val result = route(application, request).value
+          val body   = contentAsString(result)
+
+          status(result) mustEqual OK
+          yourDetailsLinkHref(body) mustEqual notifierdetails.routes.AboutYourDetailsController.onPageLoad(testDraftId).url
         }
       }
 
@@ -1285,6 +1334,20 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
         NotificationTaskListController
           .determineSectionLink(testDraftId, vehiclesSection, baseAnswers, userContextFor(NovaUserType.VatRegisteredOrganisation))
           .apply(DraftNotification.SectionId.Vehicles) mustEqual avd10Url
+      }
+
+      "must link Add your details to AYD1.1 for a deregistered VAT-registered organisation" in {
+        val notifierDetailsSection = Map(DraftNotification.SectionId.NotifierDetails -> SectionStatus.NotYetSaved)
+
+        NotificationTaskListController
+          .determineSectionLink(
+            testDraftId,
+            notifierDetailsSection,
+            answeredYes,
+            userContextFor(NovaUserType.VatRegisteredOrganisation).copy(notDeregistered = false)
+          )
+          .apply(DraftNotification.SectionId.NotifierDetails) mustEqual
+          notifierdetails.routes.AddYourNameController.onPageLoad(testDraftId, NormalMode).url
       }
 
       "must link Add vehicle details to AVD1.0 for private individuals and non-VAT organisations" in {

@@ -21,6 +21,7 @@ import models.*
 import models.VehicleIdentificationNumbersMethod.*
 import pages.*
 import pages.sections.initialquestions.*
+import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.notifieraddress.*
 import pages.sections.notifierdetails.*
 import pages.sections.purchaseraddress.*
@@ -39,6 +40,8 @@ class Navigator @Inject() () {
     case VehicleFromEuPage =>
       (userAnswers, userType) =>
         userType match {
+          case NovaUserType.VatRegisteredOrganisation if isDeregistered(userAnswers) =>
+            vehicleFromEuToCheckAnswers(userAnswers)
           case NovaUserType.VatRegisteredOrganisation =>
             userAnswers.get(VehicleFromEuPage) match {
               case Some(_) => initialquestions.routes.VehicleBusinessUseController.onPageLoad(draftId, NormalMode)
@@ -84,11 +87,9 @@ class Navigator @Inject() () {
       (userAnswers, userType) =>
         userType match {
           case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation =>
-            userAnswers.get(VehicleFromEuPage) match {
-              case Some(false) => initialquestions.routes.VehicleOutsideEUController.onPageLoad(draftId)
-              case Some(true)  => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
-              case _           => routes.JourneyRecoveryController.onPageLoad()
-            }
+            vehicleFromEuToCheckAnswers(userAnswers)
+          case NovaUserType.VatRegisteredOrganisation if isDeregistered(userAnswers) =>
+            vehicleFromEuToCheckAnswers(userAnswers)
           case _ => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
         }
     case VehicleBusinessUsePage | AgentClientVehicleBusinessUsePage | BusinessOrPrivatePage | PurchaserBusinessOrIndividualPage =>
@@ -102,6 +103,16 @@ class Navigator @Inject() () {
           case _ => routes.JourneyRecoveryController.onPageLoad()
         }
   }
+
+  private def vehicleFromEuToCheckAnswers(userAnswers: UserAnswers)(using draftId: DraftId): Call =
+    userAnswers.get(VehicleFromEuPage) match {
+      case Some(false) => initialquestions.routes.VehicleOutsideEUController.onPageLoad(draftId)
+      case Some(true)  => initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(draftId)
+      case _           => routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  private def isDeregistered(userAnswers: UserAnswers): Boolean =
+    userAnswers.get(NotDeregisteredPage).contains(false) && userAnswers.get(VehicleBusinessUsePage).isEmpty
 
   private def normalRoutes(using draftId: DraftId): Page => (UserAnswers, NovaUserType) => Call = {
     case AboutYourDetailsPage =>

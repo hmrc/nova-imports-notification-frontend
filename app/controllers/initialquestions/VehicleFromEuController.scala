@@ -46,11 +46,11 @@ class VehicleFromEuController @Inject() (
 
   val form = formProvider()
 
-  // Paragraphs 1 and 2 are only shown to private individuals and non-VAT organisations (user types 1 and 2).
+  // Paragraphs 1 and 2 are only shown to private individuals, non-VAT organisations (user types 1 and 2) and deregistered organisations.
   private def showAdditionalGuidance(request: DataRequest[?]): Boolean =
     NovaUserType.from(request.affinityGroup, request.enrolments) match {
       case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => true
-      case _                                                                => false
+      case _                                                                => request.userContext.isDeregisteredOrganisation
     }
 
   def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] = actions.authAndGetDraftData(draftId) { implicit request =>

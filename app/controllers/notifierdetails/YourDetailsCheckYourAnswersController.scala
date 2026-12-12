@@ -99,6 +99,7 @@ object YourDetailsCheckYourAnswersController {
 
     IsDraftIdDefined(answers) && (userContext match {
       case ctx if ctx.isAgentWithClientNoEnrolments => agentWithClientNoEnrolmentsAnswersComplete(answers)
+      case ctx if ctx.isDeregisteredOrganisation    => deregisteredOrgAnswersComplete(answers)
       case ctx if ctx.isVatRegisteredOrganisation   => vatRegisteredOrgAnswersComplete(answers)
       case ctx if ctx.isVatAgentWithoutClient       => agentWithoutClientAnswersComplete(answers)
       case ctx if ctx.isAgentWithoutClient          => nonVatAgentWithoutClientAnswersComplete(answers)
@@ -116,6 +117,11 @@ object YourDetailsCheckYourAnswersController {
     answers.get(PhoneNumberPage).isDefined &&
       answers.get(EmailAddressPage).isDefined &&
       (answers.get(NameDetailsPage).isDefined == answers.get(VehicleBusinessUsePage).contains(false))
+
+  private def deregisteredOrgAnswersComplete(answers: UserAnswers): Boolean =
+    answers.get(NameDetailsPage).isDefined &&
+      answers.get(PhoneNumberPage).isDefined &&
+      answers.get(EmailAddressPage).isDefined
 
   private def standardUserAnswersComplete(answers: UserAnswers): Boolean =
     answers.get(PhoneNumberPage).isDefined &&

@@ -126,6 +126,8 @@ object NotificationTaskListController {
 
   def guardPredicate(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) && (request.userContext.userType match {
+      case NovaUserType.VatRegisteredOrganisation if request.userContext.isDeregisteredOrganisation =>
+        request.userAnswers.get(VehicleFromEuPage).contains(true)
       case NovaUserType.VatRegisteredOrganisation =>
         request.userAnswers.get(VehicleBusinessUsePage).isDefined
       case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation =>
@@ -198,6 +200,8 @@ object NotificationTaskListController {
 
   private def notifierDetailsStartLink(draftId: DraftId, userContext: UserContext, answers: UserAnswers): String =
     userContext.userType match {
+      case NovaUserType.VatRegisteredOrganisation if userContext.isDeregisteredOrganisation =>
+        notifierdetails.routes.AddYourNameController.onPageLoad(draftId, NormalMode).url
       case NovaUserType.VatRegisteredOrganisation => notifierdetails.routes.AboutYourDetailsController.onPageLoad(draftId).url
       case NovaUserType.Agent                     =>
         if (userContext.isVatAgentWithoutClient)
