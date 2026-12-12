@@ -554,6 +554,8 @@ notificationTaskList.declaration.hint = Mae’n rhaid i chi gwblhau pob adran cy
 notificationTaskList.status.incomplete = Heb ei gwblhau
 notificationTaskList.status.completed = Wedi’i gwblhau
 notificationTaskList.status.cannotStartYet = Methu dechrau eto
+# TODO: Welsh translation to be supplied by content team.
+notificationTaskList.status.notYetStarted = Not yet started
 notificationTaskList.returnToHome = Dychwelyd i’r hafan
 notificationTaskList.deleteNotification = Dileu hysbysiad
 # TODO: Welsh translations to be supplied by content team.
@@ -2154,3 +2156,25 @@ confirmVehicleDetailsWithVin.caption = Add vehicle details
 confirmVehicleDetailsWithVin.vehicleDetails.heading = Vehicle details
 confirmVehicleDetailsWithVin.vehicleTypeDetails.heading = Vehicle type details
 confirmVehicleDetailsWithVin.additionalVehicleDetails.heading = Additional vehicle details
+
+##########################################
+# NS1.0 - Check the notification details #
+##########################################
+# TODO: Welsh translations to be supplied by content team.
+checkNotificationDetails.pagination.title = Check the notification details (page {0} of {1})
+checkNotificationDetails.title = Check the notification details
+checkNotificationDetails.heading = Check the notification details
+checkNotificationDetails.paragraph.1 = Review the details below before continuing to the declaration.
+checkNotificationDetails.aboutYou.heading = About you
+checkNotificationDetails.aboutThePurchaser.heading = About the purchaser
+checkNotificationDetails.aboutTheVehicles.heading = About the vehicles
+checkNotificationDetails.showing = Showing {0} to {1} of {2} records
+checkNotificationDetails.notProvided = Not provided
+checkNotificationDetails.table.supplierName = Supplier name
+checkNotificationDetails.table.vatRegNumber = VAT registration number
+checkNotificationDetails.table.importEntryNumber = Import entry number
+checkNotificationDetails.table.importEntryDate = Import entry date
+checkNotificationDetails.table.numberOfVehicles = Number of vehicles
+checkNotificationDetails.reviewSuppliers = Review suppliers and vehicles
+checkNotificationDetails.reviewImports = Review import entries and vehicles
+checkNotificationDetails.returnLink = Return to create a vehicle notification

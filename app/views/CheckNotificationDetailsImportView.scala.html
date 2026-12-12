@@ -1,0 +1,95 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import controllers.submission.routes
+@import java.time.format.DateTimeFormatter
+@import models.ImportSummary
+@import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
+@import viewmodels.{PageOf, Pager}
+
+@this(
+    layout: templates.Layout,
+    formHelper: FormWithCSRF,
+    govukSummaryList: GovukSummaryList,
+    govukTable: GovukTable,
+    govukPagination: GovukPagination,
+    govukButton: GovukButton
+)
+
+@(draftId: DraftId, aboutYou: SummaryList, aboutThePurchaser: Option[SummaryList], imports: PageOf[ImportSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
+
+@notProvided = @{ messages("checkNotificationDetails.notProvided") }
+
+@dateFormat = @{ DateTimeFormatter.ofPattern("dd/MM/yyyy") }
+
+@importEntryNumber(summary: ImportSummary) = {
+    <a class="govuk-link" href="@controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, summary.importNumber)">@summary.importEntryNumber.getOrElse(notProvided)</a>
+}
+
+@pageTitle = @{
+    if (imports.totalPages > 1) messages("checkNotificationDetails.pagination.title", imports.page, imports.totalPages)
+    else messages("checkNotificationDetails.title")
+}
+
+@layout(pageTitle = titleNoForm(pageTitle)) {
+
+    <h1 class="govuk-heading-l">@messages("checkNotificationDetails.heading")</h1>
+
+    <p class="govuk-body">@messages("checkNotificationDetails.paragraph.1")</p>
+
+    <h2 class="govuk-heading-m">@messages("checkNotificationDetails.aboutYou.heading")</h2>
+    @govukSummaryList(aboutYou)
+
+    @aboutThePurchaser.map { purchaser =>
+        <h2 class="govuk-heading-m">@messages("checkNotificationDetails.aboutThePurchaser.heading")</h2>
+        @govukSummaryList(purchaser)
+    }
+
+    <h2 class="govuk-heading-m">@messages("checkNotificationDetails.aboutTheVehicles.heading")</h2>
+
+    <p class="govuk-body govuk-!-padding-bottom-3">@Html(messages("checkNotificationDetails.showing", s"<b>${imports.from}</b>", s"<b>${imports.to}</b>", s"<b>${imports.total}</b>"))</p>
+
+    @govukTable(Table(
+        head = Some(Seq(
+            HeadCell(content = Text(messages("checkNotificationDetails.table.importEntryNumber"))),
+            HeadCell(content = Text(messages("checkNotificationDetails.table.importEntryDate"))),
+            HeadCell(content = Text(messages("checkNotificationDetails.table.numberOfVehicles")))
+        )),
+        rows = imports.items.map { summary =>
+            Seq(
+                TableRow(content = HtmlContent(importEntryNumber(summary))),
+                TableRow(content = Text(summary.importEntryDate.map(_.format(dateFormat)).getOrElse(notProvided))),
+                TableRow(content = Text(summary.numberOfVehicles.toString))
+            )
+        },
+        classes = "govuk-table--small-text-until-tablet"
+    ))
+
+    @Pager.paginationFor(imports, urlForPage).map(govukPagination(_))
+
+    <p class="govuk-body govuk-!-margin-bottom-8">
+        @* TODO: navigate to AVD-IE6.0 when built *@
+        <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoadForDraft(draftId).url">@messages("checkNotificationDetails.reviewImports")</a>
+    </p>
+
+    @formHelper(action = routes.CheckNotificationDetailsController.onSubmit(draftId)) {
+        <div class="govuk-button-group">
+            @govukButton(ButtonViewModel(messages("site.continue")))
+
+            <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoadForDraft(draftId).url">@messages("checkNotificationDetails.returnLink")</a>
+        </div>
+    }
+}

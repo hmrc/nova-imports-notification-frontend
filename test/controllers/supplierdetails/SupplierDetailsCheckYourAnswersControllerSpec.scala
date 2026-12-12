@@ -31,6 +31,7 @@ import pages.sections.notifieraddress.AddressPage
 import pages.sections.notifierdetails.NameDetailsPage
 import pages.sections.purchaseraddress.PurchaserAddressPage
 import pages.sections.purchaserdetails.PurchaserNamePage
+import pages.sections.submission.CheckNotificationDetailsPage
 import pages.sections.supplieraddress.{SupplierAddressJourneyIdPage, SupplierAddressPage}
 import pages.sections.supplierdetails.*
 import play.api.Application
@@ -521,6 +522,24 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
           redirectLocation(result).value mustEqual controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController
             .onPageLoad(testDraftId, SupplierNumber(1))
             .url
+        }
+      }
+
+      "when succeeds must redirect to NS1.0 when NS1.0 edit mode is on" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        given application: Application =
+          applicationForSubmit(Some(individualVatRegisteredSupplierDetailsAnswers.unsafeSet(CheckNotificationDetailsPage, true)), connector)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, supplierDetailsCheckYourAnswersRouteSubmit())
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
         }
       }
 

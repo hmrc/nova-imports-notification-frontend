@@ -1,0 +1,322 @@
+/*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package controllers.submission
+
+import base.SpecBase
+import com.google.inject.name.Names
+import controllers.actions.*
+import controllers.{routes, submission}
+import models.*
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.Mockito.{verify, when}
+import org.scalatestplus.mockito.MockitoSugar
+import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, VehicleBusinessUsePage, VehicleFromEuPage}
+import pages.sections.notifieraddress.AddressPage
+import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
+import pages.sections.purchaseraddress.PurchaserAddressPage
+import pages.sections.purchaserdetails.PurchaserNamePage
+import pages.sections.submission.CheckNotificationDetailsPage
+import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierVatRegistrationNumberPage}
+import pages.sections.vehicledetails.{AddVehicleTypePage, ImportEntryDatePage, ImportEntryNumberPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
+import play.api.Application
+import play.api.inject.bind
+import play.api.inject.guice.GuiceApplicationBuilder
+import play.api.libs.json.Json
+import play.api.test.FakeRequest
+import play.api.test.Helpers.*
+import queries.{AllSuppliersQuery, AllVehiclesQuery}
+import repositories.SessionRepository
+import uk.gov.hmrc.auth.core.{AffinityGroup, Enrolment, EnrolmentIdentifier, Enrolments}
+import viewmodels.Pager
+import viewmodels.checkAnswers.{YourAddressCheckYourAnswersHelper, YourDetailsCheckYourAnswersHelper}
+import viewmodels.govuk.summarylist.*
+import views.html.{CheckNotificationDetailsImportView, CheckNotificationDetailsSupplierView}
+
+import java.time.LocalDate
+import scala.concurrent.Future
+
+class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar {
+
+  val supplierNumber = SupplierNumber(1)
+  val importNumber   = ImportNumber(1)
+  val vehicleNumber  = VehicleNumber(1)
+
+  lazy val checkNotificationDetailsRoute = submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+
+  val address = Address(Seq("1 Street", "Town"), Some("AA1 1AA"), Country("GB", "United Kingdom"))
+
+  val completedAnswers: UserAnswers = emptyUserAnswers
+    .unsafeSet(DraftIdPage, testDraftId)
+    .unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
+    .unsafeSet(PhoneNumberPage, ContactNumbers(Some("0123456789"), None))
+    .unsafeSet(EmailAddressPage, "test@example.com")
+
+  val supplierAnswers: UserAnswers = completedAnswers
+    .unsafeSet(VehicleFromEuPage, true)
+    .unsafeSet(AllSuppliersQuery, Map("1" -> Json.obj("usePersonalDetailsAsSupplier" -> false)))
+    .unsafeSet(SupplierBusinessOrIndividualPage(supplierNumber), BusinessOrPrivateIndividual.Business)
+    .unsafeSet(SupplierBusinessNamePage(supplierNumber), "Supplier Company 1 Ltd")
+    .unsafeSet(SupplierVatRegistrationNumberPage(supplierNumber), VatNumberDetails("FR", "12345678901"))
+    .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
+    .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Car)
+
+  val importAnswers: UserAnswers = completedAnswers
+    .unsafeSet(VehicleFromEuPage, false)
+    .unsafeSet(VehicleBusinessUsePage, true)
+    .unsafeSet(ImportEntryNumberPage(importNumber), "12GB3456ACD789EF21")
+    .unsafeSet(ImportEntryDatePage(importNumber), LocalDate.of(2026, 4, 10))
+    .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1)))
+    .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Car)
+
+  val vatOrganisationAnswers: UserAnswers = supplierAnswers
+    .unsafeSet(VehicleBusinessUsePage, true)
+
+  val privateIndividualAnswers: UserAnswers = supplierAnswers
+    .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
+    .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
+    .unsafeSet(NameDetailsPage, NameDetails("Mr", "FirstName", "LastName"))
+    .unsafeSet(AddressPage, address)
+
+  val nonVatOrganisationAnswers: UserAnswers = supplierAnswers
+    .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
+    .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
+    .unsafeSet(BusinessNamePage, "Company 1 Ltd")
+    .unsafeSet(AddressPage, address)
+
+  val agentAnswers: UserAnswers = supplierAnswers
+    .unsafeSet(PurchaserNamePage, NameDetails("Mr", "PurchaserFirstName", "PurchaserLastName"))
+    .unsafeSet(PurchaserAddressPage, address)
+
+  private val agentClient = AgentSelectedClient(vrn = "123456789", name = Some("Company 1 Ltd"))
+
+  val agentWithClientAnswers: UserAnswers = supplierAnswers
+    .unsafeSet(AgentSelectedClientPage, agentClient)
+    .unsafeSet(AgentClientVehicleBusinessUsePage, true)
+    .unsafeSet(NotifierDetailsSavedPage, true)
+
+  private val vatOrganisationEnrolments =
+    Enrolments(Set(Enrolment("HMRC-MTD-VAT", Seq(EnrolmentIdentifier("VRN", "123456789")), "Activated")))
+
+  private def mockSessionRepository(userAnswers: UserAnswers = vatOrganisationAnswers): SessionRepository = {
+    val repo = mock[SessionRepository]
+    when(repo.setPage(any(), any(), any())(any())).thenReturn(Future.successful(userAnswers))
+    when(repo.set(any())).thenReturn(Future.successful(true))
+    repo
+  }
+
+  private def applicationFor(
+    identifierAction: Class[? <: IdentifierAction],
+    userAnswers: Option[UserAnswers],
+    sessionRepository: SessionRepository = mockSessionRepository()
+  ): Application =
+    new GuiceApplicationBuilder()
+      .overrides(
+        bind[DataRequiredAction].to[DataRequiredActionImpl],
+        bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
+        bind[SessionRepository].toInstance(sessionRepository)
+      )
+      .build()
+
+  private def savedAnswers(mockSessionRepository: SessionRepository): UserAnswers = {
+    val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+    verify(mockSessionRepository).set(captor.capture())
+    captor.getValue
+  }
+
+  private def mustReturnOk(application: Application, url: String) =
+    running(application) {
+      status(route(application, FakeRequest(GET, url)).value) mustEqual OK
+    }
+
+  private def mustBeUnauthorised(application: Application, url: String) =
+    running(application) {
+      val result = route(application, FakeRequest(GET, url)).value
+
+      status(result) mustEqual SEE_OTHER
+      redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+    }
+
+  "CheckNotificationDetailsController" - {
+
+    "onPageLoad" - {
+
+      "must return OK and the NS1.0 supplier view for a GET when IQ1.0 was answered Yes" in {
+
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers))
+
+        running(application) {
+          val request     = FakeRequest(GET, checkNotificationDetailsRoute)
+          val result      = route(application, request).value
+          val view        = application.injector.instanceOf[CheckNotificationDetailsSupplierView]
+          val msgs        = messages(application)
+          val userContext = UserContext.from(AffinityGroup.Organisation, vatOrganisationEnrolments, vatOrganisationAnswers)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(
+            testDraftId,
+            SummaryListViewModel(rows =
+              YourDetailsCheckYourAnswersHelper.buildSummaryList(testDraftId, userContext, vatOrganisationAnswers)(msgs).rows ++
+                YourAddressCheckYourAnswersHelper.buildSummaryList(testDraftId, vatOrganisationAnswers)(msgs).rows
+            ),
+            None,
+            Pager.page(Seq(SupplierSummary(supplierNumber, Some("Supplier Company 1 Ltd"), Some("12345678901"), Nil, 1)), 1),
+            pageNumber => submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId, pageNumber).url
+          )(request, msgs).toString
+        }
+      }
+
+      "must return OK and the NS1.0 import view for a GET when IQ1.0 was answered No" in {
+
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers), mockSessionRepository(importAnswers))
+
+        running(application) {
+          val request     = FakeRequest(GET, checkNotificationDetailsRoute)
+          val result      = route(application, request).value
+          val view        = application.injector.instanceOf[CheckNotificationDetailsImportView]
+          val msgs        = messages(application)
+          val userContext = UserContext.from(AffinityGroup.Organisation, vatOrganisationEnrolments, importAnswers)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(
+            testDraftId,
+            SummaryListViewModel(rows =
+              YourDetailsCheckYourAnswersHelper.buildSummaryList(testDraftId, userContext, importAnswers)(msgs).rows ++
+                YourAddressCheckYourAnswersHelper.buildSummaryList(testDraftId, importAnswers)(msgs).rows
+            ),
+            None,
+            Pager.page(Seq(ImportSummary(importNumber, Some("12GB3456ACD789EF21"), Some(LocalDate.of(2026, 4, 10)), 1)), 1),
+            pageNumber => submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId, pageNumber).url
+          )(request, msgs).toString
+        }
+      }
+
+      "must return OK and the About the purchaser heading for a GET when IQ3.0 was answered on behalf of a purchaser" in {
+
+        val answers = privateIndividualAnswers
+          .unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
+          .unsafeSet(PurchaserNamePage, NameDetails("Mr", "PurchaserFirstName", "PurchaserLastName"))
+          .unsafeSet(PurchaserAddressPage, address)
+
+        val application = applicationFor(classOf[FakeIdentifierAction], Some(answers))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, checkNotificationDetailsRoute)).value
+
+          status(result) mustEqual OK
+          contentAsString(result) must include(messages(application)("checkNotificationDetails.aboutThePurchaser.heading"))
+        }
+      }
+
+      "must save edit mode on to the session for a GET" in {
+
+        val repository  = mockSessionRepository()
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers), repository)
+
+        mustReturnOk(application, checkNotificationDetailsRoute)
+        verify(repository).setPage(any(), eqTo(CheckNotificationDetailsPage), eqTo(true))(any())
+      }
+
+      "must redirect to pagination page 1 for a GET of page 5 when there is one supplier" in {
+
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers))
+
+        running(application) {
+          val request = FakeRequest(GET, submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId, 5).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId, 1).url
+        }
+      }
+
+      "must return OK for a GET from a private individual" in {
+        mustReturnOk(applicationFor(classOf[FakeIdentifierAction], Some(privateIndividualAnswers)), checkNotificationDetailsRoute)
+      }
+
+      "must return OK for a GET from a non-VAT organisation" in {
+        mustReturnOk(applicationFor(classOf[FakeOrganisationIdentifierAction], Some(nonVatOrganisationAnswers)), checkNotificationDetailsRoute)
+      }
+
+      "must return OK for a GET from an agent" in {
+        mustReturnOk(applicationFor(classOf[FakeAgentIdentifierAction], Some(agentAnswers)), checkNotificationDetailsRoute)
+      }
+
+      "must return OK for a GET from an agent with a client selected" in {
+        mustReturnOk(applicationFor(classOf[FakeAgentIdentifierAction], Some(agentWithClientAnswers)), checkNotificationDetailsRoute)
+      }
+
+      "must redirect to Unauthorised for a GET if no draft is in session" in {
+        mustBeUnauthorised(
+          applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers.remove(DraftIdPage).success.value)),
+          checkNotificationDetailsRoute
+        )
+      }
+
+      "must redirect to Unauthorised for a GET if the vehicles section is not completed" in {
+        mustBeUnauthorised(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(vatOrganisationAnswers.unsafeSet(VehiclesSectionStatusPage, SectionStatus.Incomplete))
+          ),
+          checkNotificationDetailsRoute
+        )
+      }
+
+      "must redirect to Unauthorised for a GET when auth check rejects user (OGD agent, user types 7 and 8)" in {
+        mustBeUnauthorised(applicationFor(classOf[UnauthorisedIdentifierAction], Some(vatOrganisationAnswers)), checkNotificationDetailsRoute)
+      }
+    }
+
+    "onSubmit" - {
+
+      // TODO: update route to NS2.0 when built
+      "must remove edit mode from the session and redirect a POST to the landing page" in {
+
+        val repository  = mockSessionRepository()
+        val application = applicationFor(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(vatOrganisationAnswers.unsafeSet(CheckNotificationDetailsPage, true)),
+          repository
+        )
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, checkNotificationDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+          savedAnswers(repository).get(CheckNotificationDetailsPage) mustBe None
+        }
+      }
+
+      "must redirect to Unauthorised for a POST if no draft is in session" in {
+
+        val application =
+          applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers.remove(DraftIdPage).success.value))
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, checkNotificationDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+    }
+  }
+}

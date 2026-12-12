@@ -28,6 +28,7 @@ import pages.DraftIdPage
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import pages.sections.notifieraddress.{AddressJourneyIdPage, AddressPage}
 import pages.sections.purchaseraddress.{PurchaserAddressJourneyIdPage, PurchaserAddressPage}
+import pages.sections.submission.CheckNotificationDetailsPage
 import queries.AllSuppliersQuery
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplieraddress.{SupplierAddressJourneyIdPage, SupplierAddressPage}
@@ -131,6 +132,17 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val body = ArgumentCaptor.forClass(classOf[JsObject])
         verify(backendConnector).updateDraftSection(eqTo(draftId), eqTo("notifier-address"), body.capture())(any[HeaderCarrier])
         body.getValue mustBe Json.toJson(NotifierAddress.fromAddress(cleanAddress)).as[JsObject] + ("versionId", Json.toJson(0L))
+      }
+    }
+
+    "must redirect to NS1.0 on the AYA1.0 address lookup return when NS1.0 edit mode is on" in {
+      val app = applicationWith(userAnswers = Some(answersWithDraftId.unsafeSet(CheckNotificationDetailsPage, true)))
+
+      running(app) {
+        val result = route(app, FakeRequest(GET, callbackOk)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
       }
     }
 
@@ -388,6 +400,18 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.AddressChangedController.purchaserOnPageLoad(testDraftId).url
+      }
+    }
+
+    "must redirect to NS1.0 on the APA1.0 address lookup return when NS1.0 edit mode is on" in {
+      val answers = purchaserAnswers.unsafeSet(CheckNotificationDetailsPage, true)
+      val app     = applicationWith(userAnswers = Some(answers), sessionRepository = stubSessionRepository(answers))
+
+      running(app) {
+        val result = route(app, FakeRequest(GET, purchaserCallbackOk)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
       }
     }
 

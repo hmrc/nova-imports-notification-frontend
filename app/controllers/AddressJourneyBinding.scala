@@ -16,6 +16,7 @@
 
 package controllers
 
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.{NotifierAddress, PurchaserAddress, SupplierAddress}
 import models.requests.DataRequest
@@ -60,7 +61,10 @@ object AddressJourneyBinding {
     sectionId = "notifier-address",
     payload = address => Json.toJson(NotifierAddress.fromAddress(address)).as[JsObject],
     guard = !_.userContext.isAgent,
-    onComplete = request => routes.NotificationTaskListController.onPageLoad(draftId),
+    onComplete = request =>
+      CheckNotificationDetailsController
+        .editModeRoute(draftId, request.userAnswers)
+        .getOrElse(routes.NotificationTaskListController.onPageLoad(draftId)),
     addressChangedPage = routes.AddressChangedController.onPageLoad(draftId),
     addressChangedSubmit = routes.AddressChangedController.onSubmit(draftId),
     changeAddressLink = routes.AddressChangedController.onChangeAddress(draftId),
@@ -113,7 +117,10 @@ object AddressJourneyBinding {
           IsDraftIdDefined(request.userAnswers) &&
           request.userAnswers.get(NotifyingAsPurchaserPage).contains(PurchaserOrOnBehalf.OnBehalfOfPurchaser)
       },
-    onComplete = request => routes.NotificationTaskListController.onPageLoad(draftId),
+    onComplete = request =>
+      CheckNotificationDetailsController
+        .editModeRoute(draftId, request.userAnswers)
+        .getOrElse(routes.NotificationTaskListController.onPageLoad(draftId)),
     addressChangedPage = routes.AddressChangedController.purchaserOnPageLoad(draftId),
     addressChangedSubmit = routes.AddressChangedController.purchaserOnSubmit(draftId),
     changeAddressLink = routes.AddressChangedController.purchaserOnChangeAddress(draftId),

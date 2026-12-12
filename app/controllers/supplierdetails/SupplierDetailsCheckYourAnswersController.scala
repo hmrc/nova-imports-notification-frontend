@@ -19,6 +19,7 @@ package controllers.supplierdetails
 import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import controllers.utils.SupplierAlfUtil.initialiseAlfJourney
 import models.BusinessOrPrivateIndividual.{Business, PrivateIndividual}
@@ -91,7 +92,7 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
       def navigateToNextPage(newVersionId: Long) = {
         sessionRepository
           .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-          .map(_ => Redirect(nextPage(draftId, supplierNumber)))
+          .map(_ => Redirect(nextPage(draftId, supplierNumber, request.userAnswers)))
       }
 
       submissionIDs match {
@@ -113,7 +114,7 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
                 sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, selfSupplierNewVersionId).flatMap { _ =>
                   if (selfSupply) {
-                    Future.successful(Redirect(nextPage(draftId, supplierNumber)))
+                    Future.successful(Redirect(nextPage(draftId, supplierNumber, request.userAnswers)))
                   } else {
                     // Save SupplierDetails if the self supply is false
                     buildSupplierDetailsSectionData(request.userAnswers, supplierNumber) match {
@@ -179,8 +180,10 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
 object SupplierDetailsCheckYourAnswersController {
 
-  def nextPage(draftId: DraftId, supplierNumber: SupplierNumber): play.api.mvc.Call =
-    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)
+  def nextPage(draftId: DraftId, supplierNumber: SupplierNumber, answers: UserAnswers): play.api.mvc.Call =
+    CheckNotificationDetailsController
+      .editModeRoute(draftId, answers)
+      .getOrElse(controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber))
 
   def guardPredicate(supplierService: SupplierService, supplierNumber: SupplierNumber)(request: DataRequest[?]): Boolean = {
     val answers = request.userAnswers

@@ -21,6 +21,7 @@ import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
 import controllers.routes
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.ImportDetails
 import models.requests.DataRequest
@@ -77,7 +78,7 @@ class ConfirmImportEntryDetailsController @Inject() (
             case Right(newVersionId) =>
               sessionRepository
                 .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                .map(_ => Redirect(nextPage(draftId, importNumber)))
+                .map(_ => Redirect(nextPage(draftId, importNumber, request.userAnswers)))
             case Left(error) =>
               logger.warn(s"Failed to update '$sectionId' section for draftId ${draftId.value}: $error")
               Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
@@ -90,8 +91,10 @@ object ConfirmImportEntryDetailsController {
 
   private val formPDateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-  def nextPage(draftId: DraftId, importNumber: ImportNumber): play.api.mvc.Call =
-    controllers.vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)
+  def nextPage(draftId: DraftId, importNumber: ImportNumber, answers: UserAnswers): play.api.mvc.Call =
+    CheckNotificationDetailsController
+      .editModeRoute(draftId, answers)
+      .getOrElse(controllers.vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber))
 
   def guardPredicate(importService: ImportService, importNumber: ImportNumber)(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) &&

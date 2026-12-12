@@ -28,12 +28,13 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage, VehiclesSectionStatusPage}
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.notifierdetails.{EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.notifieraddress.AddressPage
 import pages.sections.purchaseraddress.PurchaserAddressPage
+import pages.sections.submission.CheckNotificationDetailsPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.libs.json.{JsObject, Json}
@@ -274,6 +275,28 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
+      "must remove NS1.0 edit mode from the session when it is on" in {
+        val sessionRepo = stubSessionRepository()
+        val captor      = ArgumentCaptor.forClass(classOf[UserAnswers])
+
+        given application: Application =
+          applicationWith(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(answersBusinessUse.unsafeSet(CheckNotificationDetailsPage, true)),
+            sessionRepo = sessionRepo
+          )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, routes.NotificationTaskListController.onPageLoad(testDraftId, draftLoaded = true).url)
+
+          status(route(application, request).value) mustEqual OK
+
+          verify(sessionRepo).set(captor.capture())
+          captor.getValue.get(CheckNotificationDetailsPage) mustBe None
+        }
+      }
+
       "must not call getDraftNotification when draftLoaded param is true" in {
         val connector                  = stubConnector()
         given application: Application =
@@ -429,6 +452,26 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           body must include("Completed")
+        }
+      }
+
+      "must link Read declaration to NS1.0 when every section is completed" in {
+        val answers = answersBusinessUse
+          .unsafeSet(PhoneNumberPage, ContactNumbers(Some("01234567890"), None))
+          .unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
+
+        given application: Application =
+          applicationWith(classOf[FakeVatTraderIdentifierAction], Some(answers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, routes.NotificationTaskListController.onPageLoad(testDraftId, draftLoaded = true).url)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual OK
+          Jsoup.parse(contentAsString(result)).select("a:contains(Read declaration)").attr("href") mustEqual
+            submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
         }
       }
 
@@ -1293,6 +1336,66 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
             .determineSectionLink(testDraftId, vehiclesSection, answeredNo, userContextFor(userType))
             .apply(DraftNotification.SectionId.Vehicles) mustEqual avd10Url
         }
+      }
+    }
+
+    "allSectionsCompleted" - {
+
+      val completed = SectionStatus.Completed
+
+      "must link Read declaration to NS1.0 for VAT-reg org that answered Yes to OQ1.0 when Add your details and Add vehicle details are completed" in {
+        NotificationTaskListController.allSectionsCompleted(
+          Map(DraftNotification.SectionId.NotifierDetails -> completed, DraftNotification.SectionId.Vehicles -> completed),
+          userContextFor(NovaUserType.VatRegisteredOrganisation),
+          answersBusinessUse
+        ) mustBe true
+      }
+
+      "must not link Read declaration to NS1.0 for a VAT-reg org when Add vehicle details is not completed" in {
+        NotificationTaskListController.allSectionsCompleted(
+          Map(DraftNotification.SectionId.NotifierDetails -> completed, DraftNotification.SectionId.Vehicles -> SectionStatus.Incomplete),
+          userContextFor(NovaUserType.VatRegisteredOrganisation),
+          answersBusinessUse
+        ) mustBe false
+      }
+
+      "must not link Read declaration to NS1.0 for a private individual when Add your address is not completed" in {
+        NotificationTaskListController.allSectionsCompleted(
+          Map(
+            DraftNotification.SectionId.NotifierDetails -> completed,
+            DraftNotification.SectionId.NotifierAddress -> SectionStatus.Incomplete,
+            DraftNotification.SectionId.Vehicles        -> completed
+          ),
+          userContextFor(NovaUserType.PrivateIndividual),
+          baseAnswers.unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
+        ) mustBe false
+      }
+
+      "must not link Read declaration to NS1.0 for an agent without a client when Add purchaser address is not completed" in {
+        NotificationTaskListController.allSectionsCompleted(
+          Map(
+            DraftNotification.SectionId.NotifierDetails  -> completed,
+            DraftNotification.SectionId.PurchaserDetails -> completed,
+            DraftNotification.SectionId.PurchaserAddress -> SectionStatus.NotYetSaved,
+            DraftNotification.SectionId.Vehicles         -> completed
+          ),
+          userContextFor(NovaUserType.Agent),
+          baseAnswers
+        ) mustBe false
+      }
+
+      "must link Read declaration to NS1.0 for a private individual notifying on behalf of a purchaser when every section is completed" in {
+        NotificationTaskListController.allSectionsCompleted(
+          Map(
+            DraftNotification.SectionId.NotifierDetails  -> completed,
+            DraftNotification.SectionId.NotifierAddress  -> completed,
+            DraftNotification.SectionId.PurchaserDetails -> completed,
+            DraftNotification.SectionId.PurchaserAddress -> completed,
+            DraftNotification.SectionId.Vehicles         -> completed
+          ),
+          userContextFor(NovaUserType.PrivateIndividual),
+          baseAnswers.unsafeSet(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.OnBehalfOfPurchaser)
+        ) mustBe true
       }
     }
   }

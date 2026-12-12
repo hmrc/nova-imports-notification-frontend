@@ -598,3 +598,7 @@ GET         /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumb
 POST        /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                        controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.supplierOnSubmit(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber)
 GET         /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                            controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber)
 POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/confirm-details-for-vehicle                                            controllers.vehicledetails.ConfirmVehicleDetailsWithVinController.importOnSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber)
+
+# NS1.0 - Check the notification details
+GET         /notification/:draftId/check-notification-details                                                                                         controllers.submission.CheckNotificationDetailsController.onPageLoad(draftId: DraftId, page: Int ?= 1)
+POST        /notification/:draftId/check-notification-details                                                                                         controllers.submission.CheckNotificationDetailsController.onSubmit(draftId: DraftId)

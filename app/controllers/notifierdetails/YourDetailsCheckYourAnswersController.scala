@@ -21,6 +21,7 @@ import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
 import controllers.routes
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.{NotifierDetailsIndividual, NotifierDetailsOrganisation}
 import models.requests.DataRequest
@@ -75,7 +76,7 @@ class YourDetailsCheckYourAnswersController @Inject() (
             case Right(newVersionId) =>
               sessionRepository
                 .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                .map(_ => Redirect(nextPage(draftId, request.userContext)))
+                .map(_ => Redirect(nextPage(draftId, request.userContext, request.userAnswers)))
             case Left(error) =>
               logger.warn(s"Failed to update 'notifier-details' section for draftId ${draftId.value}: $error")
               Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
@@ -86,12 +87,14 @@ class YourDetailsCheckYourAnswersController @Inject() (
 
 object YourDetailsCheckYourAnswersController {
 
-  def nextPage(draftId: DraftId, userContext: UserContext): play.api.mvc.Call =
-    userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad(draftId)
-      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad(draftId)
-      case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoad(draftId)
-    }
+  def nextPage(draftId: DraftId, userContext: UserContext, answers: UserAnswers): play.api.mvc.Call =
+    CheckNotificationDetailsController
+      .editModeRoute(draftId, answers)
+      .getOrElse(userContext.userType match {
+        case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad(draftId)
+        case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad(draftId)
+        case NovaUserType.Agent                                               => routes.NotificationTaskListController.onPageLoad(draftId)
+      })
 
   def guardPredicate(request: DataRequest[?]): Boolean = {
     val answers     = request.userAnswers

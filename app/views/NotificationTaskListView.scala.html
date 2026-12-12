@@ -22,7 +22,7 @@
     govukTaskList: GovukTaskList
 )
 
-@(draftId: DraftId, traderName: Option[String], vrn: Option[String], client: Option[AgentSelectedClient], sections: Map[String, SectionStatus], showAddYourAddress: Boolean, showAboutThePurchaser: Boolean, sectionLink: Map[String, String])(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, traderName: Option[String], vrn: Option[String], client: Option[AgentSelectedClient], sections: Map[String, SectionStatus], showAddYourAddress: Boolean, showAboutThePurchaser: Boolean, sectionLink: Map[String, String], allSectionsCompleted: Boolean)(implicit request: Request[?], messages: Messages)
 
 @statusFor(sectionId: String) = @{
     sections.get(sectionId) match {
@@ -103,17 +103,29 @@
 
     <h2 class="govuk-heading-m govuk-!-margin-top-5">@messages("notificationTaskList.declaration.heading")</h2>
 
-    <ul class="govuk-task-list">
-        <li class="govuk-task-list__item">
-            <div class="govuk-task-list__name-and-hint">
-                <div>@messages("notificationTaskList.declaration.readDeclaration")</div>
-                <p id="declaration-1-hint" class="govuk-task-list__hint govuk-!-margin-bottom-0">@messages("notificationTaskList.declaration.hint")</p>
-            </div>
-            <div class="govuk-task-list__status govuk-task-list__status--cannot-start-yet" id="declaration-1-status">
-                @messages("notificationTaskList.status.cannotStartYet")
-            </div>
-        </li>
-    </ul>
+    @if(allSectionsCompleted) {
+        @govukTaskList(TaskList(
+            items = List(TaskListItem(
+                title = TaskListItemTitle(content = Text(messages("notificationTaskList.declaration.readDeclaration"))),
+                hint = Some(Hint(content = Text(messages("notificationTaskList.declaration.hint")))),
+                href = Some(submission.routes.CheckNotificationDetailsController.onPageLoad(draftId).url),
+                status = TaskListItemStatus(tag = Some(Tag(content = Text(messages("notificationTaskList.status.notYetStarted")), classes = "govuk-tag--blue")))
+            )),
+            idPrefix = "declaration"
+        ))
+    } else {
+        <ul class="govuk-task-list">
+            <li class="govuk-task-list__item">
+                <div class="govuk-task-list__name-and-hint">
+                    <div>@messages("notificationTaskList.declaration.readDeclaration")</div>
+                    <p id="declaration-1-hint" class="govuk-task-list__hint govuk-!-margin-bottom-0">@messages("notificationTaskList.declaration.hint")</p>
+                </div>
+                <div class="govuk-task-list__status govuk-task-list__status--cannot-start-yet" id="declaration-1-status">
+                    @messages("notificationTaskList.status.cannotStartYet")
+                </div>
+            </li>
+        </ul>
+    }
 
     <div class="govuk-button-group">
         <p class="govuk-body">
