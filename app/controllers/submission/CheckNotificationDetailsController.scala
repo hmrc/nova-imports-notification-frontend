@@ -131,11 +131,14 @@ class CheckNotificationDetailsController @Inject() (
     })
 
   private def buildImportSummaries(importNumbers: Seq[ImportNumber])(implicit request: DataRequest[?]): Seq[ImportSummary] =
-    importNumbers.map { importNumber =>
-      ImportSummary(
+    importNumbers.flatMap { importNumber =>
+      for {
+        importEntryNumber <- request.userAnswers.get(ImportEntryNumberPage(importNumber))
+        importEntryDate   <- request.userAnswers.get(ImportEntryDatePage(importNumber))
+      } yield ImportSummary(
         importNumber = importNumber,
-        importEntryNumber = request.userAnswers.get(ImportEntryNumberPage(importNumber)),
-        importEntryDate = request.userAnswers.get(ImportEntryDatePage(importNumber)),
+        importEntryNumber = importEntryNumber,
+        importEntryDate = importEntryDate,
         numberOfVehicles = vehicleService.countForImport(request.userAnswers, importNumber)
       )
     }

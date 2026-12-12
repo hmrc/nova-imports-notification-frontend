@@ -17,7 +17,7 @@
 package views
 
 import base.SpecBase
-import models.{ImportNumber, ImportSummary, NameDetails, UserAnswers}
+import models.{ImportNumber, ImportSummary, NameDetails, NormalMode, UserAnswers}
 import org.jsoup.Jsoup
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.matchers.must.Matchers
@@ -60,8 +60,7 @@ class CheckNotificationDetailsImportViewSpec extends SpecBase with Matchers with
   val aboutYou: SummaryList          = SummaryListViewModel(rows = EmailAddressSummary.row(testDraftId, answers).toSeq)
   val aboutThePurchaser: SummaryList = SummaryListViewModel(rows = PurchaserNameSummary.row(testDraftId, answers).toSeq)
 
-  val completeImport = ImportSummary(ImportNumber(2), Some("12GB3456ACD789EF21"), Some(LocalDate.of(2026, 4, 10)), 3)
-  val emptyImport    = ImportSummary(ImportNumber(3), None, None, 0)
+  val completeImport = ImportSummary(ImportNumber(2), "12GB3456ACD789EF21", LocalDate.of(2026, 4, 10), 3)
 
   private def render(imports: PageOf[ImportSummary], purchaser: Option[SummaryList] = None): String =
     view(testDraftId, aboutYou, purchaser, imports, pageUrl).toString
@@ -109,12 +108,6 @@ class CheckNotificationDetailsImportViewSpec extends SpecBase with Matchers with
       cellsOfRow(html, 0) mustEqual Seq("12GB3456ACD789EF21", "10/04/2026", "3")
     }
 
-    "must render Not provided for an import with no import entry number or date" in {
-      val html = render(PageOf(Seq(emptyImport), 1, 10, 1))
-
-      cellsOfRow(html, 0) mustEqual Seq("Not provided", "Not provided", "0")
-    }
-
     "must link the import entry number to AVD-IE2.1 for import 2" in {
       val row = Jsoup.parse(render(PageOf(Seq(completeImport), 1, 10, 1))).select("tbody tr").first
 
@@ -128,11 +121,10 @@ class CheckNotificationDetailsImportViewSpec extends SpecBase with Matchers with
       pagination.select("a[aria-label=Page 2]").attr("href") mustEqual pageUrl(2)
     }
 
-    // TODO: update route to AVD-IE6.0 when built
-    "must link Review import entries and vehicles to the landing page" in {
+    "must link Review import entries and vehicles to AVD-IE6.0" in {
       val link = Jsoup.parse(render(PageOf(Seq(completeImport), 1, 10, 1))).select(s"a:contains(${msgs("checkNotificationDetails.reviewImports")})")
 
-      link.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+      link.attr("href") mustEqual controllers.vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
     }
 
     "must post to NS1.0 onSubmit" in {

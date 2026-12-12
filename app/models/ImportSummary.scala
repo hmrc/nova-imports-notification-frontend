@@ -21,8 +21,8 @@ import java.time.format.DateTimeFormatter
 
 final case class ImportSummary(
   importNumber: ImportNumber,
-  importEntryNumber: Option[String],
-  importEntryDate: Option[LocalDate],
+  importEntryNumber: String,
+  importEntryDate: LocalDate,
   numberOfVehicles: Int
 ) {
 

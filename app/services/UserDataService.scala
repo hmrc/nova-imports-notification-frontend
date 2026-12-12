@@ -245,7 +245,8 @@ object UserDataService {
     selfSupplyAnswers.foldLeft(Future.successful(answers)) { case (answersF, (supplierNumber, value)) =>
       answersF.flatMap { a =>
         if userContext.isAgentWithClient then sessionRepository.setPage(a, UseClientDetailsAsSupplierPage(supplierNumber), value)
-        else if notifyingAsSelf then sessionRepository.setPage(a, UsePersonalDetailsAsSupplierPage(supplierNumber), value)
+        else if notifyingAsSelf || userContext.isVatRegisteredOrganisation then
+          sessionRepository.setPage(a, UsePersonalDetailsAsSupplierPage(supplierNumber), value)
         else sessionRepository.setPage(a, UsePurchaserDetailsAsSupplierPage(supplierNumber), value)
       }
     }

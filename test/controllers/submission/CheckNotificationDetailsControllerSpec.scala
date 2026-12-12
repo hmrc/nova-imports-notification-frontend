@@ -201,7 +201,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
                 YourAddressCheckYourAnswersHelper.buildSummaryList(testDraftId, importAnswers)(msgs).rows
             ),
             None,
-            Pager.page(Seq(ImportSummary(importNumber, Some("12GB3456ACD789EF21"), Some(LocalDate.of(2026, 4, 10)), 1)), 1),
+            Pager.page(Seq(ImportSummary(importNumber, "12GB3456ACD789EF21", LocalDate.of(2026, 4, 10), 1)), 1),
             pageNumber => submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId, pageNumber).url
           )(request, msgs).toString
         }

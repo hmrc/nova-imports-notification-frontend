@@ -15,8 +15,7 @@
  *@
 
 @import controllers.submission.routes
-@import java.time.format.DateTimeFormatter
-@import models.ImportSummary
+@import models.{ImportSummary, NormalMode}
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
 @import viewmodels.{PageOf, Pager}
 
@@ -31,12 +30,8 @@
 
 @(draftId: DraftId, aboutYou: SummaryList, aboutThePurchaser: Option[SummaryList], imports: PageOf[ImportSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
 
-@notProvided = @{ messages("checkNotificationDetails.notProvided") }
-
-@dateFormat = @{ DateTimeFormatter.ofPattern("dd/MM/yyyy") }
-
 @importEntryNumber(summary: ImportSummary) = {
-    <a class="govuk-link" href="@controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, summary.importNumber)">@summary.importEntryNumber.getOrElse(notProvided)</a>
+    <a class="govuk-link" href="@controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, summary.importNumber)">@summary.importEntryNumber</a>
 }
 
 @pageTitle = @{
@@ -71,7 +66,7 @@
         rows = imports.items.map { summary =>
             Seq(
                 TableRow(content = HtmlContent(importEntryNumber(summary))),
-                TableRow(content = Text(summary.importEntryDate.map(_.format(dateFormat)).getOrElse(notProvided))),
+                TableRow(content = Text(summary.formattedImportEntryDate)),
                 TableRow(content = Text(summary.numberOfVehicles.toString))
             )
         },
@@ -81,8 +76,7 @@
     @Pager.paginationFor(imports, urlForPage).map(govukPagination(_))
 
     <p class="govuk-body govuk-!-margin-bottom-8">
-        @* TODO: navigate to AVD-IE6.0 when built *@
-        <a class="govuk-link" href="@controllers.routes.LandingPageController.onPageLoadForDraft(draftId).url">@messages("checkNotificationDetails.reviewImports")</a>
+        <a class="govuk-link" href="@controllers.vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)">@messages("checkNotificationDetails.reviewImports")</a>
     </p>
 
     @formHelper(action = routes.CheckNotificationDetailsController.onSubmit(draftId)) {
