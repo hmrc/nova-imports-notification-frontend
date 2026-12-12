@@ -80,10 +80,10 @@ class CheckNotificationDetailsController @Inject() (
   }
 
   private def renderImports(draftId: DraftId, page: Int)(implicit request: DataRequest[?]): Future[Result] = {
-    val importNumbers = Pager.page(importService.inOrder(request.userAnswers).map { case (importNumber, _) => importNumber }, page)
+    val imports = Pager.page(buildImportSummaries(importService.inOrder(request.userAnswers).map { case (importNumber, _) => importNumber }), page)
 
-    if (importNumbers.total > 0 && importNumbers.items.isEmpty)
-      Future.successful(Redirect(routes.CheckNotificationDetailsController.onPageLoad(draftId, importNumbers.totalPages)))
+    if (imports.total > 0 && imports.items.isEmpty)
+      Future.successful(Redirect(routes.CheckNotificationDetailsController.onPageLoad(draftId, imports.totalPages)))
     else
       sessionRepository
         .setPage(request.userAnswers, CheckNotificationDetailsPage, true)
@@ -93,7 +93,7 @@ class CheckNotificationDetailsController @Inject() (
               draftId,
               aboutYou(draftId),
               aboutThePurchaser(draftId),
-              importNumbers.copy(items = buildImportSummaries(importNumbers.items)),
+              imports,
               urlForPage(draftId)
             )
           )

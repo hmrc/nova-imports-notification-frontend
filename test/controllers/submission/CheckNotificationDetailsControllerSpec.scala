@@ -207,6 +207,32 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
         }
       }
 
+      "must leave an import with no import entry date out of the NS1.0 import view for a GET" in {
+        val answers = importAnswers.unsafeSet(ImportEntryNumberPage(ImportNumber(2)), "12GB3456ACD789EF22")
+
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answers), mockSessionRepository(answers))
+
+        running(application) {
+          val request     = FakeRequest(GET, checkNotificationDetailsRoute)
+          val result      = route(application, request).value
+          val view        = application.injector.instanceOf[CheckNotificationDetailsImportView]
+          val msgs        = messages(application)
+          val userContext = UserContext.from(AffinityGroup.Organisation, vatOrganisationEnrolments, answers)
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(
+            testDraftId,
+            SummaryListViewModel(rows =
+              YourDetailsCheckYourAnswersHelper.buildSummaryList(testDraftId, userContext, answers)(msgs).rows ++
+                YourAddressCheckYourAnswersHelper.buildSummaryList(testDraftId, answers)(msgs).rows
+            ),
+            None,
+            Pager.page(Seq(ImportSummary(importNumber, "12GB3456ACD789EF21", LocalDate.of(2026, 4, 10), 1)), 1),
+            pageNumber => submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId, pageNumber).url
+          )(request, msgs).toString
+        }
+      }
+
       "must return OK and the About the purchaser heading for a GET when IQ3.0 was answered on behalf of a purchaser" in {
 
         val answers = privateIndividualAnswers
