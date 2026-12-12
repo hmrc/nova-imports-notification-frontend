@@ -74,6 +74,8 @@ object InitialQuestionsCheckYourAnswersController {
         standardUserAnswersComplete(request.userAnswers)
       case NovaUserType.Agent if request.userContext.isAgentWithoutClient =>
         agentWithoutClientAnswersComplete(request.userAnswers)
+      case NovaUserType.VatRegisteredOrganisation if request.userContext.isDeregisteredOrganisation =>
+        request.userAnswers.get(VehicleFromEuPage).contains(true)
       case NovaUserType.VatRegisteredOrganisation =>
         vatRegisteredOrgAnswersComplete(request.userAnswers)
       case NovaUserType.Agent =>
@@ -107,7 +109,7 @@ object InitialQuestionsCheckYourAnswersController {
   def buildSectionData(userContext: UserContext, answers: UserAnswers): Option[InitialQuestions] =
     answers.get(VehicleFromEuPage).map { vehicleFromEuToNi =>
       userContext.userType match {
-        case NovaUserType.VatRegisteredOrganisation =>
+        case NovaUserType.VatRegisteredOrganisation if !userContext.isDeregisteredOrganisation =>
           InitialQuestions(
             bringingVehicleNI = vehicleFromEuToNi,
             isForBusinessUse = answers.get(VehicleBusinessUsePage),

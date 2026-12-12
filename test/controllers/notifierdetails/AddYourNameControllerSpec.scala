@@ -28,6 +28,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.sections.initialquestions.{BusinessOrPrivatePage, VehicleFromEuPage}
+import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.notifierdetails.{EmailAddressPage, PhoneNumberPage}
 import pages.sections.notifierdetails.NameDetailsPage
 import play.api.inject.bind
@@ -294,6 +295,42 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
         .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
 
       val application = nonVatAgentApplicationBuilder(Some(businessAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, addYourNameRoute)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+      }
+    }
+
+    "must return OK for a deregistered VAT-registered organisation that answered Yes to IQ1.0" in {
+
+      val deregisteredAnswers = emptyUserAnswers
+        .unsafeSet(pages.DraftIdPage, testDraftId)
+        .unsafeSet(NotDeregisteredPage, false)
+        .unsafeSet(VehicleFromEuPage, true)
+
+      val application = applicationBuilderWithVatTrader(Some(deregisteredAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, addYourNameRoute)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual OK
+      }
+    }
+
+    "must redirect to Unauthorised for a VAT-registered organisation that has not answered AYD1.0" in {
+
+      val registeredAnswers = emptyUserAnswers
+        .unsafeSet(pages.DraftIdPage, testDraftId)
+        .unsafeSet(VehicleFromEuPage, true)
+
+      val application = applicationBuilderWithVatTrader(Some(registeredAnswers)).build()
 
       running(application) {
         val request = FakeRequest(GET, addYourNameRoute)

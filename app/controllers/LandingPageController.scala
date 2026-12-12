@@ -83,7 +83,7 @@ class LandingPageController @Inject() (
       case NovaUserType.VatRegisteredOrganisation =>
         notificationSummaryService.getSummaryAndStoreDeregisteredStatus(answers, None).map {
           case Right((summary: NotificationSummary.IndividualOrOrganisation, _)) =>
-            Ok(organisationView(summary.traderName, summary.vrn.getOrElse(""), summary.hasDraftNotifications))
+            Ok(organisationView(summary.traderName, summary.vrn.getOrElse(""), summary.hasDraftNotifications, summary.isDeregistered))
           case Right((other, _)) =>
             logger.warn(s"unexpected notification summary shape for VAT-registered Organisation: $other")
             Redirect(routes.JourneyRecoveryController.onPageLoad())
