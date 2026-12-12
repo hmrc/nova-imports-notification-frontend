@@ -69,7 +69,8 @@ class BeforeYouContinueController @Inject() (
 
   private def render(ctx: UserContext, isAmendment: Boolean, submit: Call)(implicit request: Request[?]): Result = {
     val showIndividualContent =
-      ctx.userType == NovaUserType.PrivateIndividual || ctx.userType == NovaUserType.NonVatOrganisation || ctx.isAgentWithoutClient
+      ctx.userType == NovaUserType.PrivateIndividual || ctx.userType == NovaUserType.NonVatOrganisation || ctx.isAgentWithoutClient ||
+        ctx.isDeregisteredOrganisation
     if showIndividualContent then Ok(individualView(isAmendment, submit)) else Ok(organisationView(isAmendment, submit))
   }
 

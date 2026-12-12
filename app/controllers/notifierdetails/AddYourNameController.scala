@@ -61,6 +61,7 @@ class AddYourNameController @Inject() (
 
     request.userContext match {
       case ctx if ctx.isAgentWithClientNoEnrolments => false
+      case ctx if ctx.isDeregisteredOrganisation    => answers.get(VehicleFromEuPage).contains(true)
       case ctx if ctx.isVatRegisteredOrganisation   =>
         answers.get(AboutYourDetailsPage).isDefined && answers.get(VehicleBusinessUsePage).contains(false)
       case ctx if ctx.isAgentWithClient       => answers.get(AgentClientVehicleBusinessUsePage).contains(false)

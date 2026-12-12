@@ -106,6 +106,48 @@ class LandingPageOrganisationViewSpec extends SpecBase with Matchers with Before
       html must include(msgs("landingPage.organisation.saved.body.has"))
       html must not include msgs("landingPage.organisation.saved.body.empty")
     }
+
+    "must not render the de-registered banner by default" in {
+      val html: String = view(Some(traderName), vrn, hasDraftNotifications = false).toString
+      html must not include "govuk-notification-banner"
+      html must not include msgs("landingPage.organisation.deregistered.banner.heading")
+    }
+
+    "when the organisation is deregistered" - {
+
+      "must render the de-registered banner" in {
+        val html: String = view(Some(traderName), vrn, hasDraftNotifications = false, isDeregistered = true).toString
+        html must include("govuk-notification-banner")
+        html must include(msgs("landingPage.organisation.deregistered.banner.title"))
+        html must include(msgs("landingPage.organisation.deregistered.banner.heading"))
+        html must include(msgs("landingPage.organisation.deregistered.banner.body"))
+      }
+
+      "must not render the update-a-submitted-notification section" in {
+        val html: String = view(Some(traderName), vrn, hasDraftNotifications = false, isDeregistered = true).toString
+        html must not include msgs("landingPage.organisation.update.link")
+        html must not include msgs("landingPage.organisation.update.body")
+        html must not include controllers.introduction.routes.BeforeYouContinueController.onPageLoadAmend().url
+      }
+
+      "must render the create-a-new-notification section" in {
+        val html: String = view(Some(traderName), vrn, hasDraftNotifications = false, isDeregistered = true).toString
+        html must include(msgs("landingPage.organisation.create.link"))
+        html must include(msgs("landingPage.organisation.create.body"))
+      }
+
+      "must render the de-registered saved-notifications message when hasDraftNotifications is true" in {
+        val html: String = view(Some(traderName), vrn, hasDraftNotifications = true, isDeregistered = true).toString
+        html must include(msgs("landingPage.organisation.deregistered.saved.body.has"))
+        html must not include msgs("landingPage.organisation.saved.body.empty")
+      }
+
+      "must render the empty saved-notifications message when hasDraftNotifications is false" in {
+        val html: String = view(Some(traderName), vrn, hasDraftNotifications = false, isDeregistered = true).toString
+        html must include(msgs("landingPage.organisation.saved.body.empty"))
+        html must not include msgs("landingPage.organisation.deregistered.saved.body.has")
+      }
+    }
   }
 
 }

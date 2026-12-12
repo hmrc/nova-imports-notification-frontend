@@ -27,7 +27,8 @@ final case class UserContext(
   notDeregistered: Boolean,
   isAgentWithClientNoEnrolments: Boolean,
   agentHasVatAgentEnrolment: Boolean,
-  isForBusinessUse: Boolean
+  isForBusinessUse: Boolean,
+  answeredVehicleBusinessUse: Boolean = false
 ) {
   def isAgent: Boolean                     = userType == NovaUserType.Agent
   def isAgentWithClient: Boolean           = isAgent && selectedClient.isDefined
@@ -37,6 +38,9 @@ final case class UserContext(
   def isNonVatAgentWithoutClient: Boolean  = isAgentWithoutClient && !agentHasVatAgentEnrolment
 
   def isDeregisteredUser: Boolean = !notDeregistered
+
+  // drafts started before deregistration have a business use answer and stay on the VAT-registered journey
+  def isDeregisteredOrganisation: Boolean = isVatRegisteredOrganisation && isDeregisteredUser && !answeredVehicleBusinessUse
 
   def usesTraderDetails: Boolean = isVatRegisteredOrganisation && isForBusinessUse
 }
@@ -59,7 +63,8 @@ object UserContext {
       isAgentWithClientNoEnrolments =
         affinityGroup == AffinityGroup.Agent && selectedClient.isDefined && !enrolments.enrolments.exists(_.isActivated),
       agentHasVatAgentEnrolment = affinityGroup == AffinityGroup.Agent && enrolments.getEnrolment("HMCE-VAT-AGNT").exists(_.isActivated),
-      isForBusinessUse = userAnswers.get(VehicleBusinessUsePage).getOrElse(false)
+      isForBusinessUse = userAnswers.get(VehicleBusinessUsePage).getOrElse(false),
+      answeredVehicleBusinessUse = userAnswers.get(VehicleBusinessUsePage).isDefined
     )
 
   val agentMustHaveClient: UserContext => Boolean =

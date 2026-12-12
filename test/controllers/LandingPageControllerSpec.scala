@@ -354,6 +354,26 @@ class LandingPageControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
+      "for a deregistered VAT-registered Organisation renders LP2.1 with the de-registered banner and no update link" in {
+        given application: Application =
+          applicationWith(classOf[FakeVatTraderIdentifierAction], stubConnector(deregisteredSummary))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, landingPageRoute)
+
+          val result = route(application, request).value
+          val body   = contentAsString(result)
+
+          status(result) mustEqual OK
+          body must include("You are de-registered for VAT")
+          body must include("VAT registration number: GB000000000")
+          body must include("Create a new notification")
+          body must include(startUrl)
+          body must not include "Update a submitted notification"
+          body must include("You do not have a saved notification")
+        }
+      }
+
       "for a VAT-registered Organisation saves the deregistered status from the summary into the session" in {
         val sessionRepo                = mockSessionRepository
         given application: Application =

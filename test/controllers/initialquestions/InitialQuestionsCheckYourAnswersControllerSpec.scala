@@ -22,12 +22,13 @@ import connectors.{NovaImportsBackendConnector, UpdateSectionError}
 import controllers.actions.*
 import controllers.{initialquestions, routes}
 import models.responses.CreateDraftResponse
-import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, UserAnswers}
+import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, UserAnswers, UserContext}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.*
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
+import pages.sections.introduction.NotDeregisteredPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -55,6 +56,11 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
     .set(DraftIdPage, DraftId(draftId))
     .success
     .value
+
+  private val deregisteredOrgUserAnswers = emptyUserAnswers
+    .unsafeSet(NotDeregisteredPage, false)
+    .unsafeSet(VehicleFromEuPage, true)
+    .unsafeSet(DraftIdPage, DraftId(draftId))
 
   private val individualUserAnswers = emptyUserAnswers
     .set(VehicleFromEuPage, true)
@@ -192,6 +198,23 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           body must include("Check your answers")
           body must include("whether this notification is for a vehicle brought into Northern Ireland from an EU country")
           body must include("Have you brought a vehicle into the UK for business use?")
+        }
+      }
+
+      "for a deregistered VatRegisteredOrganisation who has only answered IQ1.0 must return OK and render the IQ1.0 row only" in {
+        given application: Application =
+          applicationForPageLoad(classOf[FakeVatTraderIdentifierAction], Some(deregisteredOrgUserAnswers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, initialQuestionsCyaRoute)
+
+          val result = route(application, request).value
+          val body   = contentAsString(result)
+
+          status(result) mustEqual OK
+          body must include("whether this notification is for a vehicle brought into Northern Ireland from an EU country")
+          body must not include "Have you brought a vehicle into the UK for business use?"
         }
       }
 
@@ -406,6 +429,23 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         }
       }
 
+      "when succeeds must redirect to the notification task list for a deregistered VatRegisteredOrganisation" in {
+        val connector = connectorWithSuccessfulSubmit()
+
+        given application: Application =
+          applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(deregisteredOrgUserAnswers), connector)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(POST, initialQuestionsCyaRoute)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
       "when succeeds must redirect to the notification task list for an Agent with a selected client" in {
         val connector = connectorWithSuccessfulSubmit()
 
@@ -537,6 +577,36 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         }
       }
 
+    }
+
+    "buildSectionData" - {
+
+      def orgContext(notDeregistered: Boolean): UserContext =
+        UserContext(
+          userType = NovaUserType.VatRegisteredOrganisation,
+          selectedClient = None,
+          notDeregistered = notDeregistered,
+          isAgentWithClientNoEnrolments = false,
+          agentHasVatAgentEnrolment = false,
+          isForBusinessUse = false
+        )
+
+      "must mark a deregistered VatRegisteredOrganisation as deregistered" in {
+        val section =
+          InitialQuestionsCheckYourAnswersController.buildSectionData(orgContext(notDeregistered = false), deregisteredOrgUserAnswers).value
+
+        section.deregistered mustBe true
+        section.currentlyRegistered mustBe false
+        section.bringingVehicleBusinessNeeded mustBe false
+      }
+
+      "must keep the registered mapping for a VatRegisteredOrganisation that is not deregistered" in {
+        val section = InitialQuestionsCheckYourAnswersController.buildSectionData(orgContext(notDeregistered = true), orgUserAnswers).value
+
+        section.deregistered mustBe false
+        section.currentlyRegistered mustBe true
+        section.bringingVehicleBusinessNeeded mustBe true
+      }
     }
   }
 }

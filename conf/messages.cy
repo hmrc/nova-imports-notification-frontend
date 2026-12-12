@@ -121,6 +121,16 @@ landingPage.organisation.saved.heading = Rheoli hysbysiad sydd wedi’i gadw
 landingPage.organisation.saved.body.empty = Nid oes gennych hysbysiad wedi’i gadw
 landingPage.organisation.saved.body.has = Gweld, parhau neu ddileu hysbysiad rydych wedi’i ddechrau ond heb ei gyflwyno eto
 
+#########################################################
+# LP2.1 - Landing page for Organisations - Deregistered #
+#########################################################
+# TODO: Welsh translations to be supplied by content team.
+
+landingPage.organisation.deregistered.banner.title = Pwysig
+landingPage.organisation.deregistered.banner.heading = You are de-registered for VAT
+landingPage.organisation.deregistered.banner.body = You can only create new notifications as a non-VAT registered business or private individual. You cannot update notifications you’ve already submitted. You may need to pay before a vehicle can be registered and licensed with the DVLA.
+landingPage.organisation.deregistered.saved.body.has = View, continue or delete a notification you’ve started but not yet submitted. This can only be a notification for a vehicle bought before your VAT de-registration date
+
 ################################################################
 # LP3.0 - Landing page for Agent with no selected client       #
 ################################################################
