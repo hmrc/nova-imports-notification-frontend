@@ -58,32 +58,52 @@ country.SE = Sweden
 country.SI = Slofenia
 country.SK = Slofacia
 
+#########################################################
+# BY1.0 - Before you continue  - Individual             #
+#########################################################
+
+beforeYouContinue.title = Cyn i chi barhau
+beforeYouContinue.heading = Cyn i chi barhau
+beforeYouContinue.body.1 = I ddefnyddio’r gwasanaeth hwn, mae angen yr wybodaeth ganlynol arnoch.
+beforeYouContinue.vehicle.body = Ar gyfer pob cerbyd, bydd angen y canlynol arnoch:
+beforeYouContinue.vehicle.list.1 = rhif Adnabod y Cerbyd (VIN)
+beforeYouContinue.vehicle.list.2 = rhif cofrestru presennol y cerbyd
+beforeYouContinue.vehicle.list.3 = rhif cofnod mewnforio
+beforeYouContinue.vehicle.list.4 = y dyddiad cyrhaeddodd y cerbyd y DU
+beforeYouContinue.vehicle.list.5 = milltiroedd
+beforeYouContinue.vehicle.list.6 = cyfanswm y pris a dalwyd
+beforeYouContinue.supplier.body = Ar gyfer pob cyflenwr cerbydau, bydd angen y canlynol arnoch:
+beforeYouContinue.supplier.list.1 = yr enw a chyfeiriad
+beforeYouContinue.supplier.list.2 = rhif cofrestru TAW
+beforeYouContinue.updating.heading = Diweddaru hysbysiad sydd eisoes wedi’i gyflwyno
+beforeYouContinue.updating.body.1 = Mae’n rhaid i chi greu a chyflwyno hysbysiad newydd i gymryd lle’r un rydych eisoes wedi’i gyflwyno.
+beforeYouContinue.updating.body.2 = Mae angen cyfeirnod yr hysbysiad arnoch. Gallwch ddod o hyd i hyn yn y neges a anfonwyd gennym ar ôl i chi gyflwyno’r hysbysiad.
 
 ######################################################
 # BY2.0 - Before you continue - Organisation and Agent  #
 ######################################################
 
-beforeYouContinueOrg.title = Before you continue
-beforeYouContinueOrg.heading = Before you continue
-beforeYouContinueOrg.body.1 = To use this service, you need the following information.
-beforeYouContinueOrg.vehicle.body = For each vehicle, you need:
-beforeYouContinueOrg.vehicle.list.1 = Vehicle Identification Number (VIN)
-beforeYouContinueOrg.vehicle.list.2 = current vehicle registration number
-beforeYouContinueOrg.vehicle.list.3 = import entry number, if applicable (for each import entry)
-beforeYouContinueOrg.vehicle.list.4 = date the vehicle arrived in the UK
-beforeYouContinueOrg.vehicle.list.5 = mileage
-beforeYouContinueOrg.vehicle.list.6 = total price paid
-beforeYouContinueOrg.supplier.body = For each vehicle supplier, you need:
-beforeYouContinueOrg.supplier.list.1 = the name and address
-beforeYouContinueOrg.supplier.list.2 = VAT registration number (if applicable)
-beforeYouContinueOrg.updating.heading = Updating vehicle notifications
-beforeYouContinueOrg.updating.body.1 = To update a notification, you need to create and submit a new one to replace your previous submission.
-beforeYouContinueOrg.updating.body.2 = You need the notification reference. You can find this in the message we sent after you submitted.
-beforeYouContinueOrg.multiple.heading = Notifying for multiple vehicles
-beforeYouContinueOrg.multiple.body.1 = If you’re completing notifications for multiple vehicles brought into the UK, you do not need to enter details for each vehicle one by one.
-beforeYouContinueOrg.multiple.body.2 = You can use a vehicle spreadsheet to enter details for up to 100 vehicles, then upload the completed spreadsheet with your notification.
-beforeYouContinueOrg.multiple.link.text = Find the spreadsheet (opens in new tab)
-beforeYouContinueOrg.multiple.body.3 = you need for the type of vehicles you’ve brought into the UK.
+beforeYouContinueOrg.title = Cyn i chi barhau
+beforeYouContinueOrg.heading = Cyn i chi barhau
+beforeYouContinueOrg.body.1 = I ddefnyddio’r gwasanaeth hwn, mae angen yr wybodaeth ganlynol arnoch.
+beforeYouContinueOrg.vehicle.body = Ar gyfer pob cerbyd, bydd angen y canlynol arnoch:
+beforeYouContinueOrg.vehicle.list.1 = rhif Adnabod y Cerbyd (VIN)
+beforeYouContinueOrg.vehicle.list.2 = rhif cofrestru presennol y cerbyd
+beforeYouContinueOrg.vehicle.list.3 = rhif cofnod mewnforio
+beforeYouContinueOrg.vehicle.list.4 = y dyddiad cyrhaeddodd y cerbyd y DU
+beforeYouContinueOrg.vehicle.list.5 = milltiroedd
+beforeYouContinueOrg.vehicle.list.6 = cyfanswm y pris a dalwyd
+beforeYouContinueOrg.supplier.body = Ar gyfer pob cyflenwr cerbydau, bydd angen y canlynol arnoch:
+beforeYouContinueOrg.supplier.list.1 = yr enw a chyfeiriad
+beforeYouContinueOrg.supplier.list.2 = rhif cofrestru TAW
+beforeYouContinueOrg.updating.heading = Diweddaru hysbysiad sydd eisoes wedi’i gyflwyno
+beforeYouContinueOrg.updating.body.1 = Mae’n rhaid i chi greu a chyflwyno hysbysiad newydd i gymryd lle’r un rydych eisoes wedi’i gyflwyno.
+beforeYouContinueOrg.updating.body.2 = Mae angen cyfeirnod yr hysbysiad arnoch. Gallwch ddod o hyd i hyn yn y neges a anfonwyd gennym ar ôl i chi gyflwyno’r hysbysiad.
+beforeYouContinueOrg.multiple.heading = Hysbysu ar gyfer mwy nag un cerbyd
+beforeYouContinueOrg.multiple.body.1 = Nid oes angen i chi ychwanegu manylion ar gyfer pob cerbyd fesul un.
+beforeYouContinueOrg.multiple.body.2 = Gallwch ddefnyddio taenlen cerbydau i ychwanegu manylion ar gyfer hyd at 100 o gerbydau mewn un hysbysiad. Uwchlwytho’r daenlen wedi’i llenwi gyda’ch hysbysiad.
+beforeYouContinueOrg.multiple.link.text = Dewch o hyd i’r daenlen (yn agor tab newydd)
+beforeYouContinueOrg.multiple.body.3 = y mae’n rhaid i chi ei lawrlwytho a’i defnyddio ar gyfer yr un math o gerbydau.
 
 ######################################################
 # LPs - Landing page common information              #
