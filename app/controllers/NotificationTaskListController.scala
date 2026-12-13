@@ -19,12 +19,14 @@ package controllers
 import com.google.inject.Inject
 import connectors.{GetDraftNotificationError, GetFileUploadSummaryError, NovaImportsBackendConnector}
 import controllers.actions.Actions
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import models.DraftNotification.SectionId
 import models.requests.DataRequest
 import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, NormalMode, NotificationSummary, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, SectionStatus, UserAnswers, UserContext}
 import pages.NotificationTaskListPage
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
+import pages.sections.submission.CheckNotificationDetailsPage
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import repositories.SessionRepository
@@ -59,8 +61,13 @@ class NotificationTaskListController @Inject() (
 
         for {
           vehiclesUploadUrl <- vehiclesUploadOverride(draftId, request.userContext)
-          flagged           <- Future.fromTry(answers.set(NotificationTaskListPage, true))
-          _                 <- sessionRepository.set(flagged)
+          flagged           <- Future.fromTry(
+                       answers
+                         .set(NotificationTaskListPage, true)
+                         .flatMap(_.remove(CheckNotificationDetailsPage))
+                         .flatMap(CheckNotificationDetailsController.removeImportAndSupplierEditMode)
+                     )
+          _ <- sessionRepository.set(flagged)
         } yield Ok(
           view(
             draftId,
@@ -70,7 +77,8 @@ class NotificationTaskListController @Inject() (
             sections,
             showAddYourAddress(request.userContext, flagged),
             showAboutThePurchaser(request.userContext, flagged),
-            vehiclesUploadUrl.fold(sectionLink)(url => sectionLink.updated(SectionId.Vehicles, url))
+            vehiclesUploadUrl.fold(sectionLink)(url => sectionLink.updated(SectionId.Vehicles, url)),
+            allSectionsCompleted(sections, request.userContext, flagged)
           )
         )
       }
@@ -157,6 +165,14 @@ object NotificationTaskListController {
         answers.get(NotifyingAsPurchaserPage).contains(PurchaserOrOnBehalf.OnBehalfOfPurchaser)
       case NovaUserType.VatRegisteredOrganisation => false
     }
+
+  def allSectionsCompleted(sections: Map[String, SectionStatus], userContext: UserContext, answers: UserAnswers): Boolean = {
+    val addressSection    = if (showAddYourAddress(userContext, answers)) Seq(SectionId.NotifierAddress) else Nil
+    val purchaserSections = if (showAboutThePurchaser(userContext, answers)) Seq(SectionId.PurchaserDetails, SectionId.PurchaserAddress) else Nil
+
+    (Seq(SectionId.NotifierDetails, SectionId.Vehicles) ++ addressSection ++ purchaserSections)
+      .forall(sections.get(_).contains(SectionStatus.Completed))
+  }
 
   def determineSectionLink(
     draftId: DraftId,

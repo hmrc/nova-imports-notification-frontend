@@ -88,11 +88,11 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
         Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
       }
 
-      def navigateToNextPage(newVersionId: Long) = {
-        sessionRepository
-          .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-          .map(_ => Redirect(nextPage(draftId, supplierNumber)))
-      }
+      def navigateToNextPage(newVersionId: Long) =
+        for {
+          editModeOff <- Future.fromTry(request.userAnswers.remove(SupplierEditModePage(supplierNumber)))
+          _           <- sessionRepository.setPage(editModeOff, DraftVersionIdPage, newVersionId)
+        } yield Redirect(nextPage(draftId, supplierNumber, request.userAnswers))
 
       submissionIDs match {
         case None =>
@@ -113,7 +113,7 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
                 sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, selfSupplierNewVersionId).flatMap { _ =>
                   if (selfSupply) {
-                    Future.successful(Redirect(nextPage(draftId, supplierNumber)))
+                    navigateToNextPage(selfSupplierNewVersionId)
                   } else {
                     // Save SupplierDetails if the self supply is false
                     buildSupplierDetailsSectionData(request.userAnswers, supplierNumber) match {
@@ -179,8 +179,10 @@ class SupplierDetailsCheckYourAnswersController @Inject() (
 
 object SupplierDetailsCheckYourAnswersController {
 
-  def nextPage(draftId: DraftId, supplierNumber: SupplierNumber): play.api.mvc.Call =
-    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)
+  def nextPage(draftId: DraftId, supplierNumber: SupplierNumber, answers: UserAnswers): play.api.mvc.Call =
+    if (answers.get(SupplierEditModePage(supplierNumber)).contains(true))
+      controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(draftId)
+    else controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)
 
   def guardPredicate(supplierService: SupplierService, supplierNumber: SupplierNumber)(request: DataRequest[?]): Boolean = {
     val answers = request.userAnswers

@@ -21,6 +21,7 @@ import connectors.NovaImportsBackendConnector
 import controllers.BaseController
 import controllers.actions.*
 import controllers.routes
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import models.draftsections.{PurchaserDetailsBusiness, PurchaserDetailsIndividual}
 import models.requests.DataRequest
@@ -74,7 +75,7 @@ class PurchaserDetailsCheckYourAnswersController @Inject() (
             case Right(newVersionId) =>
               sessionRepository
                 .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                .map(_ => Redirect(nextPage(draftId, request.userContext)))
+                .map(_ => Redirect(nextPage(draftId, request.userContext, request.userAnswers)))
             case Left(error) =>
               logger.warn(s"Failed to update 'purchaser-details' section for draftId ${draftId.value}: $error")
               Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
@@ -85,13 +86,15 @@ class PurchaserDetailsCheckYourAnswersController @Inject() (
 
 object PurchaserDetailsCheckYourAnswersController {
 
-  def nextPage(draftId: DraftId, userContext: UserContext): play.api.mvc.Call =
-    userContext.userType match {
-      case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad(draftId)
-      case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad(draftId)
-      case NovaUserType.Agent if userContext.isAgentWithoutClient           => routes.NotificationTaskListController.onPageLoad(draftId)
-      case _                                                                => routes.LandingPageController.onPageLoadForDraft(draftId)
-    }
+  def nextPage(draftId: DraftId, userContext: UserContext, answers: UserAnswers): play.api.mvc.Call =
+    CheckNotificationDetailsController
+      .editModeRoute(draftId, answers)
+      .getOrElse(userContext.userType match {
+        case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad(draftId)
+        case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad(draftId)
+        case NovaUserType.Agent if userContext.isAgentWithoutClient           => routes.NotificationTaskListController.onPageLoad(draftId)
+        case _                                                                => routes.LandingPageController.onPageLoadForDraft(draftId)
+      })
 
   // Purchaser details only apply when notifying on behalf of a purchaser, so a VAT-registered
   // organisation never reaches this screen. The data guard checks only the immediately preceding

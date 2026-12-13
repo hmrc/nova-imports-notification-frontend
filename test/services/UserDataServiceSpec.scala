@@ -568,6 +568,17 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       result.get(UsePersonalDetailsAsSupplierPage(SupplierNumber(1))) mustBe None
     }
 
+    "must rehydrate UsePersonalDetailsAsSupplierPage (notifier details) for a VAT-reg org when self-supplying" in {
+      val draft =
+        draftWith(Map("supplier/1/self-supply" -> DraftNotificationSection(Some(Json.obj("areYouSelfSupplying" -> true)))))
+      val result = UserDataService
+        .storeSupplierSelfSupplyPages(draft, emptyUserAnswers, stubSessionRepository(), contextFor(userType = NovaUserType.VatRegisteredOrganisation))
+        .futureValue
+
+      result.get(UsePersonalDetailsAsSupplierPage(SupplierNumber(1))) mustBe Some(true)
+      result.get(UsePurchaserDetailsAsSupplierPage(SupplierNumber(1))) mustBe None
+    }
+
     "must ignore the fixed SectionId.SupplierSelfSupply key, which never appears in a real draft" in {
       val draft  = draftWith(Map(SectionId.SupplierSelfSupply -> DraftNotificationSection(Some(Json.obj("areYouSelfSupplying" -> true)))))
       val result = UserDataService.storeSupplierSelfSupplyPages(draft, selfNotifyingAnswers, stubSessionRepository(), contextFor()).futureValue
