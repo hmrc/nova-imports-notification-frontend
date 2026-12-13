@@ -23,6 +23,8 @@ date.error.day = Diwrnod
 date.error.month = Mis
 date.error.year = Blwyddyn
 
+error.title.prefix = Gwall:
+
 ####################
 # EU Country Names #
 ####################
@@ -56,32 +58,52 @@ country.SE = Sweden
 country.SI = Slofenia
 country.SK = Slofacia
 
+#########################################################
+# BY1.0 - Before you continue  - Individual             #
+#########################################################
+
+beforeYouContinue.title = Cyn i chi barhau
+beforeYouContinue.heading = Cyn i chi barhau
+beforeYouContinue.body.1 = I ddefnyddio’r gwasanaeth hwn, mae angen yr wybodaeth ganlynol arnoch.
+beforeYouContinue.vehicle.body = Ar gyfer pob cerbyd, bydd angen y canlynol arnoch:
+beforeYouContinue.vehicle.list.1 = rhif Adnabod y Cerbyd (VIN)
+beforeYouContinue.vehicle.list.2 = rhif cofrestru presennol y cerbyd
+beforeYouContinue.vehicle.list.3 = rhif cofnod mewnforio
+beforeYouContinue.vehicle.list.4 = y dyddiad cyrhaeddodd y cerbyd y DU
+beforeYouContinue.vehicle.list.5 = milltiroedd
+beforeYouContinue.vehicle.list.6 = cyfanswm y pris a dalwyd
+beforeYouContinue.supplier.body = Ar gyfer pob cyflenwr cerbydau, bydd angen y canlynol arnoch:
+beforeYouContinue.supplier.list.1 = yr enw a chyfeiriad
+beforeYouContinue.supplier.list.2 = rhif cofrestru TAW
+beforeYouContinue.updating.heading = Diweddaru hysbysiad sydd eisoes wedi’i gyflwyno
+beforeYouContinue.updating.body.1 = Mae’n rhaid i chi greu a chyflwyno hysbysiad newydd i gymryd lle’r un rydych eisoes wedi’i gyflwyno.
+beforeYouContinue.updating.body.2 = Mae angen cyfeirnod yr hysbysiad arnoch. Gallwch ddod o hyd i hyn yn y neges a anfonwyd gennym ar ôl i chi gyflwyno’r hysbysiad.
 
 ######################################################
 # BY2.0 - Before you continue - Organisation and Agent  #
 ######################################################
 
-beforeYouContinueOrg.title = Before you continue
-beforeYouContinueOrg.heading = Before you continue
-beforeYouContinueOrg.body.1 = To use this service, you need the following information.
-beforeYouContinueOrg.vehicle.body = For each vehicle, you need:
-beforeYouContinueOrg.vehicle.list.1 = Vehicle Identification Number (VIN)
-beforeYouContinueOrg.vehicle.list.2 = current vehicle registration number
-beforeYouContinueOrg.vehicle.list.3 = import entry number, if applicable (for each import entry)
-beforeYouContinueOrg.vehicle.list.4 = date the vehicle arrived in the UK
-beforeYouContinueOrg.vehicle.list.5 = mileage
-beforeYouContinueOrg.vehicle.list.6 = total price paid
-beforeYouContinueOrg.supplier.body = For each vehicle supplier, you need:
-beforeYouContinueOrg.supplier.list.1 = the name and address
-beforeYouContinueOrg.supplier.list.2 = VAT registration number (if applicable)
-beforeYouContinueOrg.updating.heading = Updating vehicle notifications
-beforeYouContinueOrg.updating.body.1 = To update a notification, you need to create and submit a new one to replace your previous submission.
-beforeYouContinueOrg.updating.body.2 = You need the notification reference. You can find this in the message we sent after you submitted.
-beforeYouContinueOrg.multiple.heading = Notifying for multiple vehicles
-beforeYouContinueOrg.multiple.body.1 = If you’re completing notifications for multiple vehicles brought into the UK, you do not need to enter details for each vehicle one by one.
-beforeYouContinueOrg.multiple.body.2 = You can use a vehicle spreadsheet to enter details for up to 100 vehicles, then upload the completed spreadsheet with your notification.
-beforeYouContinueOrg.multiple.link.text = Find the spreadsheet (opens in new tab)
-beforeYouContinueOrg.multiple.body.3 = you need for the type of vehicles you’ve brought into the UK.
+beforeYouContinueOrg.title = Cyn i chi barhau
+beforeYouContinueOrg.heading = Cyn i chi barhau
+beforeYouContinueOrg.body.1 = I ddefnyddio’r gwasanaeth hwn, mae angen yr wybodaeth ganlynol arnoch.
+beforeYouContinueOrg.vehicle.body = Ar gyfer pob cerbyd, bydd angen y canlynol arnoch:
+beforeYouContinueOrg.vehicle.list.1 = rhif Adnabod y Cerbyd (VIN)
+beforeYouContinueOrg.vehicle.list.2 = rhif cofrestru presennol y cerbyd
+beforeYouContinueOrg.vehicle.list.3 = rhif cofnod mewnforio
+beforeYouContinueOrg.vehicle.list.4 = y dyddiad cyrhaeddodd y cerbyd y DU
+beforeYouContinueOrg.vehicle.list.5 = milltiroedd
+beforeYouContinueOrg.vehicle.list.6 = cyfanswm y pris a dalwyd
+beforeYouContinueOrg.supplier.body = Ar gyfer pob cyflenwr cerbydau, bydd angen y canlynol arnoch:
+beforeYouContinueOrg.supplier.list.1 = yr enw a chyfeiriad
+beforeYouContinueOrg.supplier.list.2 = rhif cofrestru TAW
+beforeYouContinueOrg.updating.heading = Diweddaru hysbysiad sydd eisoes wedi’i gyflwyno
+beforeYouContinueOrg.updating.body.1 = Mae’n rhaid i chi greu a chyflwyno hysbysiad newydd i gymryd lle’r un rydych eisoes wedi’i gyflwyno.
+beforeYouContinueOrg.updating.body.2 = Mae angen cyfeirnod yr hysbysiad arnoch. Gallwch ddod o hyd i hyn yn y neges a anfonwyd gennym ar ôl i chi gyflwyno’r hysbysiad.
+beforeYouContinueOrg.multiple.heading = Hysbysu ar gyfer mwy nag un cerbyd
+beforeYouContinueOrg.multiple.body.1 = Nid oes angen i chi ychwanegu manylion ar gyfer pob cerbyd fesul un.
+beforeYouContinueOrg.multiple.body.2 = Gallwch ddefnyddio taenlen cerbydau i ychwanegu manylion ar gyfer hyd at 100 o gerbydau mewn un hysbysiad. Uwchlwytho’r daenlen wedi’i llenwi gyda’ch hysbysiad.
+beforeYouContinueOrg.multiple.link.text = Dewch o hyd i’r daenlen (yn agor tab newydd)
+beforeYouContinueOrg.multiple.body.3 = y mae’n rhaid i chi ei lawrlwytho a’i defnyddio ar gyfer yr un math o gerbydau.
 
 ######################################################
 # LPs - Landing page common information              #
@@ -145,11 +167,10 @@ landingPage.agent.clients.body = Gweld, chwilio, dileu neu ddewis cleient i weit
 landingPage.agent.client.heading = Hysbysu ar ran
 landingPage.agent.client.change = Newid cleient
 
-# TODO: Welsh translations to be supplied by content team.
-landingPage.agent.client.change.hidden = change client selected
-landingPage.agent.client.deselect = Deselect
-landingPage.agent.client.deselect.hidden = deselect client
-landingPage.agent.client.vrn = VAT registration number
+landingPage.agent.client.change.hidden = wedi’i ddewis
+landingPage.agent.client.deselect = Dad-ddewis
+landingPage.agent.client.deselect.hidden = cleient
+landingPage.agent.client.vrn = Rhif cofrestru TAW
 
 ##########################################
 # VS1.0 - View saved notifications       #
@@ -189,11 +210,10 @@ deleteSavedNotification.error.required = Select yes if you want to delete this n
 #######################################################
 # DN2.0 - Delete current notification                 #
 #######################################################
-# TODO: Welsh translations to be supplied by content team.
-deleteCurrentNotification.title = Are you sure you want to delete this notification?
-deleteCurrentNotification.heading = Are you sure you want to delete this notification?
-deleteCurrentNotification.paragraph = You’ll lose all the details for this notification.
-deleteCurrentNotification.error.required = Select yes if you want to delete this notification
+deleteCurrentNotification.title = Ydych chi’n siŵr eich bod am ddileu’r hysbysiad hwn?
+deleteCurrentNotification.heading = Ydych chi’n siŵr eich bod am ddileu’r hysbysiad hwn?
+deleteCurrentNotification.paragraph = Byddwch yn colli’r holl fanylion ar gyfer yr hysbysiad hwn.
+deleteCurrentNotification.error.required = Dewiswch ‘Iawn’ os ydych am ddileu’r hysbysiad hwn
 
 #######################################
 # DV1.0 - Delete vehicle confirmation #
@@ -330,11 +350,10 @@ addressLookup.error.line1Required = Enter address line 1, typically the building
 addressLookup.error.line2Required = Enter address line 2
 addressLookup.error.townRequired = Enter address line 4
 addressLookup.error.countryRequired = Enter a country
-# TODO: Welsh translation to be supplied by content team (AYA1.1a content update - "Enter" wording).
-addressLookup.error.countryPickerRequired = Enter the country or territory of your address
-addressLookup.countryPicker.title = Dewiswch eich gwlad neu diriogaeth
-addressLookup.countryPicker.heading = Dewiswch eich gwlad neu diriogaeth
-addressLookup.countryPicker.countryLabel = Select country or territory
+addressLookup.error.countryPickerRequired = Nodwch y wlad neu’r diriogaeth ar gyfer eich cyfeiriad
+addressLookup.countryPicker.title = Nodwch y wlad neu’r diriogaeth ar gyfer eich cyfeiriad
+addressLookup.countryPicker.heading = Nodwch y wlad neu’r diriogaeth ar gyfer eich cyfeiriad
+addressLookup.countryPicker.countryLabel = Dewiswch wlad neu diriogaeth
 
 ###############################################################################
 # Address lookup (ALF) labels for the supplier journey (AVD-S5.1a - AVD-S6.3) #
@@ -1156,7 +1175,7 @@ addVehicleDetailsWithSuppliers.inset.limit = You have added the maximum of 100 v
 
 noVehicleDates.title = Os nad oes gennych y dyddiadau ar gyfer y cerbyd
 noVehicleDates.heading = Os nad oes gennych y dyddiadau ar gyfer y cerbyd
-noVehicleDates.caption = Ychwanegwch fanylion cerbyd
+noVehicleDates.caption = Ychwanegu manylion y cerbyd
 noVehicleDates.paragraph.1 = Ni allwch barhau â’r hysbysiad hwn ar-lein.
 noVehicleDates.paragraph.2 = Cysylltwch ag {0}.
 noVehicleDates.link.text = Uned Trafnidiaeth Bersonol CThEF
@@ -1200,11 +1219,11 @@ dateOfFirstRegistration.error.future = Mae’n rhaid i’r dyddiad y cafodd y ce
 # AVD5.2 - Add vehicle details 5.2: Country of first registration        #
 ##########################################################################
 
-countryOfFirstRegistration.title = Enter the country where the vehicle was first registered
-countryOfFirstRegistration.heading = Enter the country where the vehicle was first registered
-countryOfFirstRegistration.caption = Add vehicle details
-countryOfFirstRegistration.hint = You can find this in the vehicle log book
-countryOfFirstRegistration.error.required = Enter the country where the vehicle was first registered
+countryOfFirstRegistration.title = Nodwch y wlad lle y cafodd y cerbyd ei gofrestru am y tro cyntaf
+countryOfFirstRegistration.heading = Nodwch y wlad lle y cafodd y cerbyd ei gofrestru am y tro cyntaf
+countryOfFirstRegistration.caption = Ychwanegu manylion y cerbyd
+countryOfFirstRegistration.hint = Mae’r wybodaeth hon i’w gweld yn llyfr log y cerbyd
+countryOfFirstRegistration.error.required = Nodwch y wlad lle y cafodd y cerbyd ei gofrestru am y tro cyntaf
 
 #####################################################
 # AVD8.0 - Add vehicle details 8.0: Vehicle type    #
@@ -1253,9 +1272,9 @@ supplierVatRegistrationDetails.title = Nodwch fanylion cofrestru TAW y cyflenwr
 supplierVatRegistrationDetails.heading = Nodwch fanylion cofrestru TAW y cyflenwr
 supplierVatRegistrationDetails.caption = Ychwanegu manylion y cerbyd
 supplierVatRegistrationDetails.paragraph.1 = Mae’n rhaid i chi nodi’r wlad lle mae’r cyflenwr wedi’i gofrestru ar gyfer TAW a’r rhif cofrestru TAW. Gallwch ddod o hyd i’r manylion hyn ar anfoneb y cyflenwr.
-supplierVatRegistrationDetails.paragraph.2 = The VAT registration number is usually numbers only, sometimes with a 2‑letter country code at the start. For example, 123456789 or DE123456789.
 supplierVatRegistrationDetails.label.country = Gwlad cofrestru TAW
 supplierVatRegistrationDetails.label.vatNumber = Rhif cofrestru TAW
+supplierVatRegistrationDetails.hint.vatNumber = Nodwch fel y dangosir ar anfoneb y cyflenwr. Peidiwch â chynnwys cod y wlad 2 lythyren ar y dechrau
 supplierVatRegistrationDetails.country.error.required = Nodwch y wlad lle mae’r cyflenwr wedi’i TAW gofrestru
 supplierVatRegistrationDetails.vatNumber.error.required = Nodwch rif cofrestru TAW y cyflenwr
 supplierVatRegistrationDetails.checkYourAnswersLabel = Manylion cofrestru TAW y cyflenwr
@@ -1673,20 +1692,18 @@ uploadVehicleSpreadsheetConfirm.error.required = Select yes if you want to uploa
 ##################################################################
 # UVS5.1 - Are you sure you want to update this vehicle spreadsheet #
 ##################################################################
-# TODO: Welsh translations to be supplied by content team.
-updateVehicleSpreadsheet.title = Are you sure you want to update this vehicle spreadsheet?
-updateVehicleSpreadsheet.heading = Are you sure you want to update this vehicle spreadsheet?
-updateVehicleSpreadsheet.caption = Ychwanegwch fanylion cerbyd
-updateVehicleSpreadsheet.paragraph = You’ll lose the details you’ve already uploaded.
-updateVehicleSpreadsheet.error.required = Select yes if you want to update this vehicle spreadsheet
+updateVehicleSpreadsheet.title = Ydych chi’n siŵr eich bod am ddiweddaru’r daenlen gerbydau hon?
+updateVehicleSpreadsheet.heading = Ydych chi’n siŵr eich bod am ddiweddaru’r daenlen gerbydau hon?
+updateVehicleSpreadsheet.caption = Ychwanegu manylion y cerbyd
+updateVehicleSpreadsheet.paragraph = Byddwch yn colli’r manylion rydych eisoes wedi’u huwchlwytho.
+updateVehicleSpreadsheet.error.required = Dewiswch ‘Iawn’ os ydych am ddiweddaru’r daenlen gerbydau hon
 
 ##################################################################
 # UVS6.0 - Upload successful                                     #
 ##################################################################
-# TODO: Welsh translations to be supplied by content team.
-uploadSuccessful.title = Upload successful
-uploadSuccessful.heading = Upload successful
-uploadSuccessful.paragraph = You have successfully attached this vehicle spreadsheet.
+uploadSuccessful.title = Wedi llwyddo i uwchlwytho
+uploadSuccessful.heading = Wedi llwyddo i uwchlwytho
+uploadSuccessful.paragraph = Rydych wedi llwyddo i atodi’r daenlen gerbydau hon.
 
 
 ##################################################################
@@ -2039,37 +2056,35 @@ addVehicleDetailsMotorCaravan.derivative.error.length = The derivative must be 5
 ############################################
 # AVD-IE1.0 - Import entry number          #
 ############################################
-# TODO: Welsh translations to be supplied by content team.
-importEntryNumber.title = Import entry number
-importEntryNumber.caption = Add vehicle details
-importEntryNumber.heading.1 = Import entry number
-importEntryNumber.paragraph = You can find it on the vehicle’s import entry documents, such as the E2 Acceptance Advice certificate. It must start with the 2‑digit year, followed by GB or XI and 14 characters, or must be in the format 123-456789A.
-importEntryNumber.heading.2 = What is the import entry number?
-importEntryNumber.hint = For example, 12GB3456ACD789EF21, 12XI3456ACD789EF21 or 123‑456789A
-importEntryNumber.error.required = Enter the import entry number
-importEntryNumber.error.format = Enter the import entry number in the correct format
-importEntryNumber.error.length = The import entry number must be 11 or 18 characters
-importEntryNumber.checkYourAnswersLabel = Import entry number
-importEntryNumber.change.hidden = import entry number
+importEntryNumber.title = Rhif cofnod mewnforio
+importEntryNumber.caption = Ychwanegu manylion y cerbyd
+importEntryNumber.heading.1 = Rhif cofnod mewnforio
+importEntryNumber.paragraph = Gallwch ddod o hyd iddo ar ddogfennau cofnod mewnforio’r cerbyd, fel y dystysgrif Cyngor Derbyn E2. Mae’n rhaid iddo ddechrau gyda’r 2 ddigid i gyfleu’r flwyddyn, ac yna ‘GB’ neu ‘XI’, ac 14 o gymeriadau, neu mae’n rhaid iddo fod ar y fformat 123-456789A.
+importEntryNumber.heading.2 = Beth yw’r rhif cofnod mewnforio?
+importEntryNumber.hint = Er enghraifft, 12GB3456ACD789EF21, 12XI3456ACD789EF21 neu 123-456789A
+importEntryNumber.error.required = Nodwch y rhif cofnod mewnforio
+importEntryNumber.error.format = Nodwch y rhif cofnod mewnforio yn y fformat cywir
+importEntryNumber.error.length = Mae’n rhaid i’r rhif cofnod mewnforio fod yn 11 neu’n 18 o gymeriadau
+importEntryNumber.checkYourAnswersLabel = Rhif cofnod mewnforio
+importEntryNumber.change.hidden = rhif cofnod mewnforio
 
 ###########################################
 # AVD-IE2.0 - Import entry date           #
 ###########################################
-# TODO: Welsh translations to be supplied by content team.
-importEntryDate.title = Import entry date
-importEntryDate.caption = Add vehicle details
-importEntryDate.heading.1 = Import entry date
-importEntryDate.paragraph = This is when the import entry was made. It may be earlier than the date it was accepted by customs.
-importEntryDate.heading.2 = What is the import entry date?
-importEntryDate.hint = You can find this in the last 8 digits of the import entry number. For example, 27 03 2026
-importEntryDate.error.required.all = Enter the import entry date
-importEntryDate.error.required = The import entry date must include a {0}
-importEntryDate.error.required.two = The import entry date must include a {0} and {1}
-importEntryDate.error.invalid = Enter the import entry date in the correct format
-importEntryDate.error.notARealDate = The import entry date must be a real date
-importEntryDate.error.future = The import entry date must be today or in the past
-importEntryDate.checkYourAnswersLabel = Import entry date
-importEntryDate.change.hidden = import entry date
+importEntryDate.title = Dyddiad cofnod mewnforio
+importEntryDate.caption = Ychwanegu manylion y cerbyd
+importEntryDate.heading.1 = Dyddiad cofnod mewnforio
+importEntryDate.paragraph = Dyma pryd cafodd y cofnod mewnforio ei wneud. Gall fod yn gynt na’r dyddiad y cafodd ei dderbyn gan y Gwasanaeth Tollau.
+importEntryDate.heading.2 = Beth yw’r dyddiad cofnod mewnforio?
+importEntryDate.hint = Gallwch ddod o hyd i hyn yn 8 digid olaf y rhif cofnod mewnforio. Er enghraifft, 27 03 2026
+importEntryDate.error.required.all = Nodwch y dyddiad cofnod mewnforio
+importEntryDate.error.required = Mae’n rhaid i’r dyddiad cofnod mewnforio gynnwys {0}
+importEntryDate.error.required.two = Mae’n rhaid i’r dyddiad cofnod mewnforio gynnwys {0} a {1}
+importEntryDate.error.invalid = Nodwch y dyddiad cofnod mewnforio yn y fformat cywir
+importEntryDate.error.notARealDate = Mae’n rhaid i’r dyddiad cofnod mewnforio fod yn ddyddiad go iawn
+importEntryDate.error.future = Mae’n rhaid i’r dyddiad cofnod mewnforio fod heddiw neu yn y gorffennol
+importEntryDate.checkYourAnswersLabel = Dyddiad cofnod mewnforio
+importEntryDate.change.hidden = dyddiad cofnod mewnforio
 
 ##############################################
 # AVD-IE2.1 - Confirm import entry details   #
