@@ -31,8 +31,8 @@ import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameD
 import pages.sections.purchaseraddress.PurchaserAddressPage
 import pages.sections.purchaserdetails.PurchaserNamePage
 import pages.sections.submission.CheckNotificationDetailsPage
-import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierVatRegistrationNumberPage}
-import pages.sections.vehicledetails.{AddVehicleTypePage, ImportEntryDatePage, ImportEntryNumberPage}
+import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierEditModePage, SupplierVatRegistrationNumberPage}
+import pages.sections.vehicledetails.{AddVehicleTypePage, ImportEditModePage, ImportEntryDatePage, ImportEntryNumberPage}
 import pages.{AgentSelectedClientPage, DraftIdPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
 import play.api.Application
 import play.api.inject.bind
@@ -256,7 +256,33 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
         val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers), repository)
 
         mustReturnOk(application, checkNotificationDetailsRoute)
-        verify(repository).setPage(any(), eqTo(CheckNotificationDetailsPage), eqTo(true))(any())
+        savedAnswers(repository).get(CheckNotificationDetailsPage) mustBe Some(true)
+      }
+
+      "must remove edit mode for supplier 1 from the session for a GET" in {
+
+        val repository  = mockSessionRepository()
+        val application = applicationFor(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(vatOrganisationAnswers.unsafeSet(SupplierEditModePage(supplierNumber), true)),
+          repository
+        )
+
+        mustReturnOk(application, checkNotificationDetailsRoute)
+        savedAnswers(repository).get(SupplierEditModePage(supplierNumber)) mustBe None
+      }
+
+      "must remove edit mode for import 1 from the session for a GET" in {
+
+        val repository  = mockSessionRepository(importAnswers)
+        val application = applicationFor(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(importAnswers.unsafeSet(ImportEditModePage(importNumber), true)),
+          repository
+        )
+
+        mustReturnOk(application, checkNotificationDetailsRoute)
+        savedAnswers(repository).get(ImportEditModePage(importNumber)) mustBe None
       }
 
       "must redirect to pagination page 1 for a GET of page 5 when there is one supplier" in {
@@ -318,7 +344,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
         val repository  = mockSessionRepository()
         val application = applicationFor(
           classOf[FakeVatTraderIdentifierAction],
-          Some(vatOrganisationAnswers.unsafeSet(CheckNotificationDetailsPage, true)),
+          Some(vatOrganisationAnswers.unsafeSet(CheckNotificationDetailsPage, true).unsafeSet(SupplierEditModePage(supplierNumber), true)),
           repository
         )
 
@@ -327,7 +353,10 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoadForDraft(testDraftId).url
-          savedAnswers(repository).get(CheckNotificationDetailsPage) mustBe None
+
+          val saved = savedAnswers(repository)
+          saved.get(CheckNotificationDetailsPage) mustBe None
+          saved.get(SupplierEditModePage(supplierNumber)) mustBe None
         }
       }
 
@@ -341,6 +370,44 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+    }
+
+    "onChangeSupplier" - {
+
+      "must save edit mode for supplier 1 and redirect to AVD-S9.0 for a GET" in {
+
+        val repository  = mockSessionRepository()
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers), repository)
+
+        running(application) {
+          val request = FakeRequest(GET, submission.routes.CheckNotificationDetailsController.onChangeSupplier(testDraftId, supplierNumber).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(testDraftId, supplierNumber).url
+          verify(repository).setPage(any(), eqTo(SupplierEditModePage(supplierNumber)), eqTo(true))(any())
+        }
+      }
+    }
+
+    "onChangeImport" - {
+
+      "must save edit mode for import 1 and redirect to AVD-IE2.1 for a GET" in {
+
+        val repository  = mockSessionRepository(importAnswers)
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers), repository)
+
+        running(application) {
+          val request = FakeRequest(GET, submission.routes.CheckNotificationDetailsController.onChangeImport(testDraftId, importNumber).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(testDraftId, importNumber).url
+          verify(repository).setPage(any(), eqTo(ImportEditModePage(importNumber)), eqTo(true))(any())
         }
       }
     }

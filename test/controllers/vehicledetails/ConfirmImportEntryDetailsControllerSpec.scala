@@ -28,8 +28,7 @@ import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
-import pages.sections.submission.CheckNotificationDetailsPage
-import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
+import pages.sections.vehicledetails.{ImportEditModePage, ImportEntryDatePage, ImportEntryNumberPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -72,17 +71,23 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
       )
       .build()
 
-  private def applicationForSubmit(userAnswers: UserAnswers, connector: NovaImportsBackendConnector): Application = {
-    val mockSessionRepository = mock[SessionRepository]
-    when(mockSessionRepository.setPage(any(), any(), any())(any())).thenReturn(Future.successful(userAnswers))
+  private def mockSessionRepository(): SessionRepository = {
+    val repo = mock[SessionRepository]
+    when(repo.setPage(any(), any(), any())(any())).thenReturn(Future.successful(userAnswersWithGuardData))
+    repo
+  }
 
+  private def applicationForSubmit(
+    userAnswers: UserAnswers,
+    connector: NovaImportsBackendConnector,
+    sessionRepository: SessionRepository = mockSessionRepository()
+  ): Application =
     applicationBuilderWithVatTrader(userAnswers = Some(userAnswers))
       .overrides(
         bind[NovaImportsBackendConnector].toInstance(connector),
-        bind[SessionRepository].toInstance(mockSessionRepository)
+        bind[SessionRepository].toInstance(sessionRepository)
       )
       .build()
-  }
 
   private def connectorReturning(result: Either[UpdateSectionError, Long]): NovaImportsBackendConnector = {
     val connector = mock[NovaImportsBackendConnector]
@@ -249,13 +254,31 @@ class ConfirmImportEntryDetailsControllerSpec extends SpecBase with MockitoSugar
       "must redirect a POST to NS1.0 when the save succeeds and NS1.0 edit mode is on" in {
 
         val application =
-          applicationForSubmit(userAnswersWithGuardData.unsafeSet(CheckNotificationDetailsPage, true), connectorReturning(Right(2L)))
+          applicationForSubmit(userAnswersWithGuardData.unsafeSet(ImportEditModePage(importNumber), true), connectorReturning(Right(2L)))
 
         running(application) {
           val result = route(application, FakeRequest(POST, confirmImportEntryDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must remove edit mode for import 1 from the session for a POST when the save succeeds" in {
+
+        val repository  = mockSessionRepository()
+        val captor      = ArgumentCaptor.forClass(classOf[UserAnswers])
+        val application = applicationForSubmit(
+          userAnswersWithGuardData.unsafeSet(ImportEditModePage(importNumber), true),
+          connectorReturning(Right(2L)),
+          repository
+        )
+
+        running(application) {
+          status(route(application, FakeRequest(POST, confirmImportEntryDetailsRoute)).value) mustEqual SEE_OTHER
+
+          verify(repository).setPage(captor.capture(), eqTo(DraftVersionIdPage), eqTo(2L))(any())
+          captor.getValue.get(ImportEditModePage(importNumber)) mustBe None
         }
       }
 

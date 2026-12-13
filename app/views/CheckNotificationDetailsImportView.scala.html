@@ -31,7 +31,7 @@
 @(draftId: DraftId, aboutYou: SummaryList, aboutThePurchaser: Option[SummaryList], imports: PageOf[ImportSummary], urlForPage: Int => String)(implicit request: Request[?], messages: Messages)
 
 @importEntryNumber(summary: ImportSummary) = {
-    <a class="govuk-link" href="@controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, summary.importNumber)">@summary.importEntryNumber</a>
+    <a class="govuk-link" href="@routes.CheckNotificationDetailsController.onChangeImport(draftId, summary.importNumber)">@summary.importEntryNumber</a>
 }
 
 @pageTitle = @{

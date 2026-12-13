@@ -19,6 +19,7 @@ package controllers
 import com.google.inject.Inject
 import connectors.{GetDraftNotificationError, GetFileUploadSummaryError, NovaImportsBackendConnector}
 import controllers.actions.Actions
+import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
 import models.DraftNotification.SectionId
 import models.requests.DataRequest
@@ -60,8 +61,13 @@ class NotificationTaskListController @Inject() (
 
         for {
           vehiclesUploadUrl <- vehiclesUploadOverride(draftId, request.userContext)
-          flagged           <- Future.fromTry(answers.set(NotificationTaskListPage, true).flatMap(_.remove(CheckNotificationDetailsPage)))
-          _                 <- sessionRepository.set(flagged)
+          flagged           <- Future.fromTry(
+                       answers
+                         .set(NotificationTaskListPage, true)
+                         .flatMap(_.remove(CheckNotificationDetailsPage))
+                         .flatMap(CheckNotificationDetailsController.removeImportAndSupplierEditMode)
+                     )
+          _ <- sessionRepository.set(flagged)
         } yield Ok(
           view(
             draftId,

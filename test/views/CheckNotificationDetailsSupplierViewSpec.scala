@@ -133,7 +133,7 @@ class CheckNotificationDetailsSupplierViewSpec extends SpecBase with Matchers wi
       val row = Jsoup.parse(render(PageOf(Seq(completeSupplier), 1, 10, 1))).select("tbody tr").first
 
       row.select("td").first.select("a").attr("href") mustEqual
-        controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(testDraftId, SupplierNumber(2)).url
+        controllers.submission.routes.CheckNotificationDetailsController.onChangeSupplier(testDraftId, SupplierNumber(2)).url
     }
 
     "must render page 2 in the pagination when there are 11 suppliers" in {

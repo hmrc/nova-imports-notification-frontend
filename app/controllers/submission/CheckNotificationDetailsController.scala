@@ -24,9 +24,10 @@ import models.requests.DataRequest
 import models.{DraftId, ImportNumber, ImportSummary, SupplierNumber, SupplierSummary, UserAnswers}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.submission.CheckNotificationDetailsPage
-import pages.sections.supplierdetails.SupplierVatRegistrationNumberPage
-import pages.sections.vehicledetails.{ImportEntryDatePage, ImportEntryNumberPage}
+import pages.sections.supplierdetails.{SupplierEditModePage, SupplierVatRegistrationNumberPage}
+import pages.sections.vehicledetails.{ImportEditModePage, ImportEntryDatePage, ImportEntryNumberPage}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Result}
+import queries.{AllImportsQuery, AllSuppliersQuery, Settable}
 import repositories.SessionRepository
 import services.{ImportService, SupplierService, UserDataService, VehicleService}
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
@@ -37,6 +38,7 @@ import views.html.{CheckNotificationDetailsImportView, CheckNotificationDetailsS
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class CheckNotificationDetailsController @Inject() (
   val controllerComponents: MessagesControllerComponents,
@@ -62,9 +64,23 @@ class CheckNotificationDetailsController @Inject() (
   def onSubmit(draftId: DraftId): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(userDataService)).async { implicit request =>
       for {
-        editModeOff <- Future.fromTry(request.userAnswers.remove(CheckNotificationDetailsPage))
+        editModeOff <- Future.fromTry(removeImportAndSupplierEditMode(request.userAnswers).flatMap(_.remove(CheckNotificationDetailsPage)))
         _           <- sessionRepository.set(editModeOff)
       } yield Redirect(controllers.routes.LandingPageController.onPageLoadForDraft(draftId)) // TODO: navigate to NS2.0 when built
+    }
+
+  def onChangeSupplier(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(userDataService)).async { implicit request =>
+      sessionRepository
+        .setPage(request.userAnswers, SupplierEditModePage(supplierNumber), true)
+        .map(_ => Redirect(controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, supplierNumber)))
+    }
+
+  def onChangeImport(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
+    actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(userDataService)).async { implicit request =>
+      sessionRepository
+        .setPage(request.userAnswers, ImportEditModePage(importNumber), true)
+        .map(_ => Redirect(controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(draftId, importNumber)))
     }
 
   private def renderSuppliers(draftId: DraftId, page: Int)(implicit request: DataRequest[?]): Future[Result] = {
@@ -74,8 +90,9 @@ class CheckNotificationDetailsController @Inject() (
       Future.successful(Redirect(routes.CheckNotificationDetailsController.onPageLoad(draftId, supplierNumbers.totalPages)))
     else
       for {
-        _         <- sessionRepository.setPage(request.userAnswers, CheckNotificationDetailsPage, true)
-        summaries <- buildSupplierSummaries(supplierNumbers.items)
+        editModeOn <- Future.fromTry(removeImportAndSupplierEditMode(request.userAnswers).flatMap(_.set(CheckNotificationDetailsPage, true)))
+        _          <- sessionRepository.set(editModeOn)
+        summaries  <- buildSupplierSummaries(supplierNumbers.items)
       } yield Ok(supplierView(draftId, aboutYou(draftId), aboutThePurchaser(draftId), supplierNumbers.copy(items = summaries), urlForPage(draftId)))
   }
 
@@ -85,19 +102,10 @@ class CheckNotificationDetailsController @Inject() (
     if (imports.total > 0 && imports.items.isEmpty)
       Future.successful(Redirect(routes.CheckNotificationDetailsController.onPageLoad(draftId, imports.totalPages)))
     else
-      sessionRepository
-        .setPage(request.userAnswers, CheckNotificationDetailsPage, true)
-        .map(_ =>
-          Ok(
-            importView(
-              draftId,
-              aboutYou(draftId),
-              aboutThePurchaser(draftId),
-              imports,
-              urlForPage(draftId)
-            )
-          )
-        )
+      for {
+        editModeOn <- Future.fromTry(removeImportAndSupplierEditMode(request.userAnswers).flatMap(_.set(CheckNotificationDetailsPage, true)))
+        _          <- sessionRepository.set(editModeOn)
+      } yield Ok(importView(draftId, aboutYou(draftId), aboutThePurchaser(draftId), imports, urlForPage(draftId)))
   }
 
   private def aboutYou(draftId: DraftId)(implicit request: DataRequest[?]): SummaryList =
@@ -156,4 +164,12 @@ object CheckNotificationDetailsController {
 
   def editModeRoute(draftId: DraftId, answers: UserAnswers): Option[Call] =
     Option.when(answers.get(CheckNotificationDetailsPage).contains(true))(routes.CheckNotificationDetailsController.onPageLoad(draftId))
+
+  def removeImportAndSupplierEditMode(answers: UserAnswers): Try[UserAnswers] = {
+    val importNumbers   = answers.get(AllImportsQuery).getOrElse(Map.empty).keys.flatMap(_.toIntOption).map(ImportNumber(_))
+    val supplierNumbers = answers.get(AllSuppliersQuery).getOrElse(Map.empty).keys.flatMap(_.toIntOption).map(SupplierNumber(_))
+    val editModePages: Iterable[Settable[Boolean]] = importNumbers.map(ImportEditModePage(_)) ++ supplierNumbers.map(SupplierEditModePage(_))
+
+    editModePages.foldLeft(Try(answers))((updated, page) => updated.flatMap(_.remove(page)))
+  }
 }

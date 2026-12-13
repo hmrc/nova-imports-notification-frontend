@@ -31,7 +31,6 @@ import pages.sections.notifieraddress.AddressPage
 import pages.sections.notifierdetails.NameDetailsPage
 import pages.sections.purchaseraddress.PurchaserAddressPage
 import pages.sections.purchaserdetails.PurchaserNamePage
-import pages.sections.submission.CheckNotificationDetailsPage
 import pages.sections.supplieraddress.{SupplierAddressJourneyIdPage, SupplierAddressPage}
 import pages.sections.supplierdetails.*
 import play.api.Application
@@ -531,7 +530,10 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
           .thenReturn(Future.successful(Right(2L)))
 
         given application: Application =
-          applicationForSubmit(Some(individualVatRegisteredSupplierDetailsAnswers.unsafeSet(CheckNotificationDetailsPage, true)), connector)
+          applicationForSubmit(
+            Some(individualVatRegisteredSupplierDetailsAnswers.unsafeSet(SupplierEditModePage(SupplierNumber(1)), true)),
+            connector
+          )
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, supplierDetailsCheckYourAnswersRouteSubmit())
@@ -540,6 +542,31 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "when succeeds must remove edit mode for supplier 1 from the session" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        val sessionRepository = stubSessionRepository()
+        val captor            = ArgumentCaptor.forClass(classOf[UserAnswers])
+
+        given application: Application =
+          applicationForSubmit(
+            Some(individualVatRegisteredSupplierDetailsAnswers.unsafeSet(SupplierEditModePage(SupplierNumber(1)), true)),
+            connector,
+            sessionRepository
+          )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, supplierDetailsCheckYourAnswersRouteSubmit())
+
+          status(route(application, request).value) mustEqual SEE_OTHER
+
+          verify(sessionRepository, atLeastOnce()).setPage(captor.capture(), eqTo(DraftVersionIdPage), any())(any())
+          captor.getValue.get(SupplierEditModePage(SupplierNumber(1))) mustBe None
         }
       }
 

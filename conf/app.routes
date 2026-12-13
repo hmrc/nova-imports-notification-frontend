@@ -606,3 +606,5 @@ POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/c
 # NS1.0 - Check the notification details
 GET         /notification/:draftId/check-notification-details                                                                                         controllers.submission.CheckNotificationDetailsController.onPageLoad(draftId: DraftId, page: Int ?= 1)
 POST        /notification/:draftId/check-notification-details                                                                                         controllers.submission.CheckNotificationDetailsController.onSubmit(draftId: DraftId)
+GET         /notification/:draftId/supplier/:supplierNumber/check-notification-details/change                                                         controllers.submission.CheckNotificationDetailsController.onChangeSupplier(draftId: DraftId, supplierNumber: SupplierNumber)
+GET         /notification/:draftId/import/:importNumber/check-notification-details/change                                                             controllers.submission.CheckNotificationDetailsController.onChangeImport(draftId: DraftId, importNumber: ImportNumber)

@@ -112,7 +112,7 @@ class CheckNotificationDetailsImportViewSpec extends SpecBase with Matchers with
       val row = Jsoup.parse(render(PageOf(Seq(completeImport), 1, 10, 1))).select("tbody tr").first
 
       row.select("td").first.select("a").attr("href") mustEqual
-        controllers.vehicledetails.routes.ConfirmImportEntryDetailsController.onPageLoad(testDraftId, ImportNumber(2)).url
+        controllers.submission.routes.CheckNotificationDetailsController.onChangeImport(testDraftId, ImportNumber(2)).url
     }
 
     "must render page 2 in the pagination when there are 11 import entries" in {

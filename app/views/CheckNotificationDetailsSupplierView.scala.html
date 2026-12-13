@@ -33,7 +33,7 @@
 @notProvided = @{ messages("checkNotificationDetails.notProvided") }
 
 @supplierName(supplier: SupplierSummary) = {
-    <a class="govuk-link" href="@controllers.supplierdetails.routes.SupplierDetailsCheckYourAnswersController.onPageLoad(draftId, supplier.supplierNumber)">@supplier.name.getOrElse(notProvided)</a>
+    <a class="govuk-link" href="@routes.CheckNotificationDetailsController.onChangeSupplier(draftId, supplier.supplierNumber)">@supplier.name.getOrElse(notProvided)</a>
 }
 
 @pageTitle = @{

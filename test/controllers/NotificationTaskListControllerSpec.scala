@@ -21,7 +21,7 @@ import com.google.inject.name.Names
 import connectors.{GetDraftNotificationError, GetFileUploadSummaryError, GetNotificationSummaryError, NovaImportsBackendConnector}
 import controllers.actions.*
 import models.NormalMode
-import models.{Address, AgentSelectedClient, BusinessOrPrivateIndividual, ContactNumbers, Country, DraftId, DraftNotification, DraftNotificationSection, NameDetails, NotificationSummary, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, SectionStatus, UserAnswers, UserContext}
+import models.{Address, AgentSelectedClient, BusinessOrPrivateIndividual, ContactNumbers, Country, DraftId, DraftNotification, DraftNotificationSection, ImportNumber, NameDetails, NotificationSummary, NovaUserType, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, SectionStatus, SupplierNumber, UserAnswers, UserContext}
 import models.responses.GetFileUploadSummaryResponse
 import org.jsoup.Jsoup
 import org.mockito.ArgumentCaptor
@@ -35,6 +35,8 @@ import pages.sections.notifierdetails.{EmailAddressPage, NameDetailsPage, PhoneN
 import pages.sections.notifieraddress.AddressPage
 import pages.sections.purchaseraddress.PurchaserAddressPage
 import pages.sections.submission.CheckNotificationDetailsPage
+import pages.sections.supplierdetails.SupplierEditModePage
+import pages.sections.vehicledetails.ImportEditModePage
 import play.api.Application
 import play.api.inject.bind
 import play.api.libs.json.{JsObject, Json}
@@ -282,7 +284,12 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
         given application: Application =
           applicationWith(
             classOf[FakeVatTraderIdentifierAction],
-            Some(answersBusinessUse.unsafeSet(CheckNotificationDetailsPage, true)),
+            Some(
+              answersBusinessUse
+                .unsafeSet(CheckNotificationDetailsPage, true)
+                .unsafeSet(SupplierEditModePage(SupplierNumber(1)), true)
+                .unsafeSet(ImportEditModePage(ImportNumber(1)), true)
+            ),
             sessionRepo = sessionRepo
           )
 
@@ -294,6 +301,8 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           verify(sessionRepo).set(captor.capture())
           captor.getValue.get(CheckNotificationDetailsPage) mustBe None
+          captor.getValue.get(SupplierEditModePage(SupplierNumber(1))) mustBe None
+          captor.getValue.get(ImportEditModePage(ImportNumber(1))) mustBe None
         }
       }
 
