@@ -46,7 +46,7 @@
                     Seq(
                         TableRow(content = Text(error.itemNumber.map(_.toString).getOrElse(""))),
                         TableRow(content = HtmlContent(Html(
-                            s"<b>${HtmlFormat.escape(error.label).body}:</b><br>${HtmlFormat.escape(error.error).body}"
+                            s"<b>${HtmlFormat.escape(error.label).body}:</b><br>${HtmlFormat.escape(messages(error.error, error.args*)).body}"
                         )))
                     )
                 },

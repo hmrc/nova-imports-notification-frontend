@@ -22,7 +22,7 @@ import models.responses.ValidationError
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.matchers.must.Matchers
 import play.api.Application
-import play.api.i18n.Messages
+import play.api.i18n.{Lang, Messages, MessagesApi}
 import play.api.mvc.Request
 import play.api.test.FakeRequest
 import viewmodels.Pager
@@ -44,7 +44,7 @@ class CheckVehicleSpreadsheetErrorsViewSpec extends SpecBase with Matchers with 
     super.afterAll()
   }
 
-  private val error = ValidationError(field = "make[0]", error = "Enter the make, for example Land Rover", itemNumber = Some(1))
+  private val error = ValidationError(field = "make[0]", error = "spreadsheetErrors.car.make.error.required", itemNumber = Some(1))
 
   private def urlForPage(page: Int): String = vehicledetails.routes.CheckVehicleSpreadsheetErrorsController.onPageLoad(testDraftId, page).url
 
@@ -93,6 +93,24 @@ class CheckVehicleSpreadsheetErrorsViewSpec extends SpecBase with Matchers with 
 
     "must render the field label in bold above the error message" in {
       html must include("<b>Make:</b><br>Enter the make, for example Land Rover")
+    }
+
+    "must render the error and its field label in Welsh" in {
+      val cyMessages = app.injector.instanceOf[MessagesApi].preferred(Seq(Lang("cy")))
+      val welshHtml  = view(testDraftId, Pager.page(List(error), 1), urlForPage)(request, cyMessages).toString
+
+      welshHtml must include("<b>Gwneuthuriad:</b><br>Nodwch y gwneuthuriad, er enghraifft Land Rover")
+      welshHtml must include("""<h1 class="govuk-heading-l">Gwallau sydd wedi’u canfod yn y daenlen gerbydau hon</h1>""")
+    }
+
+    "must render an error's arguments into its message" in {
+      val caravanBodyError = ValidationError("caravanBody[0]", "spreadsheetErrors.motorCaravan.caravanBody.error.length", Some(1), List("30"))
+      htmlFor(List(caravanBodyError)) must include("The motor caravan body must be 30 characters or less")
+    }
+
+    "must render a stored plain-text error unchanged" in {
+      val storedError = ValidationError("make[0]", "Enter the make, for example Land Rover", Some(1))
+      htmlFor(List(storedError)) must include("<b>Make:</b><br>Enter the make, for example Land Rover")
     }
 
     "must fall back to the raw field key when it has no known label" in {
