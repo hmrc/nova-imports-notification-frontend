@@ -16,89 +16,28 @@
 
 package models.responses
 
+import play.api.i18n.Messages
 import play.api.libs.json.*
 
-final case class ValidationError(field: String, error: String, itemNumber: Option[Int] = None) {
-  def label: String = ValidationError.labelFor(field)
+final case class ValidationError(field: String, error: String, itemNumber: Option[Int] = None, args: List[String] = Nil) {
+  def label(implicit messages: Messages): String = {
+    val base = ValidationError.indexSuffix.replaceFirstIn(field, "")
+    val key  = s"spreadsheetErrors.field.$base"
+    if (messages.isDefinedAt(key)) messages(key) else base
+  }
 }
 
 object ValidationError {
-  implicit val reads: Reads[ValidationError] = Json.reads[ValidationError]
-
-  private val labels: Map[String, String] = Map(
-    "item"                           -> "Item number",
-    "spreadsheetType"                -> "Spreadsheet type",
-    "knownDateFirstRegistered"       -> "Do you know the date the vehicle was first registered for road use?",
-    "countryOfFirstRegistration"     -> "Country of first registration",
-    "dateOfFirstRegistration"        -> "Date of first registration",
-    "vin"                            -> "Vehicle identification number (VIN)",
-    "enterVinNumbers"                -> "Vehicle identification numbers",
-    "dateArrivedInUk"                -> "Date arrived in UK",
-    "mileage"                        -> "Mileage",
-    "mileageUnits"                   -> "Mileage unit",
-    "leftOrRightHandDrive"           -> "Is the vehicle left-hand drive (LHD) or right-hand drive (RHD)?",
-    "pricePaid"                      -> "Price paid for vehicle (including all options)",
-    "currency"                       -> "Currency used",
-    "claimingVatRelief"              -> "Are you claiming relief?",
-    "reasonForClaimingRelief"        -> "Reason for claiming relief",
-    "notificationReference"          -> "Notification reference",
-    "supplierBusinessPrivate"        -> "Is the supplier a business or private individual?",
-    "supplierBusinessName"           -> "Supplier business name",
-    "supplierTitle"                  -> "Supplier title",
-    "supplierFirstName"              -> "Supplier first name",
-    "supplierLastName"               -> "Supplier last name",
-    "addressLine1"                   -> "Address line 1",
-    "addressLine2"                   -> "Address line 2",
-    "addressLine3"                   -> "Address line 3",
-    "addressLine4"                   -> "Address line 4",
-    "addressLine5"                   -> "Address line 5",
-    "postcode"                       -> "Postcode",
-    "country"                        -> "Country",
-    "supplierVatRegistered"          -> "Is the supplier VAT registered?",
-    "euMemberState"                  -> "EU member state in which the supplier is VAT registered",
-    "supplierVatNumber"              -> "VAT registration number",
-    "dateMadeAvailable"              -> "Date the vehicle was made available to you",
-    "purchaseInvoice"                -> "Do you have a purchase invoice for this vehicle?",
-    "noPurchaseInvoiceReason"        -> "If you do not have a purchase invoice, please give a reason",
-    "purchaseInvoiceDate"            -> "Purchase invoice date",
-    "purchaseInvoiceNumber"          -> "Purchase invoice number",
-    "currentRegistrationNumber"      -> "Current vehicle registration number",
-    "totalValueOfOptions"            -> "Total value of options",
-    "obtainedFromUnableToReclaimVat" -> "Was the vehicle obtained from a business who was unable to reclaim the input VAT on purchase?",
-    "soldUnderMarginScheme"          -> "Was the vehicle sold to you by a VAT registered dealer under the Margin Scheme?",
-    "importEntryNumber"              -> "Import entry number",
-    "importEntryDate"                -> "Import entry date",
-    "commodityCode"                  -> "Commodity code",
-    "make"                           -> "Make",
-    "model"                          -> "Model",
-    "derivative"                     -> "Derivative",
-    "trim"                           -> "Trim",
-    "bodyType"                       -> "Body type",
-    "lcvBodyType"                    -> "Light commercial vehicle body type",
-    "seriesModel"                    -> "Series model",
-    "versionDerivative"              -> "Version derivative",
-    "brakeHorsepower"                -> "Brake horsepower",
-    "caravanMake"                    -> "Make of motor caravan",
-    "modelNameNumber"                -> "Model name or number",
-    "caravanVersion"                 -> "Motor caravan version",
-    "caravanBody"                    -> "Motor caravan body",
-    "makeOfBaseVehicle"              -> "Make of base vehicle",
-    "heavyCommercialVehicleType"     -> "Heavy commercial vehicle type",
-    "cabType"                        -> "Cab type",
-    "version"                        -> "Version",
-    "motorcycleType"                 -> "Type of motorcycle",
-    "style"                          -> "Style of motorcycle",
-    "transmissionType"               -> "Transmission type",
-    "fuelType"                       -> "Fuel type",
-    "engineSize"                     -> "Engine size"
-  )
+  implicit val reads: Reads[ValidationError] = Reads { json =>
+    for {
+      field      <- (json \ "field").validate[String]
+      error      <- (json \ "error").validate[String]
+      itemNumber <- (json \ "itemNumber").validateOpt[Int]
+      args       <- (json \ "args").validateOpt[List[String]].map(_.getOrElse(Nil))
+    } yield ValidationError(field, error, itemNumber, args)
+  }
 
   private val indexSuffix = "\\[\\d+\\]$".r
-
-  def labelFor(fieldKey: String): String = {
-    val base = indexSuffix.replaceFirstIn(fieldKey, "")
-    labels.getOrElse(base, base)
-  }
 }
 
 final case class VehicleSummary(itemNumber: Option[Int], vin: Option[String], make: Option[String], model: Option[String])

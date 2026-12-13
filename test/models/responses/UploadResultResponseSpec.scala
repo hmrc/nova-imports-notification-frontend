@@ -504,5 +504,46 @@ class UploadResultResponseSpec extends AnyFreeSpec with Matchers {
       vehicle.heavyCommercialVehicleType mustBe Some("Heavy commercial vehicle type")
       vehicle.cabType mustBe Some("Cab type")
     }
+
+    "must read the args of an error" in {
+      val json = Json.parse(
+        """{
+          |  "fileStatus": "VALIDATION_FAILED",
+          |  "validationType": "MotorCaravansEu",
+          |  "errors": [
+          |    {
+          |      "field": "caravanBody[0]",
+          |      "error": "spreadsheetErrors.motorCaravan.caravanBody.error.length",
+          |      "itemNumber": 1,
+          |      "args": ["30"]
+          |    }
+          |  ]
+          |}""".stripMargin
+      )
+
+      val result = json.as[UploadResultResponse]
+
+      result.errors mustBe List(ValidationError("caravanBody[0]", "spreadsheetErrors.motorCaravan.caravanBody.error.length", Some(1), List("30")))
+    }
+
+    "must read an error with no args as having empty args" in {
+      val json = Json.parse(
+        """{
+          |  "fileStatus": "VALIDATION_FAILED",
+          |  "validationType": "CarsEu",
+          |  "errors": [
+          |    {
+          |      "field": "make[0]",
+          |      "error": "spreadsheetErrors.car.make.error.required",
+          |      "itemNumber": 1
+          |    }
+          |  ]
+          |}""".stripMargin
+      )
+
+      val result = json.as[UploadResultResponse]
+
+      result.errors mustBe List(ValidationError("make[0]", "spreadsheetErrors.car.make.error.required", Some(1), Nil))
+    }
   }
 }
