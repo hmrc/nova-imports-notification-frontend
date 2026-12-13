@@ -14,19 +14,32 @@
  * limitations under the License.
  */
 
-package controllers.utils
+package forms
 
-import models.{UserAnswers, UserContext}
-import pages.AgentSelectedClientPage
+import forms.behaviours.BooleanFieldBehaviours
+import play.api.data.FormError
 
-import scala.util.{Success, Try}
+class DeleteImportFormProviderSpec extends BooleanFieldBehaviours {
 
-object ClearedUserAnswers {
+  val requiredKey = "deleteImport.error.required"
+  val invalidKey  = "error.boolean"
 
-  // keeps the selected client for an agent with a client
-  def apply(userId: String, answers: UserAnswers, ctx: UserContext): Try[UserAnswers] =
-    (if (ctx.isAgentWithClient) answers.get(AgentSelectedClientPage) else None) match {
-      case Some(client) => UserAnswers(userId).set(AgentSelectedClientPage, client)
-      case None         => Success(UserAnswers(userId))
-    }
+  val form = new DeleteImportFormProvider()()
+
+  ".value" - {
+
+    val fieldName = "value"
+
+    behave like booleanField(
+      form,
+      fieldName,
+      invalidError = FormError(fieldName, invalidKey)
+    )
+
+    behave like mandatoryField(
+      form,
+      fieldName,
+      requiredError = FormError(fieldName, requiredKey)
+    )
+  }
 }

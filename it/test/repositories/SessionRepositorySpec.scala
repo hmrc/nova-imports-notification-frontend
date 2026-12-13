@@ -152,19 +152,20 @@ class SessionRepositorySpec
 
   ".startDraft" - {
 
-    "must save the draft's own record and point the user's record at it" in {
+    "must save the draft's own record and leave the user's record alone" in {
 
       val userRecord   = UserAnswers("user-1", Json.obj("selected" -> "client A"))
       val draftAnswers = UserAnswers("user-1", Json.obj("answer" -> "draft 1"))
+      repository.set(userRecord).futureValue
 
-      val returned = repository.startDraft("user-1", userRecord, draftAnswers, DraftId("111")).futureValue
+      val returned = repository.startDraft("user-1", draftAnswers, DraftId("111")).futureValue
 
       returned.id mustEqual "user-1::draft::111"
       returned.get(DraftIdPage).value mustEqual DraftId("111")
       (returned.data \ "answer").as[String] mustEqual "draft 1"
 
       val savedUser = repository.get("user-1").futureValue.value
-      savedUser.get(DraftIdPage).value mustEqual DraftId("111")
+      savedUser.get(DraftIdPage) mustBe None
       (savedUser.data \ "selected").as[String] mustEqual "client A"
       (savedUser.data \ "answer").toOption mustBe None
     }
@@ -174,8 +175,8 @@ class SessionRepositorySpec
 
     "must keep two drafts' answers apart" in {
 
-      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
-      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 2")), DraftId("222")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("answer" -> "draft 2")), DraftId("222")).futureValue
 
       (repository.getDraft("user-1", DraftId("111")).futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
       (repository.getDraft("user-1", DraftId("222")).futureValue.value.data \ "answer").as[String] mustEqual "draft 2"
@@ -186,7 +187,7 @@ class SessionRepositorySpec
 
     "must return only that draft's record" in {
 
-      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1", Json.obj("answer" -> "draft 1")), DraftId("111")).futureValue
 
       (repository.getDraft("user-1", DraftId("111")).futureValue.value.data \ "answer").as[String] mustEqual "draft 1"
       repository.getDraft("user-1", DraftId("222")).futureValue mustBe None
@@ -198,9 +199,11 @@ class SessionRepositorySpec
 
     "must remove the user's record and all their draft records, and no one else's" in {
 
-      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1"), DraftId("111")).futureValue
-      repository.startDraft("user-1", UserAnswers("user-1"), UserAnswers("user-1"), DraftId("222")).futureValue
-      repository.startDraft("user-10", UserAnswers("user-10"), UserAnswers("user-10"), DraftId("333")).futureValue
+      repository.set(UserAnswers("user-1")).futureValue
+      repository.set(UserAnswers("user-10")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1"), DraftId("111")).futureValue
+      repository.startDraft("user-1", UserAnswers("user-1"), DraftId("222")).futureValue
+      repository.startDraft("user-10", UserAnswers("user-10"), DraftId("333")).futureValue
 
       repository.clearAll("user-1").futureValue
 

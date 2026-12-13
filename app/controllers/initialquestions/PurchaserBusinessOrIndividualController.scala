@@ -16,6 +16,8 @@
 
 package controllers.initialquestions
 
+import models.DraftId
+
 import controllers.BaseController
 import controllers.actions.*
 import forms.PurchaserBusinessOrIndividualFormProvider
@@ -45,23 +47,25 @@ class PurchaserBusinessOrIndividualController @Inject() (
   private val guardPredicate: UserAnswers => Boolean =
     _.get(NotifyingAsPurchaserPage).contains(PurchaserOrOnBehalf.OnBehalfOfPurchaser)
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithGuard(guardPredicate) { implicit request =>
-    Ok(view(form.withDefault(request.userAnswers.get(PurchaserBusinessOrIndividualPage)), mode))
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] = actions.authAndGetDraftDataWithGuard(draftId, guardPredicate) { implicit request =>
+    Ok(view(draftId, form.withDefault(request.userAnswers.get(PurchaserBusinessOrIndividualPage)), mode))
   }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = actions.authAndGetDataWithGuard(guardPredicate).async { implicit request =>
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.authAndGetDraftDataWithGuard(draftId, guardPredicate).async { implicit request =>
 
-    form
-      .bindFromRequest()
-      .fold(
-        formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
-        value =>
-          for {
-            updatedAnswers <- Future.fromTry(request.userAnswers.set(PurchaserBusinessOrIndividualPage, value))
-            _              <- sessionRepository.set(updatedAnswers)
-          } yield Redirect(
-            navigator.nextPage(PurchaserBusinessOrIndividualPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
-          )
-      )
-  }
+      form
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode))),
+          value =>
+            for {
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(PurchaserBusinessOrIndividualPage, value))
+              _              <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(
+              navigator
+                .nextPage(PurchaserBusinessOrIndividualPage, mode, updatedAnswers, NovaUserType.from(request.affinityGroup, request.enrolments))
+            )
+        )
+    }
 }

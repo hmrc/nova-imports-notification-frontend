@@ -16,6 +16,8 @@
 
 package controllers.initialquestions
 
+import models.DraftId
+
 import com.google.inject.Inject
 import config.FrontendAppConfig
 import controllers.BaseController
@@ -30,7 +32,7 @@ class VehicleOutsideEUController @Inject() (
   appConfig: FrontendAppConfig
 ) extends BaseController {
 
-  def onPageLoad: Action[AnyContent] = actions.authAndGetData() { implicit request =>
+  def onPageLoad(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId) { implicit request =>
     Ok(view(appConfig.importingVehiclesIntoTheUKUrl))
   }
 }

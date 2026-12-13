@@ -16,6 +16,8 @@
 
 package controllers.initialquestions
 
+import models.DraftId
+
 import controllers.BaseController
 import controllers.actions.*
 import forms.AgentVehicleBusinessUseFormProvider
@@ -44,17 +46,17 @@ class AgentVehicleBusinessUseController @Inject() (
   private val guardPredicate: UserAnswers => Boolean =
     _.get(VehicleFromEuPage).isDefined
 
-  def onPageLoad(mode: Mode): Action[AnyContent] =
-    actions.novaAgentAuthAndGetDataRequiringClientWithGuard(guardPredicate) { implicit request =>
-      Ok(view(form.withDefault(request.userAnswers.get(AgentClientVehicleBusinessUsePage)), mode))
+  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.novaAgentAuthAndGetDraftDataRequiringClientWithGuard(draftId, guardPredicate) { implicit request =>
+      Ok(view(draftId, form.withDefault(request.userAnswers.get(AgentClientVehicleBusinessUsePage)), mode))
     }
 
-  def onSubmit(mode: Mode): Action[AnyContent] =
-    actions.novaAgentAuthAndGetDataRequiringClientWithGuard(guardPredicate).async { implicit request =>
+  def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
+    actions.novaAgentAuthAndGetDraftDataRequiringClientWithGuard(draftId, guardPredicate).async { implicit request =>
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
+          formWithErrors => Future.successful(BadRequest(view(draftId, formWithErrors, mode))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(AgentClientVehicleBusinessUsePage, value))

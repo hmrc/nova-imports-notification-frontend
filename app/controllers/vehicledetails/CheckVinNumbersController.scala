@@ -156,13 +156,12 @@ class CheckVinNumbersController @Inject() (
                                     Redirect(routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber)))
                                   )
                                 case Some(false) =>
-                                  // TODO: Navigate to AVD-IE5.0 on 'import' when built
                                   Future.successful(
-                                    Redirect(controllers.routes.LandingPageController.onPageLoad())
+                                    Redirect(routes.AddVehicleByImportEntryController.onPageLoad(draftId, ImportNumber(groupNumber)))
                                   )
                                 case None =>
                                   Future.successful(
-                                    Redirect(controllers.routes.LandingPageController.onPageLoad())
+                                    Redirect(controllers.routes.LandingPageController.onPageLoadForDraft(draftId))
                                   )
                               }
 

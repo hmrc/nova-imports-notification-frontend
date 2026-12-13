@@ -19,12 +19,13 @@ package controllers.notification
 import config.FrontendAppConfig
 import connectors.{DeleteDraftNotificationError, NovaImportsBackendConnector}
 import controllers.actions.*
-import controllers.utils.IsDraftIdDefined
+import controllers.utils.{ClientContext, IsDraftIdDefined}
 import controllers.{BaseController, routes}
 import forms.DeleteCurrentNotificationFormProvider
 import models.{DraftId, NovaUserType, PurchaserOrOnBehalf, UserAnswers}
 import models.requests.DataRequest
-import pages.DraftIdPage
+import pages.{AgentSelectedClientPage, DraftIdPage}
+import repositories.SessionRepository
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import play.api.Logging
 import play.api.data.Form
@@ -43,6 +44,7 @@ class DeleteCurrentNotificationController @Inject() (
   appConfig: FrontendAppConfig,
   actions: Actions,
   formProvider: DeleteCurrentNotificationFormProvider,
+  sessionRepository: SessionRepository,
   view: DeleteCurrentNotificationView,
   pageNotFoundView: PageNotFoundView
 )(implicit ec: ExecutionContext)
@@ -70,9 +72,11 @@ class DeleteCurrentNotificationController @Inject() (
                 case Some(draftId) =>
                   implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
                   backendConnector.deleteDraftNotification(draftId, None).flatMap {
-                    case Right(states) =>
-                      // Navigate back to landing page on success
-                      Future.successful(Redirect(routes.LandingPageController.onPageLoad()))
+                    case Right(_) =>
+                      for {
+                        landing <- ClientContext.landingPage(sessionRepository, request.userId, request.userAnswers.get(AgentSelectedClientPage))
+                        _       <- sessionRepository.clearDraft(request.userId, draftId)
+                      } yield Redirect(landing)
                     case Left(error) =>
                       handleDeleteFailure(draftId, error)
                   }

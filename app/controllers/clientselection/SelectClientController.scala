@@ -21,8 +21,7 @@ import connectors.{GetNotificationSummaryError, NovaImportsBackendConnector}
 import controllers.BaseController
 import controllers.actions.*
 import controllers.routes.{JourneyRecoveryController, LandingPageController, UnauthorisedController}
-import models.{AgentSelectedClient, NotificationSummary, UserAnswers}
-import pages.AgentSelectedClientPage
+import models.{AgentClients, AgentSelectedClient, NotificationSummary, UserAnswers}
 import play.api.Logging
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
@@ -47,9 +46,10 @@ class SelectClientController @Inject() (
 
     connector.getNotificationSummary(Some(vrn)).flatMap {
       case Right(summary: NotificationSummary.AgentWithClient) =>
-        sessionRepository
-          .setPage(answers, AgentSelectedClientPage, AgentSelectedClient(vrn, summary.clientTraderName))
-          .map(_ => Redirect(LandingPageController.onPageLoad()))
+        for {
+          (updated, ref) <- Future.fromTry(AgentClients.refFor(answers, AgentSelectedClient(vrn, summary.clientTraderName)))
+          _              <- sessionRepository.set(updated)
+        } yield Redirect(LandingPageController.onPageLoad(Some(ref)))
       case Left(GetNotificationSummaryError.ClientNotFound) =>
         Future.successful(Redirect(UnauthorisedController.onPageLoad()))
       case Left(GetNotificationSummaryError.UpstreamError(status, _)) =>

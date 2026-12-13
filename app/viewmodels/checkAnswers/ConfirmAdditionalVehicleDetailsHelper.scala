@@ -148,15 +148,11 @@ object ConfirmAdditionalVehicleDetailsHelper {
           )
           .flatten,
         numberOfVehicles.map(value => row("numberOfVehicles", textValue(numberOfVehiclesText(value)), change(links.numberOfVehicles))),
+        answers
+          .get(VehicleIdentificationNumberPage(vehicleNumber))
+          .map(vin => row("vehicleIdentificationNumber", textValue(vin), change(links.vehicleIdentificationNumber))),
         Option
-          .when(oneVehicle)(
-            answers
-              .get(VehicleIdentificationNumberPage(vehicleNumber))
-              .map(vin => row("vehicleIdentificationNumber", textValue(vin), change(links.vehicleIdentificationNumber)))
-          )
-          .flatten,
-        Option
-          .when(numberOfVehicles.contains(OneMultiVehicle.More))(
+          .when(numberOfVehicles.contains(OneMultiVehicle.More) && answers.get(VehicleIdentificationNumberPage(vehicleNumber)).isEmpty)(
             answers.get(ValidatedVinListPage).filter(_.nonEmpty).map(vehicleIdentificationNumbersRow)
           )
           .flatten,

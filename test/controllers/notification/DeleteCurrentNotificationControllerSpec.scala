@@ -61,6 +61,7 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
   private def stubSessionRepository(): SessionRepository = {
     val m = mock[SessionRepository]
     when(m.set(any())).thenReturn(Future.successful(true))
+    when(m.clearDraft(any(), any())).thenReturn(Future.successful(true))
     m
   }
   private def backendConnector(): NovaImportsBackendConnector = {
@@ -123,6 +124,27 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
         verify(connector).deleteDraftNotification(eqTo(testDraftId), eqTo(None))(using any[HeaderCarrier])
+      }
+    }
+
+    "must go back to the landing page for the notification's client, and clear the draft's session record" in {
+      val client = AgentSelectedClient("700011916", Some("Client Co"))
+      val repo   = stubSessionRepository()
+      when(repo.get(any())).thenReturn(Future.successful(Some(userRecordWithClient(client))))
+
+      val (application, _, _) =
+        applicationWithMockRepository(userAnswersWithGuardData.set(AgentSelectedClientPage, client).success.value, sessionRepository = repo)
+
+      running(application) {
+        val request =
+          FakeRequest(POST, deleteCurrentNotificationSubmitRoute())
+            .withFormUrlEncodedBody("value" -> "true")
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad(Some(testClientRef)).url
+        verify(repo).clearDraft(any(), eqTo(testDraftId))
       }
     }
 

@@ -65,7 +65,10 @@ class AddYourNameController @Inject() (
         answers.get(AboutYourDetailsPage).isDefined && answers.get(VehicleBusinessUsePage).contains(false)
       case ctx if ctx.isAgentWithClient       => answers.get(AgentClientVehicleBusinessUsePage).contains(false)
       case ctx if ctx.isVatAgentWithoutClient => false
-      case _                                  =>
+      case ctx if ctx.isAgentWithoutClient    =>
+        answers.get(VehicleFromEuPage).isDefined &&
+        answers.get(BusinessOrPrivatePage).contains(BusinessOrPrivateIndividual.PrivateIndividual)
+      case _ =>
         answers.get(VehicleFromEuPage).contains(true) &&
         answers.get(BusinessOrPrivatePage).contains(BusinessOrPrivateIndividual.PrivateIndividual)
     }

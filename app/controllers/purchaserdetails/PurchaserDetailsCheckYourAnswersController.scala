@@ -90,7 +90,7 @@ object PurchaserDetailsCheckYourAnswersController {
       case NovaUserType.VatRegisteredOrganisation                           => routes.NotificationTaskListController.onPageLoad(draftId)
       case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation => routes.NotificationTaskListController.onPageLoad(draftId)
       case NovaUserType.Agent if userContext.isAgentWithoutClient           => routes.NotificationTaskListController.onPageLoad(draftId)
-      case _                                                                => routes.LandingPageController.onPageLoad()
+      case _                                                                => routes.LandingPageController.onPageLoadForDraft(draftId)
     }
 
   // Purchaser details only apply when notifying on behalf of a purchaser, so a VAT-registered

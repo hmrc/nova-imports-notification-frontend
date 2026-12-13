@@ -41,7 +41,8 @@ class PurchaserBusinessOrIndividualControllerSpec extends SpecBase with MockitoS
   val formProvider = new PurchaserBusinessOrIndividualFormProvider()
   val form         = formProvider()
 
-  lazy val purchaserBusinessOrIndividualRoute = initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(NormalMode).url
+  lazy val purchaserBusinessOrIndividualRoute =
+    initialquestions.routes.PurchaserBusinessOrIndividualController.onPageLoad(testDraftId, NormalMode).url
 
   val userAnswersWithGuardData: UserAnswers =
     emptyUserAnswers
@@ -63,7 +64,7 @@ class PurchaserBusinessOrIndividualControllerSpec extends SpecBase with MockitoS
         val view = application.injector.instanceOf[PurchaserBusinessOrIndividualView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -84,7 +85,7 @@ class PurchaserBusinessOrIndividualControllerSpec extends SpecBase with MockitoS
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(PurchaserBusinessOrIndividual.NonVatRegisteredBusiness), NormalMode)(
+        contentAsString(result) mustEqual view(testDraftId, form.fill(PurchaserBusinessOrIndividual.NonVatRegisteredBusiness), NormalMode)(
           request,
           messages(application)
         ).toString
@@ -133,7 +134,7 @@ class PurchaserBusinessOrIndividualControllerSpec extends SpecBase with MockitoS
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 

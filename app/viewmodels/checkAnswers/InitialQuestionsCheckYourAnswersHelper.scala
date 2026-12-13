@@ -16,7 +16,7 @@
 
 package viewmodels.checkAnswers
 
-import models.{NovaUserType, PurchaserOrOnBehalf, UserAnswers, UserContext}
+import models.{DraftId, NovaUserType, PurchaserOrOnBehalf, UserAnswers, UserContext}
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
@@ -24,32 +24,32 @@ import viewmodels.govuk.summarylist.*
 
 object InitialQuestionsCheckYourAnswersHelper {
 
-  def buildSummaryList(userContext: UserContext, answers: UserAnswers)(implicit messages: Messages): SummaryList =
-    SummaryListViewModel(rows = buildRows(userContext, answers))
+  def buildSummaryList(draftId: DraftId, userContext: UserContext, answers: UserAnswers)(implicit messages: Messages): SummaryList =
+    SummaryListViewModel(rows = buildRows(draftId, userContext, answers))
 
-  private def buildRows(userContext: UserContext, answers: UserAnswers)(implicit messages: Messages) =
+  private def buildRows(draftId: DraftId, userContext: UserContext, answers: UserAnswers)(implicit messages: Messages) =
     userContext.userType match {
       case NovaUserType.VatRegisteredOrganisation =>
         Seq(
-          VehicleFromEuSummary.row(answers),
-          VehicleBusinessUseSummary.row(answers)
+          VehicleFromEuSummary.row(draftId, answers),
+          VehicleBusinessUseSummary.row(draftId, answers)
         ).flatten
 
       case NovaUserType.Agent if userContext.isAgentWithClient =>
         Seq(
-          VehicleFromEuSummary.row(answers),
-          AgentVehicleBusinessUseSummary.row(answers)
+          VehicleFromEuSummary.row(draftId, answers),
+          AgentVehicleBusinessUseSummary.row(draftId, answers)
         ).flatten
 
       case _ =>
         val conditionalRow = answers.get(NotifyingAsPurchaserPage) match {
-          case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) => PurchaserBusinessOrIndividualSummary.row(answers)
+          case Some(PurchaserOrOnBehalf.OnBehalfOfPurchaser) => PurchaserBusinessOrIndividualSummary.row(draftId, answers)
           case _                                             => None
         }
         Seq(
-          VehicleFromEuSummary.row(answers),
-          BusinessPrivateSummary.row(answers),
-          PurchaseOrOnBehalfSummary.row(answers),
+          VehicleFromEuSummary.row(draftId, answers),
+          BusinessPrivateSummary.row(draftId, answers),
+          PurchaseOrOnBehalfSummary.row(draftId, answers),
           conditionalRow
         ).flatten
     }

@@ -77,7 +77,7 @@ class EnterVinNumbersController @Inject() (
           routes.EnterVinNumbersController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber, mode),
           journey = "supplier",
           groupNumber = supplierNumber.value,
-          nextPage = nextPageFor(mode, routes.CheckVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, page = 1))
+          nextPage = nextPageFor(draftId, mode, routes.CheckVinNumbersController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, page = 1))
         )
       }
 
@@ -89,14 +89,14 @@ class EnterVinNumbersController @Inject() (
           routes.EnterVinNumbersController.importOnSubmit(draftId, importNumber, vehicleNumber, mode),
           journey = "import",
           groupNumber = importNumber.value,
-          nextPage = nextPageFor(mode, routes.CheckVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, page = 1))
+          nextPage = nextPageFor(draftId, mode, routes.CheckVinNumbersController.importOnPageLoad(draftId, importNumber, vehicleNumber, page = 1))
         )
     }
 
-  private def nextPageFor(mode: Mode, normalModeNext: Call): Call =
+  private def nextPageFor(draftId: DraftId, mode: Mode, normalModeNext: Call): Call =
     mode match {
       case NormalMode => normalModeNext
-      case CheckMode  => controllers.routes.LandingPageController.onPageLoad() // TODO: navigate to C-AVD3.0 when built
+      case CheckMode  => controllers.routes.LandingPageController.onPageLoadForDraft(draftId) // TODO: navigate to C-AVD3.0 when built
     }
 
   private def numberOfVehiclesFor(vehicleNumber: VehicleNumber)(implicit request: DataRequest[AnyContent]): Int =

@@ -21,14 +21,14 @@ import com.google.inject.name.Names
 import config.FrontendAppConfig
 import controllers.actions.*
 import controllers.{routes, vehicledetails}
-import forms.AddImportVehicleDetailsFormProvider
-import models.{AddImportVehicleDetails, AgentSelectedClient, DraftId, ImportNumber, NormalMode, UserAnswers}
+import forms.{AddImportVehicleDetailsFormProvider, AddImportVehicleDetailsWithImportsFormProvider, AddImportVehicleDetailsWithImportsYesNoFormProvider}
+import models.{AddImportVehicleDetails, AddImportVehicleDetailsWithImports, AgentSelectedClient, DraftId, ImportNumber, ImportSummary, NormalMode, UserAnswers}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage}
-import pages.sections.vehicledetails.AddImportVehicleDetailsPage
+import pages.sections.vehicledetails.{AddImportVehicleDetailsPage, ImportEntryDatePage, ImportEntryNumberPage}
 import pages.sections.initialquestions.VehicleFromEuPage
 import play.api.Application
 import play.api.inject.bind
@@ -37,9 +37,12 @@ import play.api.libs.json.Json
 import play.api.mvc.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import queries.AllImportsQuery
+import queries.{AllImportsQuery, AllVehiclesQuery}
 import repositories.SessionRepository
-import views.html.{AddImportVehicleDetailsNoSpreadsheetView, AddImportVehicleDetailsView}
+import viewmodels.PageOf
+import views.html.{AddImportVehicleDetailsNoSpreadsheetView, AddImportVehicleDetailsNoSpreadsheetWithImportsView, AddImportVehicleDetailsView, AddImportVehicleDetailsWithImportsView}
+
+import java.time.LocalDate
 
 import scala.concurrent.Future
 
@@ -251,6 +254,317 @@ class AddImportVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
           request,
           messages(application)
         ).toString
+      }
+    }
+
+    "when import 1 is in the session (AVD-IE6.0)" - {
+
+      val importOne       = ImportNumber(1)
+      val importEntryDate = LocalDate.of(2026, 3, 20)
+
+      val withImportsForm      = new AddImportVehicleDetailsWithImportsFormProvider()()
+      val withImportsYesNoForm = new AddImportVehicleDetailsWithImportsYesNoFormProvider()()
+
+      val answersWithImportOne: UserAnswers = answersSatisfyingGuard
+        .unsafeSet(ImportEntryNumberPage(importOne), "26GB1234567890ABCD")
+        .unsafeSet(ImportEntryDatePage(importOne), importEntryDate)
+        .unsafeSet(
+          AllVehiclesQuery,
+          Map(
+            "1" -> Json.obj(UserAnswers.VehicleImportNumberKey -> 1, "details" -> Json.obj("vehicleIdentificationNumber" -> "VIN1")),
+            "2" -> Json.obj(UserAnswers.VehicleImportNumberKey -> 1, "details" -> Json.obj("vehicleIdentificationNumber" -> "VIN2"))
+          )
+        )
+
+      val clientAnswers = (answers: UserAnswers) => answers.unsafeSet(AgentSelectedClientPage, AgentSelectedClient("GB123456789", Some("name")))
+
+      val importsPage = PageOf(Seq(ImportSummary(importOne, "26GB1234567890ABCD", importEntryDate, 2)), 1, 10, 1)
+
+      val answersWithOneHundredVehicles: UserAnswers = answersWithImportOne.unsafeSet(
+        AllVehiclesQuery,
+        (1 to 100)
+          .map(number =>
+            number.toString -> Json
+              .obj(UserAnswers.VehicleImportNumberKey -> 1, "details" -> Json.obj("vehicleIdentificationNumber" -> s"VIN$number"))
+          )
+          .toMap
+      )
+
+      val importsPageWithOneHundredVehicles = PageOf(Seq(ImportSummary(importOne, "26GB1234567890ABCD", importEntryDate, 100)), 1, 10, 1)
+
+      val urlForPage = (page: Int) => vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode, page).url
+
+      def withImportsViewFor(
+        application: Application,
+        request: Request[?],
+        boundForm: play.api.data.Form[?] = withImportsForm,
+        imports: PageOf[ImportSummary] = importsPage,
+        vehicleLimitReached: Boolean = false
+      ): String =
+        application.injector
+          .instanceOf[AddImportVehicleDetailsWithImportsView]
+          .apply(testDraftId, boundForm, imports, urlForPage, vehicleLimitReached, NormalMode)(request, messages(application))
+          .toString
+
+      def noSpreadsheetViewFor(
+        application: Application,
+        request: Request[?],
+        boundForm: play.api.data.Form[?] = withImportsYesNoForm,
+        imports: PageOf[ImportSummary] = importsPage,
+        vehicleLimitReached: Boolean = false
+      ): String =
+        application.injector
+          .instanceOf[AddImportVehicleDetailsNoSpreadsheetWithImportsView]
+          .apply(testDraftId, boundForm, imports, urlForPage, vehicleLimitReached, NormalMode)(request, messages(application))
+          .toString
+
+      def addImportApplication(standardIdentifier: Class[? <: IdentifierAction], answers: UserAnswers): Application = {
+        val mockSessionRepository = mock[SessionRepository]
+        when(mockSessionRepository.setPage(any(), any(), any())(any())) thenReturn Future.successful(answers)
+        builderFor(standardIdentifier, Some(answers)).overrides(bind[SessionRepository].toInstance(mockSessionRepository)).build()
+      }
+
+      "must return OK and AVD-IE6.0 for a GET for a VAT-registered organisation" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual withImportsViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD-IE6.0 for a GET for an agent with a selected client" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(clientAnswers(answersWithImportOne)))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual withImportsViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD-IE6.0a for a GET for an agent without a selected client" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual noSpreadsheetViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD-IE6.0a for a GET for an agent with no enrolments and no selected client" in {
+        val application = applicationFor(classOf[FakeAgentNoEnrolmentsIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual noSpreadsheetViewFor(application, request)
+        }
+      }
+
+      "must not list an import whose import entry date has not been answered" in {
+        val answersWithImportTwoPartial = answersWithImportOne.unsafeSet(ImportEntryNumberPage(ImportNumber(2)), "123-456789A")
+        val application                 = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithImportTwoPartial))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual withImportsViewFor(application, request)
+        }
+      }
+
+      "must redirect to page 1 for a GET of page 5 when there is just one import" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(GET, vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode, 5).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual urlForPage(1)
+        }
+      }
+
+      "must add import 2 and redirect to AVD-IE1.0 when add by import entry number is selected" in {
+        val application = addImportApplication(classOf[FakeVatTraderIdentifierAction], answersWithImportOne)
+
+        running(application) {
+          val request = FakeRequest(POST, onSubmitRoute)
+            .withFormUrlEncodedBody(("value", AddImportVehicleDetailsWithImports.ByImportEntryNumber.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(2), NormalMode).url
+        }
+      }
+
+      "must redirect to AVD14.0 when upload a vehicle spreadsheet is selected" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request =
+            FakeRequest(POST, onSubmitRoute).withFormUrlEncodedBody(("value", AddImportVehicleDetailsWithImports.BySpreadsheet.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.UploadVehicleSpreadsheetConfirmController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must redirect to the NTL when no more vehicles to add is selected" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(clientAnswers(answersWithImportOne)))
+
+        running(application) {
+          val request =
+            FakeRequest(POST, onSubmitRoute).withFormUrlEncodedBody(("value", AddImportVehicleDetailsWithImports.NoMoreVehicles.toString))
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must return a Bad Request and an error when nothing is selected on AVD-IE6.0" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(POST, onSubmitRoute).withFormUrlEncodedBody(("value", ""))
+          val result  = route(application, request).value
+
+          status(result) mustEqual BAD_REQUEST
+          contentAsString(result) mustEqual withImportsViewFor(application, request, boundForm = withImportsForm.bind(Map("value" -> "")))
+        }
+      }
+
+      "must add import 2 and redirect to AVD-IE1.0 when yes is selected on AVD-IE6.0a" in {
+        val application = addImportApplication(classOf[FakeAgentIdentifierAction], answersWithImportOne)
+
+        running(application) {
+          val request = FakeRequest(POST, onSubmitRoute).withFormUrlEncodedBody(("value", "true"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual
+            vehicledetails.routes.ImportEntryNumberController.onPageLoad(testDraftId, ImportNumber(2), NormalMode).url
+        }
+      }
+
+      "must redirect to the NTL when no is selected on AVD-IE6.0a" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(POST, onSubmitRoute).withFormUrlEncodedBody(("value", "false"))
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must return a Bad Request and an error when nothing is selected on AVD-IE6.0a" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val request = FakeRequest(POST, onSubmitRoute).withFormUrlEncodedBody(("value", ""))
+          val result  = route(application, request).value
+
+          status(result) mustEqual BAD_REQUEST
+          contentAsString(result) mustEqual noSpreadsheetViewFor(application, request, boundForm = withImportsYesNoForm.bind(Map("value" -> "")))
+        }
+      }
+
+      "must return OK and AVD-IE6.0 with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithOneHundredVehicles))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            withImportsViewFor(application, request, imports = importsPageWithOneHundredVehicles, vehicleLimitReached = true)
+        }
+      }
+
+      "must return OK and AVD-IE6.0a with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(answersWithOneHundredVehicles))
+
+        running(application) {
+          val request = FakeRequest(GET, onPageLoadRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual
+            noSpreadsheetViewFor(application, request, imports = importsPageWithOneHundredVehicles, vehicleLimitReached = true)
+        }
+      }
+
+      "must redirect to the NTL for a POST on AVD-IE6.0 when there are 100 vehicles" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithOneHundredVehicles))
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, onSubmitRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must redirect to the NTL for a POST on AVD-IE6.0a when there are 100 vehicles" in {
+        val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(answersWithOneHundredVehicles))
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, onSubmitRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must redirect to Unauthorised for a GET when IQ1 was answered Yes" in {
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(answersWithImportOne.unsafeSet(VehicleFromEuPage, true)))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+
+      "must redirect to Unauthorised for a GET for a private individual (user type 1)" in {
+        val application = applicationFor(classOf[FakeIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+
+      "must redirect to Unauthorised for a GET for a non-VAT organisation (user type 2)" in {
+        val application = applicationFor(classOf[FakeOrganisationIdentifierAction], Some(answersWithImportOne))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, onPageLoadRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
       }
     }
 

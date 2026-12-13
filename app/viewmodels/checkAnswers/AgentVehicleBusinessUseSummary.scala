@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.initialquestions.routes
-import models.{CheckMode, UserAnswers}
+import models.{CheckMode, DraftId, UserAnswers}
 import pages.sections.initialquestions.AgentClientVehicleBusinessUsePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,7 +26,7 @@ import viewmodels.implicits.*
 
 object AgentVehicleBusinessUseSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(AgentClientVehicleBusinessUsePage).map { answer =>
 
       val value = if (answer) "site.yes" else "site.no"
@@ -35,7 +35,7 @@ object AgentVehicleBusinessUseSummary {
         key = "agentVehicleBusinessUse.checkYourAnswersLabel",
         value = ValueViewModel(value),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.AgentVehicleBusinessUseController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.AgentVehicleBusinessUseController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("agentVehicleBusinessUse.change.hidden"))
         )
       )

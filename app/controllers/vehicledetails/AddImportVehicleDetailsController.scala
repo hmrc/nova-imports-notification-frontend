@@ -20,20 +20,22 @@ import config.FrontendAppConfig
 import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
-import forms.AddImportVehicleDetailsFormProvider
+import forms.{AddImportVehicleDetailsFormProvider, AddImportVehicleDetailsWithImportsFormProvider, AddImportVehicleDetailsWithImportsYesNoFormProvider}
 import models.AddImportVehicleDetails.ByImportEntryNumber
 import models.requests.DataRequest
 
 import javax.inject.Inject
-import models.{AddImportVehicleDetails, DraftId, Mode, NormalMode, NovaUserType}
+import models.{AddImportVehicleDetails, AddImportVehicleDetailsWithImports, DraftId, ImportSummary, Mode, NormalMode, NovaUserType}
 import navigation.Navigator
-import pages.sections.vehicledetails.AddImportVehicleDetailsPage
+import pages.sections.vehicledetails.{AddImportVehicleDetailsPage, ImportEntryDatePage, ImportEntryNumberPage}
 import pages.sections.initialquestions.VehicleFromEuPage
 import play.api.data.Form
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
+import play.twirl.api.Html
 import repositories.SessionRepository
-import services.ImportService
-import views.html.{AddImportVehicleDetailsNoSpreadsheetView, AddImportVehicleDetailsView}
+import services.{ImportService, VehicleService}
+import viewmodels.{PageOf, Pager}
+import views.html.{AddImportVehicleDetailsNoSpreadsheetView, AddImportVehicleDetailsNoSpreadsheetWithImportsView, AddImportVehicleDetailsView, AddImportVehicleDetailsWithImportsView}
 
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -43,29 +45,43 @@ class AddImportVehicleDetailsController @Inject() (
   navigator: Navigator,
   actions: Actions,
   formProvider: AddImportVehicleDetailsFormProvider,
+  withImportsFormProvider: AddImportVehicleDetailsWithImportsFormProvider,
+  withImportsYesNoFormProvider: AddImportVehicleDetailsWithImportsYesNoFormProvider,
   view: AddImportVehicleDetailsView,
   viewNoSpreadsheet: AddImportVehicleDetailsNoSpreadsheetView,
+  withImportsView: AddImportVehicleDetailsWithImportsView,
+  withImportsNoSpreadsheetView: AddImportVehicleDetailsNoSpreadsheetWithImportsView,
   importService: ImportService,
+  vehicleService: VehicleService,
   appConfig: FrontendAppConfig
 )(implicit ec: ExecutionContext)
     extends BaseController {
 
   import AddImportVehicleDetailsController.*
 
-  val form: Form[AddImportVehicleDetails] = formProvider()
+  val form: Form[AddImportVehicleDetails]                       = formProvider()
+  val withImportsForm: Form[AddImportVehicleDetailsWithImports] = withImportsFormProvider()
+  val withImportsYesNoForm: Form[Boolean]                       = withImportsYesNoFormProvider()
 
-  def onPageLoad(draftId: DraftId, mode: Mode): Action[AnyContent] =
+  def onPageLoad(draftId: DraftId, mode: Mode, page: Int): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate) { implicit request =>
-      if (request.userContext.isAgentWithoutClient) {
+      lazy val imports = importsForPage(page)
+
+      if (hasImports && imports.items.isEmpty)
+        Redirect(routes.AddImportVehicleDetailsController.onPageLoad(draftId, mode, imports.totalPages))
+      else if (hasImports)
+        Ok(renderWithImports(draftId, mode, imports, withImportsForm, withImportsYesNoForm))
+      else if (request.userContext.isAgentWithoutClient)
         Ok(viewNoSpreadsheet(draftId, form.withDefault(Some(ByImportEntryNumber)), mode))
-      } else {
+      else
         Ok(view(draftId, form.withDefault(request.userAnswers.get(AddImportVehicleDetailsPage)), mode, appConfig.multipleVehiclesSpreadsheetsUrl))
-      }
     }
 
   def onSubmit(draftId: DraftId, mode: Mode): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
-      if (request.userContext.isAgentWithoutClient) {
+      if (hasImports)
+        onSubmitWithImports(draftId, mode)
+      else if (request.userContext.isAgentWithoutClient) {
         addImportAndRedirect(draftId)
       } else {
         form
@@ -87,6 +103,66 @@ class AddImportVehicleDetailsController @Inject() (
           )
       }
     }
+
+  private def onSubmitWithImports(draftId: DraftId, mode: Mode)(implicit request: DataRequest[?]): Future[Result] =
+    if (vehicleService.limitReached(request.userAnswers))
+      Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
+    else if (request.userContext.isAgentWithoutClient)
+      withImportsYesNoForm
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(renderWithImports(draftId, mode, importsForPage(1), withImportsForm, formWithErrors))),
+          {
+            case true  => addImportAndRedirect(draftId)
+            case false => Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
+          }
+        )
+    else
+      withImportsForm
+        .bindFromRequest()
+        .fold(
+          formWithErrors => Future.successful(BadRequest(renderWithImports(draftId, mode, importsForPage(1), formWithErrors, withImportsYesNoForm))),
+          {
+            case AddImportVehicleDetailsWithImports.ByImportEntryNumber => addImportAndRedirect(draftId)
+            case AddImportVehicleDetailsWithImports.BySpreadsheet       =>
+              Future.successful(Redirect(routes.UploadVehicleSpreadsheetConfirmController.onPageLoad(draftId)))
+            case AddImportVehicleDetailsWithImports.NoMoreVehicles =>
+              Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
+          }
+        )
+
+  private def hasImports(implicit request: DataRequest[?]): Boolean =
+    importSummaries.nonEmpty
+
+  private def importsForPage(page: Int)(implicit request: DataRequest[?]): PageOf[ImportSummary] =
+    Pager.page(importSummaries, page)
+
+  private def importSummaries(implicit request: DataRequest[?]): Seq[ImportSummary] = {
+    val answers = request.userAnswers
+
+    importService.inOrder(answers).flatMap { case (importNumber, _) =>
+      for {
+        importEntryNumber <- answers.get(ImportEntryNumberPage(importNumber))
+        importEntryDate   <- answers.get(ImportEntryDatePage(importNumber))
+      } yield ImportSummary(importNumber, importEntryNumber, importEntryDate, vehicleService.countForImport(answers, importNumber))
+    }
+  }
+
+  private def renderWithImports(
+    draftId: DraftId,
+    mode: Mode,
+    imports: PageOf[ImportSummary],
+    withImportsFormToRender: Form[AddImportVehicleDetailsWithImports],
+    yesNoFormToRender: Form[Boolean]
+  )(implicit request: DataRequest[?]): Html = {
+    val urlForPage          = (pageNumber: Int) => routes.AddImportVehicleDetailsController.onPageLoad(draftId, mode, pageNumber).url
+    val vehicleLimitReached = vehicleService.limitReached(request.userAnswers)
+
+    if (request.userContext.isAgentWithoutClient)
+      withImportsNoSpreadsheetView(draftId, yesNoFormToRender, imports, urlForPage, vehicleLimitReached, mode)
+    else
+      withImportsView(draftId, withImportsFormToRender, imports, urlForPage, vehicleLimitReached, mode)
+  }
 
   private def addImportAndRedirect(draftId: DraftId)(implicit request: DataRequest[?]): Future[Result] =
     for {

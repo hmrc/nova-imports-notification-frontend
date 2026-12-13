@@ -117,7 +117,7 @@
 
     <div class="govuk-button-group">
         <p class="govuk-body">
-            <a href="@routes.LandingPageController.onPageLoad().url" class="govuk-link">@messages("notificationTaskList.returnToHome")</a>
+            <a href="@routes.LandingPageController.onPageLoadForDraft(draftId).url" class="govuk-link">@messages("notificationTaskList.returnToHome")</a>
         </p>
         @govukButton(
             ButtonViewModel(messages("notificationTaskList.deleteNotification"))

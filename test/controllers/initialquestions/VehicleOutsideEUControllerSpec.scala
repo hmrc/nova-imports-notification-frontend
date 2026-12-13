@@ -34,7 +34,7 @@ class VehicleOutsideEUControllerSpec extends SpecBase {
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, initialquestions.routes.VehicleOutsideEUController.onPageLoad().url)
+            FakeRequest(GET, initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId).url)
 
           val result = route(application, request).value
 
@@ -54,7 +54,7 @@ class VehicleOutsideEUControllerSpec extends SpecBase {
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, initialquestions.routes.VehicleOutsideEUController.onPageLoad().url)
+            FakeRequest(GET, initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId).url)
 
           val result = route(application, request).value
 
@@ -68,7 +68,7 @@ class VehicleOutsideEUControllerSpec extends SpecBase {
 
         running(application) {
           given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(GET, initialquestions.routes.VehicleOutsideEUController.onPageLoad().url)
+            FakeRequest(GET, initialquestions.routes.VehicleOutsideEUController.onPageLoad(testDraftId).url)
 
           val result = route(application, request).value
 

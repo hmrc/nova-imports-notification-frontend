@@ -17,7 +17,8 @@
 package controllers
 
 import controllers.actions.Actions
-import models.{NotificationSummary, NovaUserType, UserAnswers, UserContext}
+import controllers.utils.ClientContext
+import models.{AgentClients, ClientRef, DraftId, NotificationSummary, NovaUserType, UserAnswers, UserContext}
 import pages.AgentSelectedClientPage
 import play.api.Logging
 import play.api.i18n.I18nSupport
@@ -46,12 +47,27 @@ class LandingPageController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad(): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
+  def onPageLoad(client: Option[ClientRef]): Action[AnyContent] = actions.authAndGetOptionalUserData().async { implicit request =>
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-    val answers = request.userAnswers.getOrElse(UserAnswers(request.userId))
-    val context = UserContext.from(request.affinityGroup, request.enrolments, answers)
+    val answers  = request.userAnswers.getOrElse(UserAnswers(request.userId))
+    val selected = client.flatMap(AgentClients.find(answers, _))
+    val context  = UserContext.forClient(request.affinityGroup, request.enrolments, answers, selected)
 
+    (client, selected) match {
+      case (Some(_), None) => Future.successful(Redirect(routes.LandingPageController.onPageLoad()))
+      case _               => render(context, answers, client)
+    }
+  }
+
+  def onPageLoadForDraft(draftId: DraftId): Action[AnyContent] = actions.authAndGetDraftData(draftId).async { implicit request =>
+    ClientContext.landingPage(sessionRepository, request.userId, request.userAnswers.get(AgentSelectedClientPage)).map(Redirect(_))
+  }
+
+  private def render(context: UserContext, answers: UserAnswers, client: Option[ClientRef])(implicit
+    request: play.api.mvc.Request[?],
+    hc: HeaderCarrier
+  ): Future[play.api.mvc.Result] =
     context.userType match {
       case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation =>
         notificationSummaryService.getSummaryAndStoreDeregisteredStatus(answers, None).map {
@@ -77,27 +93,44 @@ class LandingPageController @Inject() (
         }
 
       case NovaUserType.Agent =>
-        context.selectedClient match {
-          case Some(client) =>
-            notificationSummaryService.getSummaryAndStoreDeregisteredStatus(answers, Some(client.vrn)).map {
+        (context.selectedClient, client) match {
+          case (Some(selected), Some(clientRef)) =>
+            notificationSummaryService.getSummaryAndStoreDeregisteredStatus(answers, Some(selected.vrn)).map {
               case Right((summary: NotificationSummary.AgentWithClient, _)) =>
                 Ok(
                   agentWithClientView(
+                    clientRef = clientRef,
                     agentName = summary.agentName,
-                    clientName = summary.clientTraderName.orElse(client.name),
+                    clientName = summary.clientTraderName.orElse(selected.name),
                     clientVrn = summary.clientVrn,
                     hasDraftNotifications = summary.clientHasDraftNotifications
                   )
                 )
               case Right((other, _)) =>
                 logger.warn(s"unexpected notification summary shape for Agent with selected client; defaulting hasDraftNotifications=false: $other")
-                Ok(agentWithClientView(agentName = None, clientName = client.name, clientVrn = client.vrn, hasDraftNotifications = false))
+                Ok(
+                  agentWithClientView(
+                    clientRef = clientRef,
+                    agentName = None,
+                    clientName = selected.name,
+                    clientVrn = selected.vrn,
+                    hasDraftNotifications = false
+                  )
+                )
               case Left(error) =>
                 logger.warn(s"failed to fetch notification summary for Agent with selected client; defaulting hasDraftNotifications=false: $error")
-                Ok(agentWithClientView(agentName = None, clientName = client.name, clientVrn = client.vrn, hasDraftNotifications = false))
+                Ok(
+                  agentWithClientView(
+                    clientRef = clientRef,
+                    agentName = None,
+                    clientName = selected.name,
+                    clientVrn = selected.vrn,
+                    hasDraftNotifications = false
+                  )
+                )
             }
 
-          case None =>
+          case _ =>
             notificationSummaryService.getSummaryAndStoreDeregisteredStatus(answers, None).map {
               case Right((summary: NotificationSummary.AgentWithoutClient, _)) =>
                 Ok(agentView(traderName = summary.agentName, hasDraftNotifications = summary.hasDraftNotifications))
@@ -109,20 +142,4 @@ class LandingPageController @Inject() (
             }
         }
     }
-  }
-
-  def deselectClient: Action[AnyContent] = actions.novaAgentAuthAndGetOptionalUserData().async { implicit request =>
-    request.userAnswers match {
-      case Some(answers) =>
-        for {
-          updatedAnswers <- Future.fromTry(answers.remove(AgentSelectedClientPage))
-          _              <- sessionRepository.set(updatedAnswers)
-        } yield Redirect(
-          controllers.routes.LandingPageController.onPageLoad()
-        )
-      case None =>
-        Future.successful(Redirect(controllers.routes.LandingPageController.onPageLoad()))
-    }
-  }
-
 }

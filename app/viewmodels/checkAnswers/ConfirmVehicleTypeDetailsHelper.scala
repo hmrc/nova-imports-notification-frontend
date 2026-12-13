@@ -38,7 +38,7 @@ object ConfirmVehicleTypeDetailsHelper {
   ): SummaryList =
     SummaryListViewModel(rows = rowsFor(answers, vehicleNumber, importChange(draftId, answers, importNumber, vehicleNumber)))
 
-  private def supplierChange(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[Call] =
+  def supplierChange(draftId: DraftId, answers: UserAnswers, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Option[Call] =
     answers.get(AddVehicleTypePage(vehicleNumber)).map {
       case AddVehicleType.Car => routes.AddVehicleDetailsCarController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
       case AddVehicleType.Lcv =>
@@ -55,7 +55,7 @@ object ConfirmVehicleTypeDetailsHelper {
         routes.AddVehicleDetailsContractorsPlantController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, CheckMode)
     }
 
-  private def importChange(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Option[Call] =
+  def importChange(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Option[Call] =
     answers.get(AddVehicleTypePage(vehicleNumber)).map {
       case AddVehicleType.Car => routes.AddVehicleDetailsCarController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)
       case AddVehicleType.Lcv => routes.AddVehicleDetailsLightCommercialController.importOnPageLoad(draftId, importNumber, vehicleNumber, CheckMode)

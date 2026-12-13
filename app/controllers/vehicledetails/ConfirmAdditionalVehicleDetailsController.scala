@@ -168,13 +168,13 @@ class ConfirmAdditionalVehicleDetailsController @Inject() (
       case (SupplierJourney, Some(true), OneMultiVehicle.One) =>
         routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, SupplierNumber(groupNumber))
       case (ImportJourney, Some(false), OneMultiVehicle.One) =>
-        controllers.routes.LandingPageController.onPageLoad() // TODO: navigate to AVD-IE5.0 when built
+        routes.AddVehicleByImportEntryController.onPageLoad(draftId, ImportNumber(groupNumber))
       case (SupplierJourney, Some(true), OneMultiVehicle.More) =>
         routes.VehicleIdentificationNumbersController.supplierOnPageLoad(draftId, SupplierNumber(groupNumber), vehicleNumber)
       case (ImportJourney, Some(false), OneMultiVehicle.More) =>
         routes.VehicleIdentificationNumbersController.importOnPageLoad(draftId, ImportNumber(groupNumber), vehicleNumber)
       case _ =>
-        controllers.routes.LandingPageController.onPageLoad()
+        controllers.routes.LandingPageController.onPageLoadForDraft(draftId)
     }
 }
 
@@ -264,7 +264,7 @@ object ConfirmAdditionalVehicleDetailsController {
     val numberOfVehicles: Option[OneMultiVehicle] =
       if (IsOneVehicleOrAmend(answers, vehicleNumber)) Some(OneMultiVehicle.One)
       else answers.get(NumberOfVehiclesPage(vehicleNumber)).map(_.oneMultiVehicle)
-    val singleVin    = answers.get(VehicleIdentificationNumberPage(vehicleNumber)).filter(_ => numberOfVehicles.contains(OneMultiVehicle.One))
+    val singleVin    = answers.get(VehicleIdentificationNumberPage(vehicleNumber))
     val registration = answers
       .get(VehicleRegistrationNumberPage(vehicleNumber))
       .filter(_ => numberOfVehicles.contains(OneMultiVehicle.One) && answers.get(VehicleRegistrationNumberKnownPage(vehicleNumber)).contains(true))

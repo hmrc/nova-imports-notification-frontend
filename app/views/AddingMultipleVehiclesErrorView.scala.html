@@ -18,7 +18,7 @@
     layout: templates.Layout
 )
 
-@(reviewVehiclesUrl: Call)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, reviewVehiclesUrl: Call)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("addingMultipleVehiclesError.title"))) {
 
@@ -31,6 +31,6 @@
     <ul class="govuk-list govuk-list--bullet">
         <li>@messages("addingMultipleVehiclesError.list.1")</li>
         <li><a href="@reviewVehiclesUrl.url" class="govuk-link">@messages("addingMultipleVehiclesError.list.2.link")</a></li>
-        <li><a href="@controllers.routes.LandingPageController.onPageLoad().url" class="govuk-link">@messages("addingMultipleVehiclesError.list.3.link")</a></li>
+        <li><a href="@controllers.routes.LandingPageController.onPageLoadForDraft(draftId).url" class="govuk-link">@messages("addingMultipleVehiclesError.list.3.link")</a></li>
     </ul>
 }

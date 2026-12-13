@@ -49,50 +49,50 @@ class PurchaserOrOnBehalfViewSpec extends SpecBase with Matchers with BeforeAndA
   "PurchaserOrOnBehalfView" - {
 
     "must render the correct heading" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.heading"))
     }
 
     "must render the correct page title" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.title"))
     }
 
     "must render the hint text" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.hint"))
     }
 
     "must render the purchaser radio option" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.radio.purchaser"))
     }
 
     "must render the on behalf of purchaser radio option" in {
-      val html: String = view(form, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.radio.behalfOfPurchaser"))
     }
 
     "must render the error summary when the form has errors" in {
       val boundForm    = form.bind(Map("value" -> ""))
-      val html: String = view(boundForm, NormalMode)(request, msgs).toString
+      val html: String = view(testDraftId, boundForm, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.error.required"))
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(form, NormalMode, request, msgs).toString
+      val html: String = view.render(testDraftId, form, NormalMode, request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.heading"))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(form, NormalMode)(request, msgs).toString
+      val html: String = view.f(testDraftId, form, NormalMode)(request, msgs).toString
 
       html must include(msgs("purchaserOrOnBehalf.heading"))
     }

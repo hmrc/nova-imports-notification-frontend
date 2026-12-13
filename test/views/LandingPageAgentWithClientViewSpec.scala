@@ -53,16 +53,16 @@ class LandingPageAgentWithClientViewSpec extends SpecBase with Matchers with Bef
     clientName: Option[String] = Some(clientName),
     hasDraftNotifications: Boolean = false
   ): Document =
-    Jsoup.parse(view(agentName, clientName, clientVrn, hasDraftNotifications).toString)
+    Jsoup.parse(view(testClientRef, agentName, clientName, clientVrn, hasDraftNotifications).toString)
 
   private def linkHref(document: Document, text: String): String =
     document.select(s"a:containsOwn($text)").attr("href")
 
-  private val beforeYouContinueUrl      = controllers.introduction.routes.BeforeYouContinueController.onPageLoad().url
-  private val beforeYouContinueAmendUrl = controllers.introduction.routes.BeforeYouContinueController.onPageLoadAmend().url
+  private val beforeYouContinueUrl      = controllers.introduction.routes.BeforeYouContinueController.onPageLoad(Some(testClientRef)).url
+  private val beforeYouContinueAmendUrl = controllers.introduction.routes.BeforeYouContinueController.onPageLoadAmend(Some(testClientRef)).url
   private val loadingClientListUrl      = controllers.clientselection.routes.LoadingClientListController.onPageLoad().url
-  private val savedNotificationsUrl     = controllers.notification.routes.ViewSavedNotificationsController.onPageLoad().url
-  private val deselectClientURL         = controllers.routes.LandingPageController.deselectClient().url
+  private val savedNotificationsUrl = controllers.notification.routes.ViewSavedNotificationsController.onPageLoad(client = Some(testClientRef)).url
+  private val deselectClientURL     = controllers.routes.LandingPageController.onPageLoad().url
 
   "LandingPageAgentWithClientView" - {
 
@@ -180,17 +180,21 @@ class LandingPageAgentWithClientViewSpec extends SpecBase with Matchers with Bef
 
     "must render the Welsh hidden disabled text when the language is Welsh" in {
       val cyMessages = app.injector.instanceOf[MessagesApi].preferred(Seq(Lang("cy")))
-      val html       = view(Some(agentName), Some(clientName), clientVrn, hasDraftNotifications = false)(request, cyMessages).toString
+      val html       = view(testClientRef, Some(agentName), Some(clientName), clientVrn, hasDraftNotifications = false)(request, cyMessages).toString
 
       html must include("Hyd nes bod gennych hysbysiad wedi’i gadw, nid yw’r rhan hon o’r gwasanaeth ar gael")
     }
 
     "must render the same content via the render method" in {
-      view.render(Some(agentName), Some(clientName), clientVrn, false, request, msgs).toString must include(msgs("landingPage.agent.heading"))
+      view.render(testClientRef, Some(agentName), Some(clientName), clientVrn, false, request, msgs).toString must include(
+        msgs("landingPage.agent.heading")
+      )
     }
 
     "must render the same content via the f method" in {
-      view.f(Some(agentName), Some(clientName), clientVrn, false)(request, msgs).toString must include(msgs("landingPage.agent.heading"))
+      view.f(testClientRef, Some(agentName), Some(clientName), clientVrn, false)(request, msgs).toString must include(
+        msgs("landingPage.agent.heading")
+      )
     }
 
     "must return itself via the ref method" in {

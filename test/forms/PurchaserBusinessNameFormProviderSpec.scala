@@ -75,22 +75,13 @@ class PurchaserBusinessNameFormProviderSpec extends StringFieldBehaviours {
       }
     }
 
-    "must prefer the length error over the format error when the value exceeds 160 characters" in {
+    "must prefer the length error over the format error when the value exceeds 100 characters" in {
 
-      val tooLong = "a" * 161
+      val tooLong = "a" * 101
 
       val result = form.bind(Map(fieldName -> tooLong)).apply(fieldName)
 
       result.errors must contain only FormError(fieldName, lengthKey, Seq(PurchaserBusinessNameFormProvider.MaxLength))
-    }
-
-    "must return the format error for a valid-character name between 101 and 160 characters" in {
-
-      val name = "a" * 120
-
-      val result = form.bind(Map(fieldName -> name)).apply(fieldName)
-
-      result.errors must contain only FormError(fieldName, invalidKey, Seq(PurchaserBusinessNameFormProvider.PurchaserBusinessNameRegex))
     }
   }
 }

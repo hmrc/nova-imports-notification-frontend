@@ -368,7 +368,7 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         (sectionsCaptor.getValue.apply("import/1/vehicle/1/additional-information") \ "confirmVehicleIdNumber").as[String] mustEqual "VIN1"
         (sectionsCaptor.getValue.apply("import/1/vehicle/1/additional-information") \ "oneOrMultipleVehicls").as[String] mustEqual "Multiple"
 
-        redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoad().url
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, i).url
       }
     }
   }

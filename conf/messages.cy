@@ -207,9 +207,9 @@ deleteVehicle.model = Model:
 deleteVehicle.legend = Are you sure you want to delete this vehicle?
 deleteVehicle.error.required = Select yes if you want to delete this vehicle
 
-########################################
+#########################################
 # DSV1.0 - Delete supplier confirmation #
-########################################
+#########################################
 
 deleteSupplier.title = Delete supplier
 deleteSupplier.caption = Add vehicle details
@@ -220,6 +220,20 @@ deleteSupplier.inset.vat = VAT registration number:
 deleteSupplier.int.vehicleCount = Number of vehicles:
 deleteSupplier.legend = Are you sure you want to delete this supplier?
 deleteSupplier.error.required = Select yes if you want to delete this supplier
+
+########################################
+# DIV1.0 - Delete Import Entry Details #
+########################################
+
+deleteImport.title = Delete import entry details
+deleteImport.caption = Add vehicle details
+deleteImport.heading = Delete import entry details
+deleteImport.hint = You’ll lose all the details for this import entry.
+deleteImport.inset.importEntryNumber = Import entry number:
+deleteImport.inset.importEntryDate = Import entry date:
+deleteImport.inset.vehicleCount = Number of vehicles:
+deleteImport.legend = Are you sure you want to delete this import entry?
+deleteImport.error.required = Select yes if you want to delete this import entry
 
 ######################################################
 # AYA1.0 - Add Your Address: Is your address in the UK #
@@ -484,7 +498,7 @@ purchaserBusinessName.title = Beth yw enw busnes y prynwr?
 purchaserBusinessName.heading = Beth yw enw busnes y prynwr?
 purchaserBusinessName.caption = Ychwanegu manylion y prynwr
 purchaserBusinessName.error.required = Nodwch enw busnes y prynwr
-purchaserBusinessName.error.length = Mae’n rhaid i enw busnes y prynwr fod yn 160 o gymeriadau neu lai
+purchaserBusinessName.error.length = Mae’n rhaid i enw busnes y prynwr fod yn 100 o gymeriadau neu lai
 purchaserBusinessName.error.invalid = Nodwch enw busnes y prynwr yn y fformat cywir
 purchaserBusinessName.checkYourAnswersLabel = Enw busnes y prynwr
 purchaserBusinessName.change.hidden = Enw busnes y prynwr
@@ -1033,6 +1047,39 @@ addImportVehicleDetails.inset.findSpreadsheet.linkText = Find the spreadsheet
 addImportVehicleDetails.error.required = Select how you want to add vehicle details
 addImportVehicleDetails.noSpreadsheet.paragraph.2 = You can add details of up to 100 vehicles in one submission. Provide the import entry number details first, then add the vehicles from that import.
 addImportVehicleDetails.noSpreadsheet.button = Add import entry number
+
+####################################################################################################
+# AVD-IE6.0 - Vehicles brought from outside both the UK and the EU - List of import entry details   #
+####################################################################################################
+# TODO: Welsh translations to be supplied by content team.
+
+addImportVehicleDetailsWithImports.pagination.title = Vehicles brought from outside both the UK and the EU (page {0} of {1})
+addImportVehicleDetailsWithImports.title = Vehicles brought from outside both the UK and the EU
+addImportVehicleDetailsWithImports.caption = Add vehicle details
+addImportVehicleDetailsWithImports.heading = Vehicles brought from outside both the UK and the EU
+addImportVehicleDetailsWithImports.paragraph.1 = You must provide details of all vehicles imported from outside:
+addImportVehicleDetailsWithImports.bullet.1 = the UK into Great Britain
+addImportVehicleDetailsWithImports.bullet.2 = an EU country into Northern Ireland
+addImportVehicleDetailsWithImports.paragraph.2 = You can add details of up to 100 vehicles in one submission.
+addImportVehicleDetailsWithImports.heading.2 = List of import entry details added
+addImportVehicleDetailsWithImports.showing = Showing {0} to {1} of {2} records
+addImportVehicleDetailsWithImports.table.importEntryNumber = Import entry number
+addImportVehicleDetailsWithImports.table.importEntryDate = Import entry date
+addImportVehicleDetailsWithImports.table.numberOfVehicles = Number of vehicles
+addImportVehicleDetailsWithImports.table.actions = Actions
+addImportVehicleDetailsWithImports.table.vehicles = Vehicles
+addImportVehicleDetailsWithImports.table.vehicles.hidden = for import entry {0}
+addImportVehicleDetailsWithImports.table.delete = Delete
+addImportVehicleDetailsWithImports.table.delete.hidden = import entry {0}
+addImportVehicleDetailsWithImports.heading.3 = How do you want to add vehicle details?
+addImportVehicleDetailsWithImports.radio.byImportEntryNumber = Add by import entry number
+addImportVehicleDetailsWithImports.radio.bySpreadsheet = Upload a vehicle spreadsheet
+addImportVehicleDetailsWithImports.radio.noMoreVehicles = No more vehicles to add
+addImportVehicleDetailsWithImports.or = or
+addImportVehicleDetailsWithImports.error.required = Select how you want to add vehicle details
+addImportVehicleDetailsWithImports.heading.4 = Do you need to add another vehicle?
+addImportVehicleDetailsWithImports.error.yesno.required = Select yes if you need to add another vehicle
+addImportVehicleDetailsWithImports.inset.limit = You have added the maximum of 100 vehicles in one submission. To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
 
 ###############################################################################
 # AVD2.0 - Add vehicle details 2.0: Vehicles bought from [supplierName]       #
@@ -1782,6 +1829,22 @@ addVehicleByImportEntry.list.2 = country it was first registered in
 addVehicleByImportEntry.paragraph.2 = You can usually find these details in the vehicle log book. If you do not have them, you can still continue with this notification.
 addVehicleByImportEntry.addVehicle = Add vehicle
 
+######################################################################################
+# AVD-IE5.0 - Add vehicles by import entry: Vehicles brought as part of import entry #
+######################################################################################
+
+addVehicleByImportEntry.pagination.title = Vehicles brought as part of this import entry number (page {0} of {1})
+addVehicleByImportEntry.heading.2 = List of vehicles added
+addVehicleByImportEntry.table.caption = Showing {0} to {1} of {2} records
+addVehicleByImportEntry.table.vin = Vehicle identification number
+addVehicleByImportEntry.table.description = Description
+addVehicleByImportEntry.table.actions = Actions
+addVehicleByImportEntry.action.edit = Edit
+addVehicleByImportEntry.action.edit.hidden = vehicle {0}
+addVehicleByImportEntry.action.delete = Delete
+addVehicleByImportEntry.action.delete.hidden = vehicle {0}
+addVehicleByImportEntry.heading.3 = Do you need to add another vehicle?
+
 ######################################################################################################
 # AVD-IE4.0 - Add vehicles by import entry: Do you know the date of first registration              #
 ######################################################################################################
@@ -2120,3 +2183,14 @@ confirmAdditionalVehicleDetails.areYouClaimingRelief.label = Are you claiming re
 confirmAdditionalVehicleDetails.areYouClaimingRelief.change.hidden = whether you are claiming VAT relief for the vehicle
 confirmAdditionalVehicleDetails.reasonForClaimingRelief.label = Why are you claiming relief from VAT for the vehicle?
 confirmAdditionalVehicleDetails.reasonForClaimingRelief.change.hidden = why you are claiming VAT relief for the vehicle
+
+####################################################################################
+# C-AVD4.0 - Check the details for the vehicle with VIN                            #
+####################################################################################
+# TODO: Welsh translations to be supplied by content team.
+confirmVehicleDetailsWithVin.title = Check the details for the vehicle with this VIN
+confirmVehicleDetailsWithVin.heading = Check the details for the vehicle with VIN {0}
+confirmVehicleDetailsWithVin.caption = Add vehicle details
+confirmVehicleDetailsWithVin.vehicleDetails.heading = Vehicle details
+confirmVehicleDetailsWithVin.vehicleTypeDetails.heading = Vehicle type details
+confirmVehicleDetailsWithVin.additionalVehicleDetails.heading = Additional vehicle details

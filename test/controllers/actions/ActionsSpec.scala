@@ -29,14 +29,14 @@ class ActionsSpec extends SpecBase {
 
   "Actions" - {
 
-    "authAndGetData" - {
+    "authAndGetDraftData" - {
 
       "must execute the block when user data exists" in {
         given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.authAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.authAndGetDraftData(testDraftId)((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual OK
@@ -49,7 +49,7 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.authAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.authAndGetDraftData(testDraftId)((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
@@ -58,72 +58,14 @@ class ActionsSpec extends SpecBase {
       }
     }
 
-    "vatTraderAuthAndGetData" - {
-
-      "must execute the block when user data exists" in {
-        given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
-
-        running(application) {
-          val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.vatTraderAuthAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual "success"
-        }
-      }
-
-      "must redirect to Unauthorised when no user data exists" in {
-        given application: Application = applicationBuilder(userAnswers = None).build()
-
-        running(application) {
-          val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.vatTraderAuthAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
-        }
-      }
-    }
-
-    "ogdAuthAndGetData" - {
-
-      "must execute the block when user data exists" in {
-        given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
-
-        running(application) {
-          val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.ogdAuthAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual "success"
-        }
-      }
-
-      "must redirect to Unauthorised when no user data exists" in {
-        given application: Application = applicationBuilder(userAnswers = None).build()
-
-        running(application) {
-          val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.ogdAuthAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
-        }
-      }
-    }
-
-    "authAndGetDataWithGuard" - {
+    "authAndGetDraftDataWithGuard" - {
 
       "must execute the block when user data exists and predicate passes" in {
         given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.authAndGetDataWithGuard(_ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.authAndGetDraftDataWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual OK
@@ -136,7 +78,7 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.authAndGetDataWithGuard(_ => false)((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.authAndGetDraftDataWithGuard(testDraftId, _ => false)((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
@@ -149,7 +91,7 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.authAndGetDataWithGuard(_ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.authAndGetDraftDataWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
@@ -158,15 +100,15 @@ class ActionsSpec extends SpecBase {
       }
     }
 
-    "vatTraderAuthAndGetDataWithGuard" - {
+    "vatTraderAuthAndGetDraftDataWithGuard" - {
 
       "must execute the block when user data exists and predicate passes" in {
         given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.vatTraderAuthAndGetDataWithGuard(_ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
+          val action = actions.vatTraderAuthAndGetDraftDataWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val result = action.apply(FakeRequest())
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual "success"
@@ -178,8 +120,8 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.vatTraderAuthAndGetDataWithGuard(_ => false)((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
+          val action = actions.vatTraderAuthAndGetDraftDataWithGuard(testDraftId, _ => false)((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val result = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -187,14 +129,14 @@ class ActionsSpec extends SpecBase {
       }
     }
 
-    "novaAgentAuthAndGetData" - {
+    "novaAgentAuthAndGetUserData" - {
 
       "must execute the block when user data exists" in {
         given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.novaAgentAuthAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.novaAgentAuthAndGetUserData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual OK
@@ -207,7 +149,7 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.novaAgentAuthAndGetData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
+          val action           = actions.novaAgentAuthAndGetUserData()((_: DataRequest[AnyContent]) => Results.Ok("success"))
           val result           = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
@@ -216,15 +158,17 @@ class ActionsSpec extends SpecBase {
       }
     }
 
-    "novaAgentAuthAndGetDataRequiringClient" - {
+    "novaAgentAuthAndGetDraftDataRequiringClientWithGuard" - {
 
       "must execute the block when user is not an agent" in {
         given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.novaAgentAuthAndGetDataRequiringClient()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
+          val action           = actions.novaAgentAuthAndGetDraftDataRequiringClientWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) =>
+            Results.Ok("success")
+          )
+          val result = action.apply(FakeRequest())
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual "success"
@@ -237,8 +181,10 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.novaAgentAuthAndGetDataRequiringClient()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
+          val action           = actions.novaAgentAuthAndGetDraftDataRequiringClientWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) =>
+            Results.Ok("success")
+          )
+          val result = action.apply(FakeRequest())
 
           status(result) mustEqual OK
           contentAsString(result) mustEqual "success"
@@ -250,8 +196,10 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.novaAgentAuthAndGetDataRequiringClient()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
+          val action           = actions.novaAgentAuthAndGetDraftDataRequiringClientWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) =>
+            Results.Ok("success")
+          )
+          val result = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
@@ -263,8 +211,10 @@ class ActionsSpec extends SpecBase {
 
         running(application) {
           val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.novaAgentAuthAndGetDataRequiringClient()((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
+          val action           = actions.novaAgentAuthAndGetDraftDataRequiringClientWithGuard(testDraftId, _ => true)((_: DataRequest[AnyContent]) =>
+            Results.Ok("success")
+          )
+          val result = action.apply(FakeRequest())
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual controllers.routes.UnauthorisedController.onPageLoad().url
@@ -272,33 +222,5 @@ class ActionsSpec extends SpecBase {
       }
     }
 
-    "ogdAuthAndGetDataWithGuard" - {
-
-      "must execute the block when user data exists and predicate passes" in {
-        given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
-
-        running(application) {
-          val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.ogdAuthAndGetDataWithGuard(_ => true)((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
-
-          status(result) mustEqual OK
-          contentAsString(result) mustEqual "success"
-        }
-      }
-
-      "must redirect to Journey Recovery when predicate fails" in {
-        given application: Application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
-
-        running(application) {
-          val actions: Actions = application.injector.instanceOf[Actions]
-          val action           = actions.ogdAuthAndGetDataWithGuard(_ => false)((_: DataRequest[AnyContent]) => Results.Ok("success"))
-          val result           = action.apply(FakeRequest())
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
-        }
-      }
-    }
   }
 }

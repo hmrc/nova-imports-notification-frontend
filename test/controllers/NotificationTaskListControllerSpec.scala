@@ -393,7 +393,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           body must include(notifierdetails.routes.AboutYourDetailsController.onPageLoad(testDraftId).url)
-          body must include(routes.LandingPageController.onPageLoad().url)
+          body must include(routes.LandingPageController.onPageLoadForDraft(testDraftId).url)
         }
       }
 

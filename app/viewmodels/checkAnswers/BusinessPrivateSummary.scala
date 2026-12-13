@@ -17,7 +17,7 @@
 package viewmodels.checkAnswers
 
 import controllers.initialquestions.routes
-import models.{BusinessOrPrivateIndividual, CheckMode, UserAnswers}
+import models.{BusinessOrPrivateIndividual, CheckMode, DraftId, UserAnswers}
 import pages.sections.initialquestions.BusinessOrPrivatePage
 import play.api.i18n.Messages
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryListRow
@@ -26,7 +26,7 @@ import viewmodels.implicits.*
 
 object BusinessPrivateSummary {
 
-  def row(answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
+  def row(draftId: DraftId, answers: UserAnswers)(implicit messages: Messages): Option[SummaryListRow] =
     answers.get(BusinessOrPrivatePage).map { answer =>
 
       val value = answer match {
@@ -38,7 +38,7 @@ object BusinessPrivateSummary {
         key = "businessPrivate.checkYourAnswersLabel",
         value = ValueViewModel(value),
         actions = Seq(
-          ActionItemViewModel("site.change", routes.BusinessPrivateController.onPageLoad(CheckMode).url)
+          ActionItemViewModel("site.change", routes.BusinessPrivateController.onPageLoad(draftId, CheckMode).url)
             .withVisuallyHiddenText(messages("businessPrivate.change.hidden"))
         )
       )

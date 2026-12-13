@@ -46,7 +46,7 @@ class AddingMultipleVehiclesErrorViewSpec extends SpecBase with Matchers with Be
 
   val reviewVehiclesUrl: Call = controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1))
 
-  lazy val document: Document = Jsoup.parse(view(reviewVehiclesUrl)(request, msgs).toString)
+  lazy val document: Document = Jsoup.parse(view(testDraftId, reviewVehiclesUrl)(request, msgs).toString)
 
   "AddingMultipleVehiclesErrorView" - {
 
@@ -84,7 +84,7 @@ class AddingMultipleVehiclesErrorViewSpec extends SpecBase with Matchers with Be
       val link = document.select("ul.govuk-list--bullet li").get(2).select("a")
 
       link.text mustEqual msgs("addingMultipleVehiclesError.list.3.link")
-      link.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoad().url
+      link.attr("href") mustEqual controllers.routes.LandingPageController.onPageLoadForDraft(testDraftId).url
     }
   }
 }

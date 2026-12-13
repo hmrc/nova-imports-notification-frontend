@@ -23,7 +23,7 @@ import controllers.actions.*
 import controllers.{initialquestions, routes}
 import models.responses.CreateDraftResponse
 import models.{AgentSelectedClient, BusinessOrPrivateIndividual, DraftId, PurchaserBusinessOrIndividual, PurchaserOrOnBehalf, UserAnswers}
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, times, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.*
@@ -36,15 +36,12 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.http.HeaderCarrier
 
-import repositories.SessionRepository
-
 import scala.concurrent.Future
-import scala.util.chaining.*
 
 class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with MockitoSugar {
 
   private lazy val initialQuestionsCyaRoute =
-    initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad().url
+    initialquestions.routes.InitialQuestionsCheckYourAnswersController.onPageLoad(testDraftId).url
 
   private val draftId = testDraftId.value
 
@@ -111,25 +108,6 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
     .success
     .value
 
-  private val noDraftIndividualAnswers = emptyUserAnswers
-    .set(VehicleFromEuPage, true)
-    .success
-    .value
-    .set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business)
-    .success
-    .value
-    .set(NotifyingAsPurchaserPage, PurchaserOrOnBehalf.Purchaser)
-    .success
-    .value
-
-  private val noDraftOrgAnswers = emptyUserAnswers
-    .set(VehicleFromEuPage, true)
-    .success
-    .value
-    .set(VehicleBusinessUsePage, true)
-    .success
-    .value
-
   private val individualUserAnswersEuPageFalse = emptyUserAnswers
     .set(VehicleFromEuPage, false)
     .success
@@ -190,21 +168,10 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[UserRecordRetrievalAction].toInstance(new FakeUserRecordRetrievalAction(userAnswers)),
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
         bind[NovaImportsBackendConnector].toInstance(connector)
       )
       .build()
-      .tap(seedDraftRecord(userAnswers))
-
-  // A user record that points at a draft has a record for that draft too
-  private def seedDraftRecord(userAnswers: Option[UserAnswers])(application: Application): Unit =
-    for {
-      answers <- userAnswers
-      draftId <- answers.get(DraftIdPage)
-    } application.injector
-      .instanceOf[SessionRepository]
-      .set(answers.copy(id = UserAnswers.draftRecordId(answers.id, draftId)))
-      .futureValue
 
   "InitialQuestionsCheckYourAnswersController" - {
 
@@ -473,7 +440,7 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         }
       }
 
-      "must not create a new draft when a draft already exists and must update the existing draft" in {
+      "must update the draft it is in, without creating one" in {
         val connector = connectorWithSuccessfulSubmit()
 
         given application: Application =
@@ -489,46 +456,8 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
           redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
 
           verify(connector, never()).createDraft(any[Option[String]])(any[HeaderCarrier])
-          verify(connector, times(2)).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
-        }
-      }
-
-      "must create a new draft on first submit when no draft exists" in {
-        val connector = connectorWithSuccessfulSubmit()
-
-        given application: Application =
-          applicationForSubmit(classOf[FakeIdentifierAction], Some(noDraftIndividualAnswers), connector)
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(POST, initialQuestionsCyaRoute)
-
-          val result = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
-
-          verify(connector, times(1)).createDraft(any[Option[String]])(any[HeaderCarrier])
-        }
-      }
-
-      "when createDraft returns an error must redirect to Journey Recovery" in {
-        val connector = mock[NovaImportsBackendConnector]
-
-        when(connector.createDraft(any[Option[String]])(any[HeaderCarrier]))
-          .thenReturn(Future.successful(Left(connectors.CreateDraftError.UpstreamError(500, "error"))))
-
-        given application: Application =
-          applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(noDraftOrgAnswers), connector)
-
-        running(application) {
-          given request: FakeRequest[AnyContentAsEmpty.type] =
-            FakeRequest(POST, initialQuestionsCyaRoute)
-
-          val result = route(application, request).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+          verify(connector, times(1)).updateDraftSection(any(), eqTo("initial-questions"), any())(any[HeaderCarrier])
+          verify(connector, never()).updateDraftSection(any(), eqTo("introduction"), any())(any[HeaderCarrier])
         }
       }
 
@@ -608,44 +537,6 @@ class InitialQuestionsCheckYourAnswersControllerSpec extends SpecBase with Mocki
         }
       }
 
-      "must copy changed initial answers into the existing draft's record" in {
-        val connector = connectorWithSuccessfulSubmit()
-
-        given application: Application =
-          applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(orgUserAnswers), connector)
-
-        val repository    = application.injector.instanceOf[SessionRepository]
-        val draftRecordId = UserAnswers.draftRecordId(orgUserAnswers.id, testDraftId)
-        repository.set(orgUserAnswers.copy(id = draftRecordId).set(VehicleBusinessUsePage, false).success.value).futureValue
-
-        running(application) {
-          val result = route(application, FakeRequest(POST, initialQuestionsCyaRoute)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
-          repository.get(draftRecordId).futureValue.value.get(VehicleBusinessUsePage) mustBe Some(true)
-        }
-      }
-
-      "must redirect to Journey Recovery when the user record points at a draft with no record" in {
-        val connector = connectorWithSuccessfulSubmit()
-
-        given application: Application =
-          applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(orgUserAnswers), connector)
-
-        application.injector
-          .instanceOf[SessionRepository]
-          .clearDraft(orgUserAnswers.id, testDraftId)
-          .futureValue
-
-        running(application) {
-          val result = route(application, FakeRequest(POST, initialQuestionsCyaRoute)).value
-
-          status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
-          verify(connector, never()).updateDraftSection(any(), any(), any())(any[HeaderCarrier])
-        }
-      }
     }
   }
 }

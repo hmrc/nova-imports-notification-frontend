@@ -162,7 +162,7 @@ class NotificationTaskListViewSpec extends SpecBase with Matchers with BeforeAnd
       val html: String =
         view(testDraftId, traderName, vrn, None, allNotYetSaved, showAddYourAddress = false, showAboutThePurchaser = false, sectionLinks).toString
       html must include(msgs("notificationTaskList.returnToHome"))
-      html must include(routes.LandingPageController.onPageLoad().url)
+      html must include(routes.LandingPageController.onPageLoadForDraft(testDraftId).url)
     }
 
     "must render the Delete notification warning button" in {

@@ -18,7 +18,7 @@
     layout: templates.Layout
 )
 
-@(agentName: Option[String], clientName: Option[String], clientVrn: String, hasDraftNotifications: Boolean)(implicit request: Request[?], messages: Messages)
+@(clientRef: models.ClientRef, agentName: Option[String], clientName: Option[String], clientVrn: String, hasDraftNotifications: Boolean)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = messages("landingPage.agent.title") + " - " + messages("site.govuk"), fullWidth = true) {
 
@@ -48,7 +48,7 @@
                             </a>
                         </li>
                         <li class="govuk-summary-card__action">
-                            <a class="govuk-link" href="@routes.LandingPageController.deselectClient().url">
+                            <a class="govuk-link" href="@routes.LandingPageController.onPageLoad().url">
                                 @messages("landingPage.agent.client.deselect")
                                 <span class="govuk-visually-hidden">@messages("landingPage.agent.client.deselect.hidden")</span>
                             </a>
@@ -72,7 +72,7 @@
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
             <h2 class="govuk-heading-m">
-                <a class="govuk-link" href="@introduction.routes.BeforeYouContinueController.onPageLoad().url">@messages("landingPage.agent.create.link")</a>
+                <a class="govuk-link" href="@introduction.routes.BeforeYouContinueController.onPageLoad(Some(clientRef)).url">@messages("landingPage.agent.create.link")</a>
             </h2>
             <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.agent.create.body")</p>
         </div>
@@ -83,7 +83,7 @@
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
             <h2 class="govuk-heading-m">
-                <a class="govuk-link" href="@introduction.routes.BeforeYouContinueController.onPageLoadAmend().url">@messages("landingPage.agent.update.link")</a>
+                <a class="govuk-link" href="@introduction.routes.BeforeYouContinueController.onPageLoadAmend(Some(clientRef)).url">@messages("landingPage.agent.update.link")</a>
             </h2>
             <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.agent.update.body")</p>
         </div>
@@ -95,7 +95,7 @@
         <div class="govuk-grid-column-two-thirds">
             @if(hasDraftNotifications) {
                 <h2 class="govuk-heading-m">
-                    <a class="govuk-link" href="@notification.routes.ViewSavedNotificationsController.onPageLoad().url">@messages("landingPage.agent.saved.heading")</a>
+                    <a class="govuk-link" href="@notification.routes.ViewSavedNotificationsController.onPageLoad(client = Some(clientRef)).url">@messages("landingPage.agent.saved.heading")</a>
                 </h2>
                 <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.agent.saved.body.has")</p>
             } else {

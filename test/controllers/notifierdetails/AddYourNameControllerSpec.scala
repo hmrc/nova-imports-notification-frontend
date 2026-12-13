@@ -271,6 +271,21 @@ class AddYourNameControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must return OK for a non-VAT agent without a client on the import journey who answered private individual" in {
+
+      val importAnswers = requiredPreviousAnswers.unsafeSet(VehicleFromEuPage, false)
+
+      val application = nonVatAgentApplicationBuilder(Some(importAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, addYourNameRoute)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual OK
+      }
+    }
+
     "must redirect to Unauthorised for a non-VAT agent without a client who answered business" in {
 
       val businessAnswers = emptyUserAnswers

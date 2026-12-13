@@ -34,29 +34,29 @@ class BusinessPrivateSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId).set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business).success.value
 
-      val result = BusinessPrivateSummary.row(userAnswers).value
+      val result = BusinessPrivateSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("businessPrivate.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("businessPrivate.business"))
-      result.actions.value.items.head.href mustBe routes.BusinessPrivateController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.BusinessPrivateController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must return a summary row with the correct value when the answer is PrivateIndividual" in {
 
       val userAnswers = UserAnswers(userAnswersId).set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual).success.value
 
-      val result = BusinessPrivateSummary.row(userAnswers).value
+      val result = BusinessPrivateSummary.row(testDraftId, userAnswers).value
 
       result.key.content.asHtml.toString   must include(msgs("businessPrivate.checkYourAnswersLabel"))
       result.value.content.asHtml.toString must include(msgs("businessPrivate.privateIndividual"))
-      result.actions.value.items.head.href mustBe routes.BusinessPrivateController.onPageLoad(CheckMode).url
+      result.actions.value.items.head.href mustBe routes.BusinessPrivateController.onPageLoad(testDraftId, CheckMode).url
     }
 
     "must describe the change link with the business or private individual question in visually hidden text" in {
 
       val userAnswers = UserAnswers(userAnswersId).set(BusinessOrPrivatePage, BusinessOrPrivateIndividual.Business).success.value
 
-      val result = BusinessPrivateSummary.row(userAnswers).value
+      val result = BusinessPrivateSummary.row(testDraftId, userAnswers).value
 
       result.actions.value.items.head.visuallyHiddenText.value mustBe "whether you are a business or private individual"
     }
@@ -65,7 +65,7 @@ class BusinessPrivateSummarySpec extends SpecBase {
 
       val userAnswers = UserAnswers(userAnswersId)
 
-      BusinessPrivateSummary.row(userAnswers) mustBe None
+      BusinessPrivateSummary.row(testDraftId, userAnswers) mustBe None
     }
   }
 }

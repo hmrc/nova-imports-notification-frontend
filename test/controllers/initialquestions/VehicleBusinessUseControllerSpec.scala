@@ -44,7 +44,7 @@ class VehicleBusinessUseControllerSpec extends SpecBase with MockitoSugar {
   val formProvider = new VehicleBusinessUseFormProvider()
   val form         = formProvider()
 
-  lazy val vehicleBusinessUseRoute = initialquestions.routes.VehicleBusinessUseController.onPageLoad(NormalMode).url
+  lazy val vehicleBusinessUseRoute = initialquestions.routes.VehicleBusinessUseController.onPageLoad(testDraftId, NormalMode).url
 
   val userAnswersWithVehicleFromEu = emptyUserAnswers.set(VehicleFromEuPage, true).success.value
 
@@ -62,7 +62,7 @@ class VehicleBusinessUseControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[VehicleBusinessUseView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form, NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -80,7 +80,7 @@ class VehicleBusinessUseControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(form.fill(true), NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, form.fill(true), NormalMode)(request, messages(application)).toString
       }
     }
 
@@ -126,7 +126,7 @@ class VehicleBusinessUseControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) mustEqual view(boundForm, NormalMode)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(testDraftId, boundForm, NormalMode)(request, messages(application)).toString
       }
     }
 
