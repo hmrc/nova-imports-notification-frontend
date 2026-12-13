@@ -29,6 +29,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import pages.*
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, VehicleBusinessUsePage, VehicleFromEuPage}
+import pages.sections.submission.CheckNotificationDetailsPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -559,6 +560,27 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
     }
 
     "onSubmit" - {
+
+      "when succeeds must redirect to NS1.0 when NS1.0 edit mode is on" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        given application: Application = applicationForSubmit(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(vatOrgWithNameAnswers.unsafeSet(CheckNotificationDetailsPage, true)),
+          connector
+        )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, yourDetailsCheckYourAnswersRoute)
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+        }
+      }
 
       "when succeeds must redirect to NTL for a VatRegisteredOrganisation" in {
         val connector = mock[NovaImportsBackendConnector]

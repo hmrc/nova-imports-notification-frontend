@@ -524,6 +524,52 @@ class SupplierDetailsCheckYourAnswersControllerSpec extends SpecBase with Mockit
         }
       }
 
+      "when succeeds must redirect to NS1.0 when NS1.0 edit mode is on" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        given application: Application =
+          applicationForSubmit(
+            Some(individualVatRegisteredSupplierDetailsAnswers.unsafeSet(SupplierEditModePage(SupplierNumber(1)), true)),
+            connector
+          )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, supplierDetailsCheckYourAnswersRouteSubmit())
+
+          val result = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "when succeeds must remove edit mode for supplier 1 from the session" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        val sessionRepository = stubSessionRepository()
+        val captor            = ArgumentCaptor.forClass(classOf[UserAnswers])
+
+        given application: Application =
+          applicationForSubmit(
+            Some(individualVatRegisteredSupplierDetailsAnswers.unsafeSet(SupplierEditModePage(SupplierNumber(1)), true)),
+            connector,
+            sessionRepository
+          )
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, supplierDetailsCheckYourAnswersRouteSubmit())
+
+          status(route(application, request).value) mustEqual SEE_OTHER
+
+          verify(sessionRepository, atLeastOnce()).setPage(captor.capture(), eqTo(DraftVersionIdPage), any())(any())
+          captor.getValue.get(SupplierEditModePage(SupplierNumber(1))) mustBe None
+        }
+      }
+
       "when the backend call returns an UpstreamError must redirect to Journey Recovery" in {
         val connector = mock[NovaImportsBackendConnector]
         when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))

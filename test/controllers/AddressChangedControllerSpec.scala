@@ -28,6 +28,7 @@ import pages.{DraftIdPage, DraftVersionIdPage}
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import pages.sections.notifieraddress.{AddressJourneyIdPage, AddressPage}
 import pages.sections.purchaseraddress.{PurchaserAddressJourneyIdPage, PurchaserAddressPage}
+import pages.sections.submission.CheckNotificationDetailsPage
 import queries.AllSuppliersQuery
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.supplieraddress.{SupplierAddressJourneyIdPage, SupplierAddressPage}
@@ -139,6 +140,17 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val body = ArgumentCaptor.forClass(classOf[JsObject])
         verify(backendConnector).updateDraftSection(eqTo(draftId), eqTo("notifier-address"), body.capture())(any[HeaderCarrier])
         body.getValue mustBe Json.toJson(NotifierAddress.fromAddress(address)).as[JsObject] + ("versionId", Json.toJson(0L))
+      }
+    }
+
+    "must redirect to NS1.0 on AYA3.0 submit when NS1.0 edit mode is on" in {
+      val application = applicationWith(userAnswers = Some(answersWithAddressAndDraft.unsafeSet(CheckNotificationDetailsPage, true)))
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, onSubmitRoute)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
       }
     }
 
@@ -376,6 +388,17 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val body = ArgumentCaptor.forClass(classOf[JsObject])
         verify(backendConnector).updateDraftSection(eqTo(draftId), eqTo("purchaser-address"), body.capture())(any[HeaderCarrier])
         body.getValue mustBe Json.toJson(PurchaserAddress.fromAddress(address)).as[JsObject] + ("versionId", Json.toJson(0L))
+      }
+    }
+
+    "must redirect to NS1.0 on APA3.0 submit when NS1.0 edit mode is on" in {
+      val application = applicationWith(userAnswers = Some(purchaserAnswers.unsafeSet(CheckNotificationDetailsPage, true)))
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, purchaserSubmitRoute)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
       }
     }
 
