@@ -23,6 +23,8 @@ date.error.day = Diwrnod
 date.error.month = Mis
 date.error.year = Blwyddyn
 
+error.title.prefix = Gwall:
+
 ####################
 # EU Country Names #
 ####################
