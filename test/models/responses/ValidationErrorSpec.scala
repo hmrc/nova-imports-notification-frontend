@@ -73,7 +73,7 @@ class ValidationErrorSpec extends SpecBase with BeforeAndAfterAll {
       ValidationError("make[0]", "error").label(using cy) mustBe "Gwneuthuriad"
       ValidationError("spreadsheetType", "error").label(using cy) mustBe "Math o daenlen"
       ValidationError("item[0]", "error").label(using cy) mustBe "Rhif yr eitem"
-      ValidationError("caravanBody[0]", "error").label(using cy) mustBe "Motor caravan body"
+      ValidationError("caravanBody[0]", "error").label(using cy) mustBe "Corff y garafán fodur"
     }
 
     "must fall back to the field key with the index stripped when the key is not recognised" in {
@@ -380,29 +380,29 @@ class ValidationErrorSpec extends SpecBase with BeforeAndAfterAll {
 
     "must define the Welsh copy for motor caravan fields" in {
       val expectedWelsh = Map(
-        "spreadsheetErrors.motorCaravan.caravanMake.error.required" -> "Enter the make of the motor caravan, for example Swift",
+        "spreadsheetErrors.motorCaravan.caravanMake.error.required" -> "Nodwch wneuthuriad y garafán fodur, er enghraifft ‘Swift’",
         "spreadsheetErrors.motorCaravan.caravanMake.error.length"   -> "Mae’n rhaid i wneuthuriad y garafán fodur fod yn 50 o gymeriadau neu lai",
-        "spreadsheetErrors.motorCaravan.caravanMake.error.invalid" -> "The make of the motor caravan must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
-        "spreadsheetErrors.motorCaravan.modelNameNumber.error.required" -> "Enter the model name or number, for example Voyager or 685 series",
+        "spreadsheetErrors.motorCaravan.caravanMake.error.invalid" -> "Ni all gwneuthuriad y garafán fodur gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
+        "spreadsheetErrors.motorCaravan.modelNameNumber.error.required" -> "Nodwch enw neu rif y model, er enghraifft ‘voyager’ neu ‘685 series’",
         "spreadsheetErrors.motorCaravan.modelNameNumber.error.length"   -> "Mae’n rhaid i enw neu rif y model fod yn 50 o gymeriadau neu lai",
-        "spreadsheetErrors.motorCaravan.modelNameNumber.error.invalid" -> "The model name or number must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
+        "spreadsheetErrors.motorCaravan.modelNameNumber.error.invalid" -> "Ni all enw neu rif y model gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.motorCaravan.caravanVersion.error.required" -> "Nodwch fersiwn y garafán fodur, er enghraifft Voyager 685FB 4 berth",
-        "spreadsheetErrors.motorCaravan.caravanVersion.error.length"   -> "The motor caravan version must be 50 characters or less",
-        "spreadsheetErrors.motorCaravan.caravanVersion.error.invalid" -> "The motor caravan version must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
-        "spreadsheetErrors.motorCaravan.caravanBody.error.required" -> "Enter the motor caravan body, for example a coachbuilt",
-        "spreadsheetErrors.motorCaravan.caravanBody.error.length"   -> "The motor caravan body must be 30 characters or less",
-        "spreadsheetErrors.motorCaravan.caravanBody.error.invalid" -> "The motor caravan body must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
-        "spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.required" -> "Enter the make of the base vehicle, for example Fiat",
-        "spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.length"   -> "The make of the base vehicle must be 50 characters or less",
-        "spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.invalid" -> "The make of the base vehicle must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
+        "spreadsheetErrors.motorCaravan.caravanVersion.error.length"   -> "Mae’n rhaid i fersiwn y garafán fodur fod yn 50 o gymeriadau neu lai",
+        "spreadsheetErrors.motorCaravan.caravanVersion.error.invalid" -> "Ni all fersiwn y garafán fodur gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel ô",
+        "spreadsheetErrors.motorCaravan.caravanBody.error.required" -> "Nodwch beth yw corff y garafán fodur, er enghraifft ‘coachbuilt’",
+        "spreadsheetErrors.motorCaravan.caravanBody.error.length"   -> "Mae’n rhaid i gorff y garafán fodur fod yn 30 o gymeriadau neu lai",
+        "spreadsheetErrors.motorCaravan.caravanBody.error.invalid" -> "Ni all corff y garafán fodur gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel ô",
+        "spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.required" -> "Nodwch wneuthuriad y cerbyd sylfaenol, er enghraifft ‘Fiat’",
+        "spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.length" -> "Mae’n rhaid i wneuthuriad y cerbyd sylfaenol fod yn 50 o gymeriadau neu lai",
+        "spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.invalid" -> "Ni all gwneuthuriad y cerbyd sylfaenol gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.motorCaravan.derivative.error.required" -> "Nodwch y deilliad, er enghraifft 2.3TD",
         "spreadsheetErrors.motorCaravan.derivative.error.length"   -> "Mae’n rhaid i’r deilliad fod yn 50 o gymeriadau neu lai",
         "spreadsheetErrors.motorCaravan.derivative.error.invalid" -> "Ni all y deilliad gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.field.caravanMake"       -> "Gwneuthuriad y garafán fodur",
         "spreadsheetErrors.field.modelNameNumber"   -> "Enw neu rif y model",
         "spreadsheetErrors.field.caravanVersion"    -> "Fersiwn y garafán fodur",
-        "spreadsheetErrors.field.caravanBody"       -> "Motor caravan body",
-        "spreadsheetErrors.field.makeOfBaseVehicle" -> "Make of the base vehicle"
+        "spreadsheetErrors.field.caravanBody"       -> "Corff y garafán fodur",
+        "spreadsheetErrors.field.makeOfBaseVehicle" -> "Gwneuthuriad y cerbyd sylfaenol"
       )
 
       welshCopy(expectedWelsh.keys) mustBe expectedWelsh
@@ -414,11 +414,11 @@ class ValidationErrorSpec extends SpecBase with BeforeAndAfterAll {
         "spreadsheetErrors.agriculturalTractor.make.error.length"   -> "Mae’n rhaid i’r gwneuthuriad fod yn 50 o gymeriadau neu lai",
         "spreadsheetErrors.agriculturalTractor.make.error.invalid" -> "Ni all y gwneuthuriad gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.agriculturalTractor.seriesModel.error.required" -> "Nodwch gyfres y model, er enghraifft 242B",
-        "spreadsheetErrors.agriculturalTractor.seriesModel.error.length"   -> "The series model must be 50 characters or less",
-        "spreadsheetErrors.agriculturalTractor.seriesModel.error.invalid" -> "The series model must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
+        "spreadsheetErrors.agriculturalTractor.seriesModel.error.length"   -> "Mae’n rhaid i gyfres y model fod yn 50 o gymeriadau neu lai",
+        "spreadsheetErrors.agriculturalTractor.seriesModel.error.invalid" -> "Ni all cyfres y model gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.agriculturalTractor.versionDerivative.error.required" -> "Nodwch fersiwn y deilliad, enghraifft 5090M",
-        "spreadsheetErrors.agriculturalTractor.versionDerivative.error.length"   -> "The version derivative must be 50 characters or less",
-        "spreadsheetErrors.agriculturalTractor.versionDerivative.error.invalid" -> "The version derivative must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
+        "spreadsheetErrors.agriculturalTractor.versionDerivative.error.length"   -> "Mae’n rhaid i fersiwn y deilliad fod yn 50 o gymeriadau neu lai",
+        "spreadsheetErrors.agriculturalTractor.versionDerivative.error.invalid" -> "Ni all fersiwn y deilliad gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel ô",
         "spreadsheetErrors.agriculturalTractor.brakeHorsepower.error.required" -> "Nodwch y marchnerth brêc, er enghraifft 90 neu 240.75",
         "spreadsheetErrors.agriculturalTractor.brakeHorsepower.error.invalid" -> "Nodwch y marchnerth brêc mewn rhifau cyfan yn unig, neu rifau â 2 le degol. Mae’n rhaid i hyn fod yn 4 o gymeriadau neu lai cyn unrhyw bwynt degol.",
         "spreadsheetErrors.field.brakeHorsepower" -> "Marchnerth brêc (‘brake horsepower’)"
@@ -433,11 +433,11 @@ class ValidationErrorSpec extends SpecBase with BeforeAndAfterAll {
         "spreadsheetErrors.constructionVehicle.make.error.length"   -> "Mae’n rhaid i’r gwneuthuriad fod yn 50 o gymeriadau neu lai",
         "spreadsheetErrors.constructionVehicle.make.error.invalid" -> "Ni all y gwneuthuriad gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.constructionVehicle.seriesModel.error.required" -> "Nodwch gyfres y model, er enghraifft 242B",
-        "spreadsheetErrors.constructionVehicle.seriesModel.error.length"   -> "The series model must be 50 characters or less",
-        "spreadsheetErrors.constructionVehicle.seriesModel.error.invalid" -> "The series model must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è",
+        "spreadsheetErrors.constructionVehicle.seriesModel.error.length"   -> "Mae’n rhaid i gyfres y model fod yn 50 o gymeriadau neu lai",
+        "spreadsheetErrors.constructionVehicle.seriesModel.error.invalid" -> "Ni all cyfres y model gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel è",
         "spreadsheetErrors.constructionVehicle.versionDerivative.error.required" -> "Nodwch fersiwn y deilliad, enghraifft Series 3",
-        "spreadsheetErrors.constructionVehicle.versionDerivative.error.length"   -> "The version derivative must be 50 characters or less",
-        "spreadsheetErrors.constructionVehicle.versionDerivative.error.invalid" -> "The version derivative must not include special characters such as #, $, ^, `, {, |, }, ~, or accented letters such as è"
+        "spreadsheetErrors.constructionVehicle.versionDerivative.error.length"   -> "Mae’n rhaid i fersiwn y deilliad fod yn 50 o gymeriadau neu lai",
+        "spreadsheetErrors.constructionVehicle.versionDerivative.error.invalid" -> "Ni all fersiwn y deilliad gynnwys cymeriadau arbennig fel #, $, ^, `, {, |, }, ~, na unrhyw lythrennau acennog fel ô"
       )
 
       welshCopy(expectedWelsh.keys) mustBe expectedWelsh
