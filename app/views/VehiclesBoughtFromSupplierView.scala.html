@@ -30,10 +30,11 @@
     govukPagination: GovukPagination,
     govukRadios: GovukRadios,
     govukTable: GovukTable,
+    govukInsetText: GovukInsetText,
     hmrcNewTabLinkHelper: HmrcNewTabLinkHelper
 )
 
-@(draftId: DraftId, form: Form[_], vehicles: PageOf[VehicleVinSummary], urlForPage: Int => String, supplierName: Option[String], supplierNumber: SupplierNumber, personalTransportUnitUrl: String)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, form: Form[_], vehicles: PageOf[VehicleVinSummary], urlForPage: Int => String, supplierName: Option[String], supplierNumber: SupplierNumber, personalTransportUnitUrl: String, vehicleLimitReached: Boolean)(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
     <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.edit")
@@ -97,7 +98,25 @@
 
         </div>
 
-        @if(vehicles.total == 0) {
+        @if(vehicleLimitReached) {
+
+            @if(vehicles.total > 0) {
+                <div class="govuk-grid-column-full">
+                    @table(vehicles)
+                </div>
+            }
+
+            <div class="govuk-grid-column-two-thirds">
+                @govukInsetText(InsetTextViewModel(messages("vehiclesBoughtFromSupplier.inset.limit") + " " + messages("vehiclesBoughtFromSupplier.inset.limit2")))
+
+                @formHelper(action = routes.VehiclesBoughtFromSupplierController.onSubmit(draftId, supplierNumber)) {
+                    @govukButton(
+                        ButtonViewModel(messages("site.continue"))
+                    )
+                }
+            </div>
+
+        } else if (vehicles.total == 0) {
             <div class="govuk-grid-column-two-thirds">
                 @formHelper(action = routes.VehiclesBoughtFromSupplierController.onSubmit(draftId, supplierNumber)) {
                     @govukButton(
@@ -119,7 +138,7 @@
                             legend = LegendViewModel(HtmlContent(s"""<h2 class="govuk-heading-m">${messages("vehiclesBoughtFromSupplier.heading.3")}</h2>"""))
                         )
                     )
-                
+
                     @govukButton(
                         ButtonViewModel(messages("site.continue"))
                     )

@@ -101,16 +101,26 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
 
   private val twelveCarRows: List[VehicleVinSummary] = (1 to 12).toList.map(n => expectedRow(n, f"VIN$n%014d"))
 
+  private def vehicleForImport(importNum: Int, invoiceNumber: String) =
+    Json.obj("importNumber" -> importNum, "details" -> Json.obj("purchaseInvoiceNumber" -> invoiceNumber))
+
+  private val oneHundredCarsOnImport: UserAnswers =
+    userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, (1 to 100).map(n => n.toString -> vehicleForImport(1, "INV-001")).toMap)
+
   private def listView(
     application: Application,
     request: FakeRequest[?],
     rows: List[VehicleVinSummary],
     page: Int = 1,
-    formToRender: Form[Boolean] = form
+    formToRender: Form[Boolean] = form,
+    vehicleLimitReached: Boolean = false
   ) =
     application.injector
       .instanceOf[AddVehicleByImportEntryView]
-      .apply(testDraftId, "12GB3456ACD789EF21", importNumber, formToRender, Pager.page(rows, page))(request, messages(application))
+      .apply(testDraftId, "12GB3456ACD789EF21", importNumber, formToRender, Pager.page(rows, page), vehicleLimitReached)(
+        request,
+        messages(application)
+      )
       .toString
 
   private def applicationFor(
@@ -152,10 +162,23 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           val view = application.injector.instanceOf[AddVehicleByImportEntryView]
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual view(testDraftId, "12GB3456ACD789EF21", importNumber, form, Pager.page(Nil, 1))(
+          contentAsString(result) mustEqual view(testDraftId, "12GB3456ACD789EF21", importNumber, form, Pager.page(Nil, 1), false)(
             request,
             messages(application)
           ).toString
+        }
+      }
+
+      "must return OK with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(oneHundredCarsOnImport)).build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleByImportEntryRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual listView(application, request, Nil, vehicleLimitReached = true)
         }
       }
 
@@ -448,6 +471,18 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
           verify(repo, never()).setPage(any(), any(), any())(any())
+        }
+      }
+
+      "must redirect to the import vehicle details page for a POST when there are already 100 vehicles, regardless of form input" in {
+
+        val application = applicationForSubmit(oneHundredCarsOnImport, mockSessionRepository(oneHundredCarsOnImport))
+
+        running(application) {
+          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
         }
       }
 

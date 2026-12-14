@@ -55,8 +55,21 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
 
   private val testVinSummaries: Seq[VehicleVinSummary] =
     Seq.tabulate(15)(i => VehicleVinSummary(VehicleNumber(i + 1), s"Vin ${i + 1}", "model make bodyType"))
-  private def render(supplierName: Option[String] = None, vinSummarySeq: Seq[VehicleVinSummary] = Seq.empty): String =
-    view(testDraftId, form, Pager.page(vinSummarySeq, 1), pageUrl, supplierName, SupplierNumber(1), personalTransportUnitUrl).toString
+  private def render(
+    supplierName: Option[String] = None,
+    vinSummarySeq: Seq[VehicleVinSummary] = Seq.empty,
+    vehicleLimitReached: Boolean = false
+  ): String =
+    view(
+      testDraftId,
+      form,
+      Pager.page(vinSummarySeq, 1),
+      pageUrl,
+      supplierName,
+      SupplierNumber(1),
+      personalTransportUnitUrl,
+      vehicleLimitReached
+    ).toString
 
   "VehiclesBoughtFromSupplierView" - {
 
@@ -254,6 +267,36 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
       html must include(msgs("site.no"))
     }
 
+  }
+
+  "VehiclesBoughtFromSupplierView - vehicle limit reached" - {
+
+    "must render the limit inset and no radio buttons when there is a vehicle list" in {
+      val html = render(None, testVinSummaries, vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+      html must include(msgs("vehiclesBoughtFromSupplier.inset.limit"))
+      html must include(msgs("vehiclesBoughtFromSupplier.inset.limit2"))
+      html must not include msgs("vehiclesBoughtFromSupplier.heading.3")
+      html must not include "govuk-radios"
+    }
+
+    "must render the limit inset and no Add vehicle button when there is no vehicle list" in {
+      val html = render(None, Seq.empty, vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+      html must include(msgs("vehiclesBoughtFromSupplier.inset.limit"))
+      html must include(msgs("vehiclesBoughtFromSupplier.inset.limit2"))
+      html must not include
+        s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("vehiclesBoughtFromSupplier.addVehicle")} </button>"""
+    }
+
+    "must render a Continue button that posts back to this page" in {
+      val html = render(None, testVinSummaries, vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+      html must include(
+        s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("site.continue")} </button>"""
+      )
+      html must include(s"""action="${routes.VehiclesBoughtFromSupplierController.onSubmit(testDraftId, SupplierNumber(1)).url}"""")
+    }
   }
 
 }

@@ -2153,6 +2153,8 @@ addVehicleByImportEntry.action.edit.hidden = vehicle {0}
 addVehicleByImportEntry.action.delete = Delete
 addVehicleByImportEntry.action.delete.hidden = vehicle {0}
 addVehicleByImportEntry.heading.3 = Do you need to add another vehicle?
+addVehicleByImportEntry.inset.limit = You have added the maximum of 100 vehicles in one submission.
+addVehicleByImportEntry.inset.limit2 = To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
 
 ######################################################################################################
 # AVD-IE4.0 - Add vehicles by import entry: Do you know the date of first registration              #

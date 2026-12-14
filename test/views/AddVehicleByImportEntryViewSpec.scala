@@ -57,11 +57,15 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
   val vehicleRows: List[VehicleVinSummary] =
     List.tabulate(12)(i => VehicleVinSummary(VehicleNumber(i + 1), s"VIN${i + 1}", "Ford Focus 1.0 EcoBoost Titanium Hatchback"))
 
-  private def renderList(vehicles: PageOf[VehicleVinSummary] = Pager.page(vehicleRows, 1), formToRender: Form[Boolean] = form): String =
-    view(testDraftId, importEntryNumber, ImportNumber(1), formToRender, vehicles).toString
+  private def renderList(
+    vehicles: PageOf[VehicleVinSummary] = Pager.page(vehicleRows, 1),
+    formToRender: Form[Boolean] = form,
+    vehicleLimitReached: Boolean = false
+  ): String =
+    view(testDraftId, importEntryNumber, ImportNumber(1), formToRender, vehicles, vehicleLimitReached).toString
 
-  private def render(): String =
-    view(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles).toString
+  private def render(vehicleLimitReached: Boolean = false): String =
+    view(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles, vehicleLimitReached).toString
 
   "AddVehicleByImportEntryView" - {
 
@@ -119,13 +123,13 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
     }
 
     "must render the same content via the render method" in {
-      val html: String = view.render(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles, request, msgs).toString
+      val html: String = view.render(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles, false, request, msgs).toString
 
       html must include(msgs("addVehicleByImportEntry.heading", importEntryNumber))
     }
 
     "must render the same content via the f method" in {
-      val html: String = view.f(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles)(request, msgs).toString
+      val html: String = view.f(testDraftId, importEntryNumber, ImportNumber(1), form, noVehicles, false)(request, msgs).toString
 
       html must include(msgs("addVehicleByImportEntry.heading", importEntryNumber))
     }
@@ -257,6 +261,50 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
 
     "must return itself via the ref method" in {
       view.ref mustBe view
+    }
+
+    "with the vehicle limit reached and no vehicles for this import" - {
+
+      "must render the limit inset and no Add vehicle button" in {
+        val html = render(vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+        html must include(msgs("addVehicleByImportEntry.inset.limit"))
+        html must include(msgs("addVehicleByImportEntry.inset.limit2"))
+        html must not include
+          s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("addVehicleByImportEntry.addVehicle")} </button>"""
+      }
+
+      "must render a Continue button that posts back to this page" in {
+        val html = render(vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+        html must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(testDraftId, ImportNumber(1)).url}"""")
+        html must include(s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("site.continue")} </button>""")
+      }
+    }
+
+    "with the vehicle limit reached and existing vehicles for this import" - {
+
+      "must still render the vehicle table" in {
+        val html = renderList(vehicleLimitReached = true)
+
+        html must include("<table")
+      }
+
+      "must render the limit inset and no radio buttons" in {
+        val html = renderList(vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+        html must include(msgs("addVehicleByImportEntry.inset.limit"))
+        html must include(msgs("addVehicleByImportEntry.inset.limit2"))
+        html must not include msgs("addVehicleByImportEntry.heading.3")
+        html must not include """name="value""""
+      }
+
+      "must render a Continue button that posts back to this page" in {
+        val html = renderList(vehicleLimitReached = true).replaceAll("\\s+", " ")
+
+        html must include(s"""action="${routes.AddVehicleByImportEntryController.onSubmit(testDraftId, ImportNumber(1)).url}"""")
+        html must include(s"""<button type="submit" class="govuk-button" data-module="govuk-button"> ${msgs("site.continue")} </button>""")
+      }
     }
   }
 }

@@ -26,10 +26,11 @@
     govukButton: GovukButton,
     govukPagination: GovukPagination,
     govukRadios: GovukRadios,
-    govukTable: GovukTable
+    govukTable: GovukTable,
+    govukInsetText: GovukInsetText
 )
 
-@(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber, form: Form[?], vehicles: PageOf[VehicleVinSummary])(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber, form: Form[?], vehicles: PageOf[VehicleVinSummary], vehicleLimitReached: Boolean)(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
     <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.edit")
@@ -68,10 +69,20 @@
             <p class="govuk-body">@messages("addVehicleByImportEntry.paragraph.2")</p>
 
             @if(vehicles.total == 0) {
-                @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
-                    @govukButton(
-                        ButtonViewModel(messages("addVehicleByImportEntry.addVehicle"))
-                    )
+                @if(vehicleLimitReached) {
+                    @govukInsetText(InsetTextViewModel(messages("addVehicleByImportEntry.inset.limit") + " " + messages("addVehicleByImportEntry.inset.limit2")))
+
+                    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
+                        @govukButton(
+                            ButtonViewModel(messages("site.continue"))
+                        )
+                    }
+                } else {
+                    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
+                        @govukButton(
+                            ButtonViewModel(messages("addVehicleByImportEntry.addVehicle"))
+                        )
+                    }
                 }
             } else {
                 <h2 class="govuk-heading-m">@messages("addVehicleByImportEntry.heading.2")</h2>
@@ -101,19 +112,29 @@
                     @govukPagination(pagination)
                 }
 
-                @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber), Symbol("autoComplete") -> "off") {
-                    @govukRadios(
-                        RadiosViewModel.yesNo(
-                            field  = form("value"),
-                            legend = LegendViewModel(
-                                HtmlContent(s"""<h2 class="govuk-heading-m">${messages("addVehicleByImportEntry.heading.3")}</h2>""")
-                            ).withCssClass(LegendSize.Large.toString)
-                        )
-                    )
+                @if(vehicleLimitReached) {
+                    @govukInsetText(InsetTextViewModel(messages("addVehicleByImportEntry.inset.limit") + " " + messages("addVehicleByImportEntry.inset.limit2")))
 
-                    @govukButton(
-                        ButtonViewModel(messages("site.continue"))
-                    )
+                    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber)) {
+                        @govukButton(
+                            ButtonViewModel(messages("site.continue"))
+                        )
+                    }
+                } else {
+                    @formHelper(action = routes.AddVehicleByImportEntryController.onSubmit(draftId, importNumber), Symbol("autoComplete") -> "off") {
+                        @govukRadios(
+                            RadiosViewModel.yesNo(
+                                field  = form("value"),
+                                legend = LegendViewModel(
+                                    HtmlContent(s"""<h2 class="govuk-heading-m">${messages("addVehicleByImportEntry.heading.3")}</h2>""")
+                                ).withCssClass(LegendSize.Large.toString)
+                            )
+                        )
+
+                        @govukButton(
+                            ButtonViewModel(messages("site.continue"))
+                        )
+                    }
                 }
             </div>
         }

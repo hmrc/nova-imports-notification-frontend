@@ -93,7 +93,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
+          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, false)(
             request,
             messages(application)
           ).toString
@@ -314,10 +314,44 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(testDraftId, form, Pager.page(rows, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
+          view(testDraftId, form, Pager.page(rows, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, false)(
             request,
             messages(application)
           ).toString
+      }
+    }
+
+    "must return OK with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
+
+      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, vehiclesForSupplierOne(100))
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, vehiclesBoughtFromSupplierRoute)
+        val result  = route(application, request).value
+
+        val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, true)(
+            request,
+            messages(application)
+          ).toString
+      }
+    }
+
+    "must redirect to AVD13.0 for a POST when there are already 100 vehicles, regardless of form input" in {
+
+      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, vehiclesForSupplierOne(100))
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, vehiclesBoughtFromSupplierRoute)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId).url
       }
     }
 
@@ -341,7 +375,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl)(
+          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, false)(
             request,
             messages(application)
           ).toString
