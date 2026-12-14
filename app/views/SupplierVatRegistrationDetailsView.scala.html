@@ -46,7 +46,7 @@
     <p class="govuk-body">@messages("supplierVatRegistrationDetails.paragraph.1")</p>
 
 
-    @formHelper(action = supplierdetails.routes.SupplierVatRegistrationDetailsController.onSubmit(draftId, supplierNumber, mode)) {
+    @formHelper(action = supplierdetails.routes.SupplierVatRegistrationDetailsController.onSubmit(draftId, supplierNumber, mode), Symbol("autoComplete") -> "off") {
 
         @govukSelect(
             Select(
@@ -62,7 +62,7 @@
             InputViewModel(
                 field = form("vatNumber"),
                 label = LabelViewModel(messages("supplierVatRegistrationDetails.label.vatNumber"))
-            ).withHint(HintViewModel(Text(messages("supplierVatRegistrationDetails.hint.vatNumber"))))
+            ).withHint(HintViewModel(Text(messages("supplierVatRegistrationDetails.hint.vatNumber")))).withAutocomplete("off")
         )
 
         @govukButton(ButtonViewModel(messages("site.continue")))
