@@ -21,7 +21,7 @@ import com.google.inject.name.Names
 import controllers.actions.*
 import controllers.{routes, vehicledetails}
 import forms.UploadVehicleSpreadsheetConfirmFormProvider
-import models.{AgentSelectedClient, UserAnswers}
+import models.{AgentSelectedClient, NormalMode, UserAnswers}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.{AgentSelectedClientPage, DraftIdPage}
 import play.api.Application
@@ -178,7 +178,7 @@ class UploadVehicleSpreadsheetConfirmControllerSpec extends SpecBase {
         }
       }
 
-      "must redirect to the landing page when No is selected and IQ1.0 was answered No" in {
+      "must redirect to AVD1.1 / AVD-IE6.0 when No is selected and IQ1.0 was answered No" in {
         val application = applicationFor(classOf[FakeAgentIdentifierAction], Some(agentAnswersWithClient.unsafeSet(VehicleFromEuPage, false)))
 
         running(application) {
@@ -186,8 +186,7 @@ class UploadVehicleSpreadsheetConfirmControllerSpec extends SpecBase {
           val result  = route(application, request).value
 
           status(result) mustEqual SEE_OTHER
-//          TODO: update to AVD-IE6.0 when built
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+          redirectLocation(result).value mustEqual vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(testDraftId, NormalMode).url
         }
       }
 
