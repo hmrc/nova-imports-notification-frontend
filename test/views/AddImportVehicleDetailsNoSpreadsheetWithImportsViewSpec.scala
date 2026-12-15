@@ -86,6 +86,12 @@ class AddImportVehicleDetailsNoSpreadsheetWithImportsViewSpec extends SpecBase w
       doc.select("h2.govuk-heading-m").first.text mustEqual "List of import entry details added"
     }
 
+    "must emphasise the showing numbers with strong rather than b" in {
+      val showing = Jsoup.parse(render(PageOf(Seq(importTwo), 2, 10, 30))).select("main p.govuk-body").get(2)
+      showing.select("strong").eachText() mustEqual java.util.List.of("11", "20", "30")
+      showing.select("b").size mustEqual 0
+    }
+
     "must render the showing text for page 2 of 30 records" in {
       Jsoup.parse(render(PageOf(Seq(importTwo), 2, 10, 30))).select("main p.govuk-body").get(2).text mustEqual "Showing 11 to 20 of 30 records"
     }
