@@ -28,6 +28,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import pages.sections.initialquestions.VehicleFromEuPage
+import pages.sections.introduction.NotDeregisteredPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -48,7 +49,10 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
 
   lazy val vehicleFromEuRoute = initialquestions.routes.VehicleFromEuController.onPageLoad(testDraftId, NormalMode).url
 
-  private def applicationWithStandardIdentifier(standardIdentifier: Class[? <: IdentifierAction]): Application =
+  private def applicationWithStandardIdentifier(
+    standardIdentifier: Class[? <: IdentifierAction],
+    answers: UserAnswers = emptyUserAnswers
+  ): Application =
     new GuiceApplicationBuilder()
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
@@ -57,7 +61,7 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(emptyUserAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(answers)))
       )
       .build()
 
@@ -195,6 +199,20 @@ class VehicleFromEuControllerSpec extends SpecBase with MockitoSugar {
         contentAsString(result) must not include messages(application)("vehicleFromEu.paragraph.2.linkText")
         // The EU countries paragraph remains for all user types
         contentAsString(result) must include(messages(application)("vehicleFromEu.paragraph.3.linkText"))
+      }
+    }
+
+    "must show the first two paragraphs for a deregistered VAT-registered organisation" in {
+      val application =
+        applicationWithStandardIdentifier(classOf[FakeVatTraderIdentifierAction], emptyUserAnswers.unsafeSet(NotDeregisteredPage, false))
+
+      running(application) {
+        val request = FakeRequest(GET, vehicleFromEuRoute)
+        val result  = route(application, request).value
+
+        status(result) mustEqual OK
+        contentAsString(result) must include(messages(application)("vehicleFromEu.paragraph.1"))
+        contentAsString(result) must include(messages(application)("vehicleFromEu.paragraph.2.linkText"))
       }
     }
 

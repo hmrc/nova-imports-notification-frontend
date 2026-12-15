@@ -143,6 +143,16 @@ landingPage.organisation.saved.heading = Rheoli hysbysiad sydd wedi’i gadw
 landingPage.organisation.saved.body.empty = Nid oes gennych hysbysiad wedi’i gadw
 landingPage.organisation.saved.body.has = Gweld, parhau neu ddileu hysbysiad rydych wedi’i ddechrau ond heb ei gyflwyno eto
 
+#########################################################
+# LP2.1 - Landing page for Organisations - Deregistered #
+#########################################################
+# TODO: Welsh translations to be supplied by content team.
+
+landingPage.organisation.deregistered.banner.title = Pwysig
+landingPage.organisation.deregistered.banner.heading = You are de-registered for VAT
+landingPage.organisation.deregistered.banner.body = You can only create new notifications as a non-VAT registered business or private individual. You cannot update notifications you’ve already submitted. You may need to pay before a vehicle can be registered and licensed with the DVLA.
+landingPage.organisation.deregistered.saved.body.has = View, continue or delete a notification you’ve started but not yet submitted. This can only be a notification for a vehicle bought before your VAT de-registration date
+
 ################################################################
 # LP3.0 - Landing page for Agent with no selected client       #
 ################################################################
@@ -2063,7 +2073,7 @@ importEntryNumber.caption = Ychwanegu manylion y cerbyd
 importEntryNumber.heading.1 = Rhif cofnod mewnforio
 importEntryNumber.paragraph = Gallwch ddod o hyd iddo ar ddogfennau cofnod mewnforio’r cerbyd, fel y dystysgrif Cyngor Derbyn E2. Mae’n rhaid iddo ddechrau gyda’r 2 ddigid i gyfleu’r flwyddyn, ac yna ‘GB’ neu ‘XI’, ac 14 o gymeriadau, neu mae’n rhaid iddo fod ar y fformat 123-456789A.
 importEntryNumber.heading.2 = Beth yw’r rhif cofnod mewnforio?
-importEntryNumber.hint = Er enghraifft, 12GB3456ACD789EF21, 12XI3456ACD789EF21 neu 123-456789A
+importEntryNumber.hint = Er enghraifft, 12GB3456ACD789EF21, 12XI3456ACD789EF21 neu 123‑456789A
 importEntryNumber.error.required = Nodwch y rhif cofnod mewnforio
 importEntryNumber.error.format = Nodwch y rhif cofnod mewnforio yn y fformat cywir
 importEntryNumber.error.length = Mae’n rhaid i’r rhif cofnod mewnforio fod yn 11 neu’n 18 o gymeriadau

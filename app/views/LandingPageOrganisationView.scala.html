@@ -15,12 +15,23 @@
  *@
 
 @this(
-    layout: templates.Layout
+    layout: templates.Layout,
+    govukNotificationBanner: GovukNotificationBanner
 )
 
-@(traderName: Option[String], vrn: String, hasDraftNotifications: Boolean)(implicit request: Request[?], messages: Messages)
+@(traderName: Option[String], vrn: String, hasDraftNotifications: Boolean, isDeregistered: Boolean = false)(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = messages("landingPage.organisation.title") + " - " + messages("site.govuk")) {
+
+    @if(isDeregistered) {
+        @govukNotificationBanner(NotificationBanner(
+            title = Text(messages("landingPage.organisation.deregistered.banner.title")),
+            content = HtmlContent(
+                s"""<p class="govuk-notification-banner__heading">${messages("landingPage.organisation.deregistered.banner.heading")}</p>
+                   |<p class="govuk-body">${messages("landingPage.organisation.deregistered.banner.body")}</p>""".stripMargin
+            )
+        ))
+    }
 
     <span class="govuk-caption-l">@traderName.map { name => @name <br> } @messages("landingPage.organisation.vrn.caption", vrn)</span>
 
@@ -37,18 +48,20 @@
 
     <hr class="govuk-section-break govuk-section-break--visible govuk-section-break--m">
 
-    <h2 class="govuk-heading-m">
-        <a class="govuk-link" href="@introduction.routes.BeforeYouContinueController.onPageLoadAmend().url">@messages("landingPage.organisation.update.link")</a>
-    </h2>
-    <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.organisation.update.body")</p>
+    @if(!isDeregistered) {
+        <h2 class="govuk-heading-m">
+            <a class="govuk-link" href="@introduction.routes.BeforeYouContinueController.onPageLoadAmend().url">@messages("landingPage.organisation.update.link")</a>
+        </h2>
+        <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.organisation.update.body")</p>
 
-    <hr class="govuk-section-break govuk-section-break--visible govuk-section-break--m">
+        <hr class="govuk-section-break govuk-section-break--visible govuk-section-break--m">
+    }
 
     @if(hasDraftNotifications) {
         <h2 class="govuk-heading-m">
             <a class="govuk-link" href="@notification.routes.ViewSavedNotificationsController.onPageLoad().url">@messages("landingPage.organisation.saved.heading")</a>
         </h2>
-        <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.organisation.saved.body.has")</p>
+        <p class="govuk-body govuk-!-margin-bottom-0">@messages(if(isDeregistered) "landingPage.organisation.deregistered.saved.body.has" else "landingPage.organisation.saved.body.has")</p>
     } else {
         <h2 class="govuk-heading-m app-text-secondary">@messages("landingPage.organisation.saved.heading")</h2>
         <p class="govuk-body govuk-!-margin-bottom-0">@messages("landingPage.organisation.saved.body.empty")</p>

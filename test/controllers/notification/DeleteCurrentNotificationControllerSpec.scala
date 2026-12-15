@@ -29,6 +29,7 @@ import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftIdPage}
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, VehicleBusinessUsePage, VehicleFromEuPage}
+import pages.sections.introduction.NotDeregisteredPage
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -335,6 +336,49 @@ class DeleteCurrentNotificationControllerSpec extends SpecBase with MockitoSugar
 
       val answers: UserAnswers = emptyUserAnswers
         .unsafeSet(DraftIdPage, testDraftId)
+
+      val (application, _, _) =
+        applicationWithMockRepository(answers, identifierAction = classOf[FakeVatTraderIdentifierAction])
+
+      running(application) {
+        given request: FakeRequest[AnyContentAsEmpty.type] =
+          FakeRequest(GET, deleteCurrentNotificationPageLoadRoute)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+      }
+    }
+
+    "must return OK for a GET when a deregistered organisation has answered IQ1 Yes" in {
+
+      val answers: UserAnswers = emptyUserAnswers
+        .unsafeSet(DraftIdPage, testDraftId)
+        .unsafeSet(NotDeregisteredPage, false)
+        .unsafeSet(VehicleFromEuPage, true)
+
+      val (application, _, _) =
+        applicationWithMockRepository(answers, identifierAction = classOf[FakeVatTraderIdentifierAction])
+
+      running(application) {
+        given request: FakeRequest[AnyContentAsEmpty.type] =
+          FakeRequest(GET, deleteCurrentNotificationPageLoadRoute)
+
+        val result = route(application, request).value
+        val view   = application.injector.instanceOf[DeleteCurrentNotificationView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view(testDraftId, form)(request, messages(application)).toString
+      }
+    }
+
+    "must redirect to Unauthorised for a GET when a deregistered organisation has answered IQ1 No" in {
+
+      val answers: UserAnswers = emptyUserAnswers
+        .unsafeSet(DraftIdPage, testDraftId)
+        .unsafeSet(NotDeregisteredPage, false)
+        .unsafeSet(VehicleFromEuPage, false)
 
       val (application, _, _) =
         applicationWithMockRepository(answers, identifierAction = classOf[FakeVatTraderIdentifierAction])
