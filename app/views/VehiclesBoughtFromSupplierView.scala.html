@@ -100,6 +100,7 @@
 
         @if(vehicleLimitReached) {
 
+            @* vehicleLimitReached is the notification-wide total; this supplier can still have zero vehicles of its own *@
             @if(vehicles.total > 0) {
                 <div class="govuk-grid-column-full">
                     @table(vehicles)

@@ -17,7 +17,7 @@
 @import controllers.vehicledetails.routes
 @import models.VehicleVinSummary
 @import uk.gov.hmrc.govukfrontend.views.viewmodels.table.{HeadCell, Table, TableRow}
-@import viewmodels.{LegendSize, PageOf, Pager}
+@import viewmodels.{PageOf, Pager}
 
 @this(
     layout: templates.Layout,
@@ -127,7 +127,7 @@
                                 field  = form("value"),
                                 legend = LegendViewModel(
                                     HtmlContent(s"""<h2 class="govuk-heading-m">${messages("addVehicleByImportEntry.heading.3")}</h2>""")
-                                ).withCssClass(LegendSize.Large.toString)
+                                )
                             )
                         )
 

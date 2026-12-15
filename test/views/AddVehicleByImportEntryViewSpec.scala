@@ -227,11 +227,11 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
         renderList(Pager.page(vehicleRows.take(10), 1)) must not include "govuk-pagination"
       }
 
-      "must ask whether to add another vehicle in a large legend wrapping a medium heading with yes and no radios" in {
+      "must ask whether to add another vehicle in a legend wrapping a medium heading with yes and no radios" in {
         val html = renderList().replaceAll("\\s+", " ")
 
         html must include(
-          """<legend class="govuk-fieldset__legend govuk-fieldset__legend--l"> <h2 class="govuk-heading-m">Do you need to add another vehicle?</h2> </legend>"""
+          """<legend class="govuk-fieldset__legend"> <h2 class="govuk-heading-m">Do you need to add another vehicle?</h2> </legend>"""
         )
         html must include("""name="value" type="radio" value="true"""")
         html must include("""name="value" type="radio" value="false"""")
