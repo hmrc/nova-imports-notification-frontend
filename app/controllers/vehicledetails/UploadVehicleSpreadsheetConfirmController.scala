@@ -17,7 +17,7 @@
 package controllers.vehicledetails
 
 import controllers.BaseController
-import models.DraftId
+import models.{DraftId, NormalMode}
 import controllers.actions.Actions
 import controllers.utils.IsDraftIdDefined
 import controllers.vehicledetails.UploadVehicleSpreadsheetConfirmController.guardPredicate
@@ -54,7 +54,7 @@ class UploadVehicleSpreadsheetConfirmController @Inject() (
             case true  => Redirect(routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true))
             case false =>
               if (request.userAnswers.get(VehicleFromEuPage).contains(true)) Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId))
-              else Redirect(controllers.routes.LandingPageController.onPageLoadForDraft(draftId)) // TODO: navigate to AVD-IE6.0 when built
+              else Redirect(routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode))
           }
         )
     }
