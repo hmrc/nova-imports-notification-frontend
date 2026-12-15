@@ -59,19 +59,23 @@ class AddVehicleByImportEntryController @Inject() (
 
   def onSubmit(draftId: DraftId, importNumber: ImportNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)).async { implicit request =>
-      val rows = vehicleRows(request.userAnswers, importNumber)
+      if (vehicleService.limitReached(request.userAnswers)) {
+        Future.successful(Redirect(vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)))
+      } else {
+        val rows = vehicleRows(request.userAnswers, importNumber)
 
-      if (rows.isEmpty) addVehicleAndContinue(draftId, importNumber)
-      else
-        form
-          .bindFromRequest()
-          .fold(
-            formWithErrors => Future.successful(renderPage(draftId, importNumber, formWithErrors, Pager.page(rows, 1), BadRequest(_))),
-            {
-              case true  => addVehicleAndContinue(draftId, importNumber)
-              case false => Future.successful(Redirect(vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)))
-            }
-          )
+        if (rows.isEmpty) addVehicleAndContinue(draftId, importNumber)
+        else
+          form
+            .bindFromRequest()
+            .fold(
+              formWithErrors => Future.successful(renderPage(draftId, importNumber, formWithErrors, Pager.page(rows, 1), BadRequest(_))),
+              {
+                case true  => addVehicleAndContinue(draftId, importNumber)
+                case false => Future.successful(Redirect(vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)))
+              }
+            )
+      }
     }
 
   private def addVehicleAndContinue(draftId: DraftId, importNumber: ImportNumber)(implicit request: DataRequest[?]): Future[Result] =
@@ -89,7 +93,7 @@ class AddVehicleByImportEntryController @Inject() (
     request.userAnswers
       .get(ImportEntryNumberPage(importNumber))
       .fold(Redirect(routes.JourneyRecoveryController.onPageLoad()))(importEntryNumber =>
-        status(view(draftId, importEntryNumber, importNumber, form, vehicles))
+        status(view(draftId, importEntryNumber, importNumber, form, vehicles, vehicleService.limitReached(request.userAnswers)))
       )
 
   private def vehicleRows(answers: UserAnswers, importNumber: ImportNumber): List[VehicleVinSummary] =

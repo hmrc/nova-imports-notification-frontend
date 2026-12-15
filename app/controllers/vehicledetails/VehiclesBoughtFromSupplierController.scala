@@ -59,7 +59,9 @@ class VehiclesBoughtFromSupplierController @Inject() (
   def onSubmit(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] = {
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(supplierService, supplierNumber)).async { implicit request =>
 
-      if (getVehicleNumbersForSupplier(supplierNumber).isEmpty) {
+      if (vehicleService.limitReached(request.userAnswers)) {
+        Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId)))
+      } else if (getVehicleNumbersForSupplier(supplierNumber).isEmpty) {
         // AVD2 Add Vehicle pressed
         vehicleService.addForSupplier(request.userAnswers, supplierNumber).flatMap { vehicleNumber =>
           Future.successful(Redirect(routes.VehicleDatesController.onPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)))
@@ -115,7 +117,8 @@ class VehiclesBoughtFromSupplierController @Inject() (
         pageNumber => routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber).url,
         name,
         supplierNumber,
-        appConfig.personalTransportUnitUrl
+        appConfig.personalTransportUnitUrl,
+        vehicleService.limitReached(request.userAnswers)
       )
     }
   }
