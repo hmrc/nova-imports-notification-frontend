@@ -230,7 +230,8 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers), mockSessionRepository, backendConnector)
 
       running(application) {
-        val request = FakeRequest(POST, notificationDeclarationSubmitRoute).withFormUrlEncodedBody(("value[0]", "true")).withCookies(Cookie("PLAY_LANG", "cy"))
+        val request =
+          FakeRequest(POST, notificationDeclarationSubmitRoute).withFormUrlEncodedBody(("value[0]", "true")).withCookies(Cookie("PLAY_LANG", "cy"))
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
