@@ -143,6 +143,16 @@ landingPage.organisation.saved.heading = Rheoli hysbysiad sydd wedi’i gadw
 landingPage.organisation.saved.body.empty = Nid oes gennych hysbysiad wedi’i gadw
 landingPage.organisation.saved.body.has = Gweld, parhau neu ddileu hysbysiad rydych wedi’i ddechrau ond heb ei gyflwyno eto
 
+#########################################################
+# LP2.1 - Landing page for Organisations - Deregistered #
+#########################################################
+# TODO: Welsh translations to be supplied by content team.
+
+landingPage.organisation.deregistered.banner.title = Pwysig
+landingPage.organisation.deregistered.banner.heading = You are de-registered for VAT
+landingPage.organisation.deregistered.banner.body = You can only create new notifications as a non-VAT registered business or private individual. You cannot update notifications you’ve already submitted. You may need to pay before a vehicle can be registered and licensed with the DVLA.
+landingPage.organisation.deregistered.saved.body.has = View, continue or delete a notification you’ve started but not yet submitted. This can only be a notification for a vehicle bought before your VAT de-registration date
+
 ################################################################
 # LP3.0 - Landing page for Agent with no selected client       #
 ################################################################
@@ -1485,21 +1495,21 @@ spreadsheetErrors.motorcycle.fuelType.error.length = Mae’n rhaid i’r math o 
 spreadsheetErrors.motorcycle.fuelType.error.invalid = Ni all y math o danwydd gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel ô
 spreadsheetErrors.motorcycle.engineSize.error.required = Nodwch faint yr injan, er enghraifft 1000 neu 1000.12
 spreadsheetErrors.motorcycle.engineSize.error.invalid = Nodwch faint yr injan mewn rhifau cyfan yn unig, neu rifau â 2 le degol. Mae’n rhaid i hyn fod yn 5 o gymeriadau neu lai cyn unrhyw bwynt degol.
-spreadsheetErrors.motorCaravan.caravanMake.error.required = Enter the make of the motor caravan, for example Swift
+spreadsheetErrors.motorCaravan.caravanMake.error.required = Nodwch wneuthuriad y garafán fodur, er enghraifft ‘Swift’
 spreadsheetErrors.motorCaravan.caravanMake.error.length = Mae’n rhaid i wneuthuriad y garafán fodur fod yn 50 o gymeriadau neu lai
-spreadsheetErrors.motorCaravan.caravanMake.error.invalid = The make of the motor caravan must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
-spreadsheetErrors.motorCaravan.modelNameNumber.error.required = Enter the model name or number, for example Voyager or 685 series
+spreadsheetErrors.motorCaravan.caravanMake.error.invalid = Ni all gwneuthuriad y garafán fodur gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
+spreadsheetErrors.motorCaravan.modelNameNumber.error.required = Nodwch enw neu rif y model, er enghraifft ‘voyager’ neu ‘685 series’
 spreadsheetErrors.motorCaravan.modelNameNumber.error.length = Mae’n rhaid i enw neu rif y model fod yn 50 o gymeriadau neu lai
-spreadsheetErrors.motorCaravan.modelNameNumber.error.invalid = The model name or number must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
+spreadsheetErrors.motorCaravan.modelNameNumber.error.invalid = Ni all enw neu rif y model gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
 spreadsheetErrors.motorCaravan.caravanVersion.error.required = Nodwch fersiwn y garafán fodur, er enghraifft Voyager 685FB 4 berth
-spreadsheetErrors.motorCaravan.caravanVersion.error.length = The motor caravan version must be 50 characters or less
-spreadsheetErrors.motorCaravan.caravanVersion.error.invalid = The motor caravan version must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
-spreadsheetErrors.motorCaravan.caravanBody.error.required = Enter the motor caravan body, for example a coachbuilt
-spreadsheetErrors.motorCaravan.caravanBody.error.length = The motor caravan body must be {0} characters or less
-spreadsheetErrors.motorCaravan.caravanBody.error.invalid = The motor caravan body must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
-spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.required = Enter the make of the base vehicle, for example Fiat
-spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.length = The make of the base vehicle must be 50 characters or less
-spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.invalid = The make of the base vehicle must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
+spreadsheetErrors.motorCaravan.caravanVersion.error.length = Mae’n rhaid i fersiwn y garafán fodur fod yn 50 o gymeriadau neu lai
+spreadsheetErrors.motorCaravan.caravanVersion.error.invalid = Ni all fersiwn y garafán fodur gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel ô
+spreadsheetErrors.motorCaravan.caravanBody.error.required = Nodwch beth yw corff y garafán fodur, er enghraifft ‘coachbuilt’
+spreadsheetErrors.motorCaravan.caravanBody.error.length = Mae’n rhaid i gorff y garafán fodur fod yn {0} o gymeriadau neu lai
+spreadsheetErrors.motorCaravan.caravanBody.error.invalid = Ni all corff y garafán fodur gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel ô
+spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.required = Nodwch wneuthuriad y cerbyd sylfaenol, er enghraifft ‘Fiat’
+spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.length = Mae’n rhaid i wneuthuriad y cerbyd sylfaenol fod yn 50 o gymeriadau neu lai
+spreadsheetErrors.motorCaravan.makeOfBaseVehicle.error.invalid = Ni all gwneuthuriad y cerbyd sylfaenol gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
 spreadsheetErrors.motorCaravan.derivative.error.required = Nodwch y deilliad, er enghraifft 2.3TD
 spreadsheetErrors.motorCaravan.derivative.error.length = Mae’n rhaid i’r deilliad fod yn 50 o gymeriadau neu lai
 spreadsheetErrors.motorCaravan.derivative.error.invalid = Ni all y deilliad gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
@@ -1507,22 +1517,22 @@ spreadsheetErrors.agriculturalTractor.make.error.required = Nodwch y gwneuthuria
 spreadsheetErrors.agriculturalTractor.make.error.length = Mae’n rhaid i’r gwneuthuriad fod yn 50 o gymeriadau neu lai
 spreadsheetErrors.agriculturalTractor.make.error.invalid = Ni all y gwneuthuriad gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
 spreadsheetErrors.agriculturalTractor.seriesModel.error.required = Nodwch gyfres y model, er enghraifft 242B
-spreadsheetErrors.agriculturalTractor.seriesModel.error.length = The series model must be 50 characters or less
-spreadsheetErrors.agriculturalTractor.seriesModel.error.invalid = The series model must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
+spreadsheetErrors.agriculturalTractor.seriesModel.error.length = Mae’n rhaid i gyfres y model fod yn 50 o gymeriadau neu lai
+spreadsheetErrors.agriculturalTractor.seriesModel.error.invalid = Ni all cyfres y model gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
 spreadsheetErrors.agriculturalTractor.versionDerivative.error.required = Nodwch fersiwn y deilliad, enghraifft 5090M
-spreadsheetErrors.agriculturalTractor.versionDerivative.error.length = The version derivative must be 50 characters or less
-spreadsheetErrors.agriculturalTractor.versionDerivative.error.invalid = The version derivative must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
+spreadsheetErrors.agriculturalTractor.versionDerivative.error.length = Mae’n rhaid i fersiwn y deilliad fod yn 50 o gymeriadau neu lai
+spreadsheetErrors.agriculturalTractor.versionDerivative.error.invalid = Ni all fersiwn y deilliad gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel ô
 spreadsheetErrors.agriculturalTractor.brakeHorsepower.error.required = Nodwch y marchnerth brêc, er enghraifft 90 neu 240.75
 spreadsheetErrors.agriculturalTractor.brakeHorsepower.error.invalid = Nodwch y marchnerth brêc mewn rhifau cyfan yn unig, neu rifau â 2 le degol. Mae’n rhaid i hyn fod yn 4 o gymeriadau neu lai cyn unrhyw bwynt degol.
 spreadsheetErrors.constructionVehicle.make.error.required = Nodwch y gwneuthuriad, er enghraifft Caterpillar (CAT)
 spreadsheetErrors.constructionVehicle.make.error.length = Mae’n rhaid i’r gwneuthuriad fod yn 50 o gymeriadau neu lai
 spreadsheetErrors.constructionVehicle.make.error.invalid = Ni all y gwneuthuriad gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
 spreadsheetErrors.constructionVehicle.seriesModel.error.required = Nodwch gyfres y model, er enghraifft 242B
-spreadsheetErrors.constructionVehicle.seriesModel.error.length = The series model must be 50 characters or less
-spreadsheetErrors.constructionVehicle.seriesModel.error.invalid = The series model must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
+spreadsheetErrors.constructionVehicle.seriesModel.error.length = Mae’n rhaid i gyfres y model fod yn 50 o gymeriadau neu lai
+spreadsheetErrors.constructionVehicle.seriesModel.error.invalid = Ni all cyfres y model gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel è
 spreadsheetErrors.constructionVehicle.versionDerivative.error.required = Nodwch fersiwn y deilliad, enghraifft Series 3
-spreadsheetErrors.constructionVehicle.versionDerivative.error.length = The version derivative must be 50 characters or less
-spreadsheetErrors.constructionVehicle.versionDerivative.error.invalid = The version derivative must not include special characters such as #, $, ^, `, '{', |, '}', ~, or accented letters such as è
+spreadsheetErrors.constructionVehicle.versionDerivative.error.length = Mae’n rhaid i fersiwn y deilliad fod yn 50 o gymeriadau neu lai
+spreadsheetErrors.constructionVehicle.versionDerivative.error.invalid = Ni all fersiwn y deilliad gynnwys cymeriadau arbennig fel #, $, ^, `, '{', |, '}', ~, na unrhyw lythrennau acennog fel ô
 spreadsheetErrors.acquisition.addressLine1.error.required = Nodwch linell 1 y cyfeiriad (enw’r adeilad a’r stryd gan amlaf)
 spreadsheetErrors.acquisition.addressLine1.error.invalid = Nodwch linell 1 y cyfeiriad gan ddefnyddio’r llythrennau a i z, y rhifau 0 i 9, a chymeriadau arbennig megis cysylltnodau, atalnodau llawn, comas, bylchau, collnodau, /, & yn unig. Mae’n rhaid i hyn fod yn 34 o gymeriadau neu lai
 spreadsheetErrors.acquisition.addressLine2.error.required = Nodwch linell 2 y cyfeiriad
@@ -1588,8 +1598,8 @@ spreadsheetErrors.field.brakeHorsepower = Marchnerth brêc (‘brake horsepower�
 spreadsheetErrors.field.caravanMake = Gwneuthuriad y garafán fodur
 spreadsheetErrors.field.modelNameNumber = Enw neu rif y model
 spreadsheetErrors.field.caravanVersion = Fersiwn y garafán fodur
-spreadsheetErrors.field.caravanBody = Motor caravan body
-spreadsheetErrors.field.makeOfBaseVehicle = Make of the base vehicle
+spreadsheetErrors.field.caravanBody = Corff y garafán fodur
+spreadsheetErrors.field.makeOfBaseVehicle = Gwneuthuriad y cerbyd sylfaenol
 spreadsheetErrors.field.heavyCommercialVehicleType = Cerbyd â chorff masnachol trwm
 spreadsheetErrors.field.cabType = Math o gab
 spreadsheetErrors.field.version = Fersiwn
@@ -2063,7 +2073,7 @@ importEntryNumber.caption = Ychwanegu manylion y cerbyd
 importEntryNumber.heading.1 = Rhif cofnod mewnforio
 importEntryNumber.paragraph = Gallwch ddod o hyd iddo ar ddogfennau cofnod mewnforio’r cerbyd, fel y dystysgrif Cyngor Derbyn E2. Mae’n rhaid iddo ddechrau gyda’r 2 ddigid i gyfleu’r flwyddyn, ac yna ‘GB’ neu ‘XI’, ac 14 o gymeriadau, neu mae’n rhaid iddo fod ar y fformat 123-456789A.
 importEntryNumber.heading.2 = Beth yw’r rhif cofnod mewnforio?
-importEntryNumber.hint = Er enghraifft, 12GB3456ACD789EF21, 12XI3456ACD789EF21 neu 123-456789A
+importEntryNumber.hint = Er enghraifft, 12GB3456ACD789EF21, 12XI3456ACD789EF21 neu 123‑456789A
 importEntryNumber.error.required = Nodwch y rhif cofnod mewnforio
 importEntryNumber.error.format = Nodwch y rhif cofnod mewnforio yn y fformat cywir
 importEntryNumber.error.length = Mae’n rhaid i’r rhif cofnod mewnforio fod yn 11 neu’n 18 o gymeriadau
@@ -2124,6 +2134,8 @@ addVehicleByImportEntry.action.edit.hidden = vehicle {0}
 addVehicleByImportEntry.action.delete = Delete
 addVehicleByImportEntry.action.delete.hidden = vehicle {0}
 addVehicleByImportEntry.heading.3 = Do you need to add another vehicle?
+addVehicleByImportEntry.inset.limit = You have added the maximum of 100 vehicles in one submission.
+addVehicleByImportEntry.inset.limit2 = To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
 
 ######################################################################################################
 # AVD-IE4.0 - Add vehicles by import entry: Do you know the date of first registration              #

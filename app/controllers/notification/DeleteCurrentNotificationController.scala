@@ -114,6 +114,8 @@ object DeleteCurrentNotificationController {
 
   def guardPredicate()(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) && (request.userContext.userType match {
+      case NovaUserType.VatRegisteredOrganisation if request.userContext.isDeregisteredOrganisation =>
+        request.userAnswers.get(VehicleFromEuPage).contains(true)
       case NovaUserType.VatRegisteredOrganisation =>
         request.userAnswers.get(VehicleBusinessUsePage).isDefined
       case NovaUserType.PrivateIndividual | NovaUserType.NonVatOrganisation =>

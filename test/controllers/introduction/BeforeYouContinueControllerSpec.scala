@@ -30,7 +30,7 @@ import org.mockito.Mockito.{atLeastOnce, never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.{AgentSelectedClientPage, DraftVersionIdPage}
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
-import pages.sections.introduction.{AmendSubmittedNotificationPage, IntroductionAcknowledgePage}
+import pages.sections.introduction.{AmendSubmittedNotificationPage, IntroductionAcknowledgePage, NotDeregisteredPage}
 import play.api.Application
 import play.api.libs.json.JsObject
 import play.api.inject.bind
@@ -208,6 +208,23 @@ class BeforeYouContinueControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual OK
           body must include("Before you continue")
+          body must not include spreadsheetSection
+        }
+      }
+
+      "for a deregistered Organisation with a VAT enrolment renders BY1.0" in {
+        given application: Application =
+          applicationWith(classOf[FakeVatTraderIdentifierAction], Some(emptyUserAnswers.set(NotDeregisteredPage, false).success.value))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(GET, beforeYouContinueRoute)
+
+          val result = route(application, request).value
+          val body   = contentAsString(result)
+
+          status(result) mustEqual OK
+          body must include("Before you continue")
+          body must include(onSubmitRoute)
           body must not include spreadsheetSection
         }
       }

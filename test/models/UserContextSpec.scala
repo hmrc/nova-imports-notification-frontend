@@ -89,6 +89,18 @@ class UserContextSpec extends SpecBase {
       ctx.notDeregistered mustBe false
     }
 
+    "treats a deregistered VAT-registered organisation as a deregistered organisation" in {
+      val answers = emptyUserAnswers.set(NotDeregisteredPage, false).success.value
+      val ctx     = UserContext.from(AffinityGroup.Organisation, vatEnrolment, answers)
+      ctx.isDeregisteredOrganisation mustBe true
+    }
+
+    "keeps a deregistered organisation's draft with a business use answer on the VAT-registered journey" in {
+      val answers = emptyUserAnswers.set(NotDeregisteredPage, false).success.value.set(VehicleBusinessUsePage, true).success.value
+      val ctx     = UserContext.from(AffinityGroup.Organisation, vatEnrolment, answers)
+      ctx.isDeregisteredOrganisation mustBe false
+    }
+
     "marks an Agent with a selected client and no enrolments as isAgentWithClientNoEnrolments" in {
       val ctx = UserContext.from(AffinityGroup.Agent, noEnrolments, answersWith(sampleClient))
       ctx.isAgentWithClientNoEnrolments mustBe true

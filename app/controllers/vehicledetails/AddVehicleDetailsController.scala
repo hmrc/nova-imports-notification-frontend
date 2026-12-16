@@ -144,7 +144,7 @@ class AddVehicleDetailsController @Inject() (
         )
 
   private def isAgentOrVatRegOrg(implicit request: DataRequest[?]): Boolean =
-    request.userContext.isVatRegisteredOrganisation || request.userContext.isAgentWithClient
+    (request.userContext.isVatRegisteredOrganisation && !request.userContext.isDeregisteredOrganisation) || request.userContext.isAgentWithClient
 
   private def hasSuppliers(implicit request: DataRequest[?]): Boolean =
     supplierService.inOrder(request.userAnswers).nonEmpty
