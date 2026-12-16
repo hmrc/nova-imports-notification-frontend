@@ -2149,8 +2149,7 @@ dateOfFirstRegistrationKnown.error.required = Select yes if you know the date th
 ####################################################################################
 # Vehicle details inset                                                            #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-vehicleDetailsInset.label = Vehicle details:
+vehicleDetailsInset.label = Manylion y cerbyd:
 
 ####################################################################################
 # AVD9.0 - Add vehicle details 9.0 - Notification reference                        #
