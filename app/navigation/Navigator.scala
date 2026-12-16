@@ -567,8 +567,14 @@ class Navigator @Inject() () {
     case page: TotalValueOfOptionsPage         => (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
     case page: CouldNotClaimVatPage            => (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
     case page: VatMarginSchemePage             => (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
-    case page: VehicleIdentificationNumberPage => (userAnswers, _) => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
-    case page: VatReliefPage                   =>
+    case page: VehicleIdentificationNumberPage =>
+      (userAnswers, _) =>
+        userAnswers.vehicleSupplierNumber(page.vehicleNumber) match {
+          case Some(supplierNumber) if userAnswers.get(VehicleRegistrationNumberKnownPage(page.vehicleNumber)).isEmpty =>
+            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, CheckMode)
+          case _ => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
+        }
+    case page: VatReliefPage =>
       (userAnswers, _) =>
         (userAnswers.get(page), userAnswers.vehicleSupplierNumber(page.vehicleNumber), userAnswers.vehicleImportNumber(page.vehicleNumber)) match {
           case (Some(false), _, _) =>
