@@ -19,10 +19,11 @@ package controllers.vehicledetails
 import base.SpecBase
 import com.google.inject.name.Names
 import config.FrontendAppConfig
+import connectors.GetDraftNotificationError
 import controllers.actions.*
 import controllers.{routes, supplierdetails, vehicledetails}
 import forms.{AddVehicleDetailsFormProvider, AddVehicleDetailsWithSuppliersFormProvider, AddVehicleDetailsWithSuppliersYesNoFormProvider}
-import models.{AddVehicleDetails, AddVehicleDetailsWithSuppliers, Address, AgentSelectedClient, BusinessOrPrivateIndividual, Country, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, SupplierSummary, UserAnswers, VatNumberDetails}
+import models.{AddVehicleDetails, AddVehicleDetailsWithSuppliers, Address, AgentSelectedClient, BusinessOrPrivateIndividual, Country, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, SupplierSummary, UserAnswers, UserContext, VatNumberDetails}
 import play.api.libs.json.Json
 import queries.{AllSuppliersQuery, AllVehiclesQuery}
 import navigation.{FakeNavigator, Navigator}
@@ -44,6 +45,8 @@ import play.api.mvc.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.SessionRepository
+import services.UserDataService
+import uk.gov.hmrc.http.HeaderCarrier
 import views.html.{AddVehicleDetailsBySupplierOnlyView, AddVehicleDetailsBySupplierOnlyWithSuppliersView, AddVehicleDetailsView, AddVehicleDetailsWithSuppliersView}
 
 import scala.concurrent.Future
@@ -67,6 +70,13 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
   private def spreadsheetUrl(app: play.api.Application): String =
     app.injector.instanceOf[FrontendAppConfig].multipleVehiclesSpreadsheetsUrl
+
+  private def userDataServiceReturning(result: Either[GetDraftNotificationError, UserAnswers]): UserDataService = {
+    val userDataService = mock[UserDataService]
+    when(userDataService.clearAndReloadDraftNotification(any[String], any[DraftId], any[UserContext])(using any[HeaderCarrier]))
+      .thenReturn(Future.successful(result))
+    userDataService
+  }
 
   private def applicationFor(
     standardIdentifier: Class[? <: IdentifierAction],
@@ -93,7 +103,8 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers))),
+        bind[UserDataService].toInstance(userDataServiceReturning(Right(userAnswers)))
       )
 
   private def agentNoEnrolmentsApplicationBuilder(userAnswers: UserAnswers): GuiceApplicationBuilder =
@@ -105,7 +116,8 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeAgentNoEnrolmentsIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers))),
+        bind[UserDataService].toInstance(userDataServiceReturning(Right(userAnswers)))
       )
 
   private def organisationApplicationBuilder(userAnswers: UserAnswers): GuiceApplicationBuilder =
@@ -117,7 +129,8 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
         bind[IdentifierAction].qualifiedWith(Names.named("vatTrader")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("novaAgent")).to[FakeIdentifierAction],
         bind[IdentifierAction].qualifiedWith(Names.named("ogd")).to[FakeIdentifierAction],
-        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers)))
+        bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(Some(userAnswers))),
+        bind[UserDataService].toInstance(userDataServiceReturning(Right(userAnswers)))
       )
 
   private def applicationWithMockRepository(
@@ -536,7 +549,9 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       "must return OK and AVD13.0a for a GET for a VAT-registered organisation" in {
 
-        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(answersWithSupplierOne))))
+          .build()
 
         running(application) {
           val request = FakeRequest(GET, addVehicleDetailsRoute)
@@ -562,7 +577,9 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       "must return OK and AVD13.0b for a GET for a private individual" in {
 
-        val application = applicationBuilder(userAnswers = Some(answersWithSupplierOne)).build()
+        val application = applicationBuilder(userAnswers = Some(answersWithSupplierOne))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(answersWithSupplierOne))))
+          .build()
 
         running(application) {
           val request = FakeRequest(GET, addVehicleDetailsRoute)
@@ -614,7 +631,9 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       "must redirect to page 1 for a GET of page 5 when there is just one supplier" in {
 
-        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne)).build()
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(answersWithSupplierOne))))
+          .build()
 
         running(application) {
           val request = FakeRequest(GET, vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId, 5).url)
@@ -622,6 +641,55 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleDetailsController.onPageLoad(testDraftId, 1).url
+        }
+      }
+
+      "must not list supplier 2 on AVD13.0 for a GET when it is not saved to FormP" in {
+
+        val answersWithUnsavedSupplierTwo = answersWithSupplierOne.unsafeSet(UsePersonalDetailsAsSupplierPage(supplierTwo), false)
+        val application                   = applicationBuilderWithVatTrader(userAnswers = Some(answersWithUnsavedSupplierTwo))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(answersWithSupplierOne))))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual withSuppliersViewFor(application, request)
+        }
+      }
+
+      "must return OK and AVD1.0 for a GET when supplier 1 is not saved to FormP" in {
+
+        val answersWithUnsavedSupplierOne = userAnswersWithIQ1Yes.unsafeSet(UsePersonalDetailsAsSupplierPage(supplierOne), false)
+        val application                   = applicationBuilderWithVatTrader(userAnswers = Some(answersWithUnsavedSupplierOne))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(userAnswersWithIQ1Yes))))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          val view = application.injector.instanceOf[AddVehicleDetailsView]
+
+          status(result) mustEqual OK
+          contentAsString(result) mustEqual view(testDraftId, form, spreadsheetUrl(application))(request, messages(application)).toString
+        }
+      }
+
+      "must redirect to Journey Recovery for a GET when the draft is not found" in {
+
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithSupplierOne))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Left(GetDraftNotificationError.NotFound))))
+          .build()
+
+        running(application) {
+          val request = FakeRequest(GET, addVehicleDetailsRoute)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
         }
       }
 
@@ -812,7 +880,9 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       "must return OK and AVD13.0a with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
 
-        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithOneHundredVehicles)).build()
+        val application = applicationBuilderWithVatTrader(userAnswers = Some(answersWithOneHundredVehicles))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(answersWithOneHundredVehicles))))
+          .build()
 
         running(application) {
           val request = FakeRequest(GET, addVehicleDetailsRoute)
@@ -826,7 +896,9 @@ class AddVehicleDetailsControllerSpec extends SpecBase with MockitoSugar {
 
       "must return OK and AVD13.0b with the 100 vehicle limit inset for a GET when there are 100 vehicles" in {
 
-        val application = applicationBuilder(userAnswers = Some(answersWithOneHundredVehicles)).build()
+        val application = applicationBuilder(userAnswers = Some(answersWithOneHundredVehicles))
+          .overrides(bind[UserDataService].toInstance(userDataServiceReturning(Right(answersWithOneHundredVehicles))))
+          .build()
 
         running(application) {
           val request = FakeRequest(GET, addVehicleDetailsRoute)
