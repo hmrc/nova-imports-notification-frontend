@@ -141,7 +141,7 @@ class EnterVinNumbersController @Inject() (
                 case Right(result) if result.valid =>
                   checkForCrossNotificationDuplicates(draftId, result.vins, journey, groupNumber, rawInput, submitCall, vehicleNumber, nextPage)
                 case Right(result) =>
-                  Future.successful(rerender(form.fill(rawInput), result.errors.map(_.error)))
+                  Future.successful(rerender(form.fill(rawInput), result.errors.map(_.error).distinct))
                 case Left(error) =>
                   logger.warn(s"Could not validate VINs for draftId ${draftId.value}: $error")
                   Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))

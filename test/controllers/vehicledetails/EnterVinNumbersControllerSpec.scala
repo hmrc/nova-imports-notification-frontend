@@ -205,12 +205,24 @@ class EnterVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must re-render with the backend's per-item errors when F25/F31 validation fails" in {
+    "must re-render with the backend's per-item errors when F25/F31 validation fails without duplicate errors" in {
       val connector = mock[NovaImportsBackendConnector]
       when(connector.validateVins(any[DraftId], any[String], any[Int])(using any[HeaderCarrier]))
         .thenReturn(
           Future.successful(
-            Right(ValidateVinsResponse(valid = false, vins = Seq.empty, errors = Seq(ValidationError("enterVinNumbers", "bad format", Some(1)))))
+            Right(
+              ValidateVinsResponse(
+                valid = false,
+                vins = Seq.empty,
+                errors = Seq(
+                  ValidationError("enterVinNumbers", "bad format", Some(1)),
+                  ValidationError("enterVinNumbers", "bad format", Some(2)),
+                  ValidationError("enterVinNumbers", "too long", Some(1)),
+                  ValidationError("enterVinNumbers", "too long", Some(2)),
+                  ValidationError("enterVinNumbers", "too long", Some(3))
+                )
+              )
+            )
           )
         )
       val app = application(Some(supplierAnswers), connector)
@@ -220,7 +232,10 @@ class EnterVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(app, request).value
 
         status(result) mustEqual BAD_REQUEST
-        contentAsString(result) must include("bad format")
+        val content = contentAsString(result)
+        def countErrorOccurrences(error: String, content: String) = content.sliding(error.length).count(_ == error)
+        countErrorOccurrences("""<a href="#enterVinNumbers">bad format</a>""", content) mustEqual 1
+        countErrorOccurrences("""<a href="#enterVinNumbers">too long</a>""", content) mustEqual 1
       }
     }
 
