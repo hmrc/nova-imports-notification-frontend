@@ -232,7 +232,7 @@ class EnterVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(app, request).value
 
         status(result) mustEqual BAD_REQUEST
-        val content = contentAsString(result)
+        val content                                               = contentAsString(result)
         def countErrorOccurrences(error: String, content: String) = content.sliding(error.length).count(_ == error)
         countErrorOccurrences("""<a href="#enterVinNumbers">bad format</a>""", content) mustEqual 1
         countErrorOccurrences("""<a href="#enterVinNumbers">too long</a>""", content) mustEqual 1
