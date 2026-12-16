@@ -338,7 +338,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
 
     "onSubmit" - {
 
-      "must remove edit mode from the session and redirect a POST to the Submit Declaration" in {
+      "must remove edit mode from the session and redirect a POST to the Submit Notification Declaration NS2.0 page" in {
 
         val repository  = mockSessionRepository()
         val application = applicationFor(

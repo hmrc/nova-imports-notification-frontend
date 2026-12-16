@@ -763,7 +763,7 @@ class NovaImportsBackendConnectorISpec
     val draftId = DraftId("12345")
     val url     = s"/nova-imports/draft-notifications/${draftId.value}/submit"
 
-    "sends clientVrn 700700700 as a query parameter and returns success on 204" in {
+    "sends clientVrn 700700700 as a query parameter and returns success on 200" in {
       wireMockServer.stubFor(post(urlEqualTo(s"$url?clientVrn=700700700")).willReturn(aResponse().withStatus(200)))
 
       connector.submitDraftNotification(draftId, "en", Some("700700700")).futureValue mustEqual Right(true)
