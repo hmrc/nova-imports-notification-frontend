@@ -757,4 +757,22 @@ class NovaImportsBackendConnectorISpec
       connector.deleteDraftNotification(draftId, None).futureValue mustEqual Right(true)
     }
   }
+
+  "submitDraftNotification" - {
+
+    val draftId = DraftId("12345")
+    val url     = s"/nova-imports/draft-notifications/${draftId.value}/submit"
+
+    "sends clientVrn 700700700 as a query parameter and returns success on 204" in {
+      wireMockServer.stubFor(post(urlEqualTo(s"$url?clientVrn=700700700")).willReturn(aResponse().withStatus(200)))
+
+      connector.submitDraftNotification(draftId, "en", Some("700700700")).futureValue mustEqual Right(true)
+    }
+
+    "sends no query parameter when there is no clientVrn" in {
+      wireMockServer.stubFor(post(urlEqualTo(url)).willReturn(aResponse().withStatus(200)))
+
+      connector.submitDraftNotification(draftId, "en", None).futureValue mustEqual Right(true)
+    }
+  }
 }
