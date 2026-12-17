@@ -398,8 +398,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
 
     "onSubmit" - {
 
-      // TODO: update route to NS2.0 when built
-      "must remove edit mode from the session and redirect a POST to the landing page" in {
+      "must remove edit mode from the session and redirect a POST to the Submit Notification Declaration NS2.0 page" in {
 
         val repository  = mockSessionRepository()
         val application = applicationFor(
@@ -412,7 +411,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
           val result = route(application, FakeRequest(POST, checkNotificationDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+          redirectLocation(result).value mustEqual controllers.submission.routes.NotificationDeclarationController.onPageLoad(testDraftId).url
 
           val saved = savedAnswers(repository)
           saved.get(CheckNotificationDetailsPage) mustBe None
