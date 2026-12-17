@@ -40,7 +40,7 @@ import play.api.data.Form
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result, Results}
 import play.twirl.api.Html
 import repositories.SessionRepository
-import services.{SupplierService, VehicleService}
+import services.{SupplierService, UserDataService, VehicleService}
 import viewmodels.{PageOf, Pager}
 import views.html.{AddVehicleDetailsBySupplierOnlyView, AddVehicleDetailsBySupplierOnlyWithSuppliersView, AddVehicleDetailsView, AddVehicleDetailsWithSuppliersView}
 
@@ -57,6 +57,7 @@ class AddVehicleDetailsController @Inject() (
   withSuppliersYesNoFormProvider: AddVehicleDetailsWithSuppliersYesNoFormProvider,
   supplierService: SupplierService,
   vehicleService: VehicleService,
+  userDataService: UserDataService,
   backendConnector: NovaImportsBackendConnector,
   view: AddVehicleDetailsView,
   bySupplierOnlyView: AddVehicleDetailsBySupplierOnlyView,
@@ -75,25 +76,20 @@ class AddVehicleDetailsController @Inject() (
 
   def onPageLoad(draftId: DraftId, page: Int): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
-      lazy val supplierNumbers = supplierNumbersForPage(page)
+      if (hasSuppliers(request.userAnswers))
+        userDataService.clearAndReloadDraftNotification(request.userId, draftId, request.userContext).flatMap {
+          case Left(error) =>
+            logger.warn(s"Failed to retrieve draft notification for draftId ${draftId.value}: $error")
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
 
-      if (hasSuppliers && supplierNumbers.items.isEmpty)
-        Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId, supplierNumbers.totalPages)))
-      else if (hasSuppliers)
-        // AVD13.0
-        renderWithSuppliers(draftId, supplierNumbers, withSuppliersForm, withSuppliersYesNoForm).map(Ok(_))
-      else if (isAgentOrVatRegOrg)
-        // AVD1.0
-        Future.successful(
-          Ok(view(draftId, form.withDefault(request.userAnswers.get(AddVehicleDetailsPage)), appConfig.multipleVehiclesSpreadsheetsUrl))
-        )
-      else
-        Future.successful(Ok(bySupplierOnlyView(draftId)))
+          case Right(answers) => renderPage(draftId, answers, page)
+        }
+      else renderPage(draftId, request.userAnswers, page)
     }
 
   def onSubmit(draftId: DraftId): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate).async { implicit request =>
-      if (hasSuppliers)
+      if (hasSuppliers(request.userAnswers))
         onSubmitWithSuppliers(draftId)
       else if (isAgentOrVatRegOrg)
         form
@@ -116,6 +112,23 @@ class AddVehicleDetailsController @Inject() (
         addSupplierAndRedirect(draftId)
     }
 
+  private def renderPage(draftId: DraftId, answers: UserAnswers, page: Int)(implicit request: DataRequest[?]): Future[Result] = {
+    lazy val supplierNumbers = supplierNumbersForPage(answers, page)
+
+    if (hasSuppliers(answers) && supplierNumbers.items.isEmpty)
+      Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId, supplierNumbers.totalPages)))
+    else if (hasSuppliers(answers))
+      // AVD13.0
+      renderWithSuppliers(draftId, answers, supplierNumbers, withSuppliersForm, withSuppliersYesNoForm).map(Ok(_))
+    else if (isAgentOrVatRegOrg)
+      // AVD1.0
+      Future.successful(
+        Ok(view(draftId, form.withDefault(answers.get(AddVehicleDetailsPage)), appConfig.multipleVehiclesSpreadsheetsUrl))
+      )
+    else
+      Future.successful(Ok(bySupplierOnlyView(draftId)))
+  }
+
   private def onSubmitWithSuppliers(draftId: DraftId)(implicit request: DataRequest[?]): Future[Result] =
     if (vehicleService.limitReached(request.userAnswers))
       Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
@@ -123,7 +136,9 @@ class AddVehicleDetailsController @Inject() (
       withSuppliersForm
         .bindFromRequest()
         .fold(
-          formWithErrors => renderWithSuppliers(draftId, supplierNumbersForPage(1), formWithErrors, withSuppliersYesNoForm).map(BadRequest(_)),
+          formWithErrors =>
+            renderWithSuppliers(draftId, request.userAnswers, supplierNumbersForPage(request.userAnswers, 1), formWithErrors, withSuppliersYesNoForm)
+              .map(BadRequest(_)),
           {
             case AddVehicleDetailsWithSuppliers.BySupplier    => addAnotherSupplierAndRedirect(draftId)
             case AddVehicleDetailsWithSuppliers.BySpreadsheet =>
@@ -136,7 +151,9 @@ class AddVehicleDetailsController @Inject() (
       withSuppliersYesNoForm
         .bindFromRequest()
         .fold(
-          formWithErrors => renderWithSuppliers(draftId, supplierNumbersForPage(1), withSuppliersForm, formWithErrors).map(BadRequest(_)),
+          formWithErrors =>
+            renderWithSuppliers(draftId, request.userAnswers, supplierNumbersForPage(request.userAnswers, 1), withSuppliersForm, formWithErrors)
+              .map(BadRequest(_)),
           {
             case true  => addAnotherSupplierAndRedirect(draftId)
             case false => Future.successful(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
@@ -146,8 +163,8 @@ class AddVehicleDetailsController @Inject() (
   private def isAgentOrVatRegOrg(implicit request: DataRequest[?]): Boolean =
     (request.userContext.isVatRegisteredOrganisation && !request.userContext.isDeregisteredOrganisation) || request.userContext.isAgentWithClient
 
-  private def hasSuppliers(implicit request: DataRequest[?]): Boolean =
-    supplierService.inOrder(request.userAnswers).nonEmpty
+  private def hasSuppliers(answers: UserAnswers): Boolean =
+    supplierService.inOrder(answers).nonEmpty
 
   private def addSupplierAndRedirect(draftId: DraftId)(implicit request: DataRequest[?]): Future[Result] =
     for {
@@ -179,27 +196,28 @@ class AddVehicleDetailsController @Inject() (
       ).exists(page => answers.get(page).contains(true))
     }
 
-  private def supplierNumbersForPage(page: Int)(implicit request: DataRequest[?]): PageOf[SupplierNumber] =
-    Pager.page(supplierService.inOrder(request.userAnswers).map { case (supplierNumber, _) => supplierNumber }, page)
+  private def supplierNumbersForPage(answers: UserAnswers, page: Int): PageOf[SupplierNumber] =
+    Pager.page(supplierService.inOrder(answers).map { case (supplierNumber, _) => supplierNumber }, page)
 
   private def renderWithSuppliers(
     draftId: DraftId,
+    answers: UserAnswers,
     supplierNumbers: PageOf[SupplierNumber],
     withSuppliersFormToRender: Form[AddVehicleDetailsWithSuppliers],
     yesNoFormToRender: Form[Boolean]
   )(implicit request: DataRequest[?]): Future[Html] =
-    buildSupplierSummaries(supplierNumbers.items).map { summaries =>
+    buildSupplierSummaries(answers, supplierNumbers.items).map { summaries =>
       val suppliers           = supplierNumbers.copy(items = summaries)
       val urlForPage          = (pageNumber: Int) => routes.AddVehicleDetailsController.onPageLoad(draftId, pageNumber).url
-      val vehicleLimitReached = vehicleService.limitReached(request.userAnswers)
+      val vehicleLimitReached = vehicleService.limitReached(answers)
 
       if (isAgentOrVatRegOrg) withSuppliersView(draftId, withSuppliersFormToRender, suppliers, urlForPage, vehicleLimitReached)
       else withSuppliersBySupplierOnlyView(draftId, yesNoFormToRender, suppliers, urlForPage, vehicleLimitReached)
     }
 
-  private def buildSupplierSummaries(supplierNumbers: Seq[SupplierNumber])(implicit request: DataRequest[?]): Future[Seq[SupplierSummary]] = {
-    val answers = request.userAnswers
-
+  private def buildSupplierSummaries(answers: UserAnswers, supplierNumbers: Seq[SupplierNumber])(implicit
+    request: DataRequest[?]
+  ): Future[Seq[SupplierSummary]] = {
     lazy val traderDetails = traderInformation
     lazy val clientDetails = request.userContext.selectedClient.fold(Future.successful(Option.empty[TraderInformation])) { client =>
       clientTraderInformation(client.vrn)
@@ -208,7 +226,7 @@ class AddVehicleDetailsController @Inject() (
     Future.sequence(supplierNumbers.map { supplierNumber =>
       for {
         name         <- supplierService.supplierName(answers, request.userContext, supplierNumber)
-        addressLines <- supplierAddressLines(supplierNumber, traderDetails, clientDetails)
+        addressLines <- supplierAddressLines(answers, supplierNumber, traderDetails, clientDetails)
       } yield SupplierSummary(
         supplierNumber = supplierNumber,
         name = name,
@@ -220,11 +238,11 @@ class AddVehicleDetailsController @Inject() (
   }
 
   private def supplierAddressLines(
+    answers: UserAnswers,
     supplierNumber: SupplierNumber,
     traderDetails: => Future[Option[TraderInformation]],
     clientDetails: => Future[Option[TraderInformation]]
   )(implicit request: DataRequest[?]): Future[Seq[String]] = {
-    val answers         = request.userAnswers
     val notifierAddress = addressLines(answers.get(AddressPage))
 
     Seq(
