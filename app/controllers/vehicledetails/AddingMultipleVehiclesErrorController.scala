@@ -43,13 +43,21 @@ class AddingMultipleVehiclesErrorController @Inject() (
   def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber)) {
       implicit request =>
-        Ok(view(draftId, routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber)))
+        val supplierToReview = (supplierNumber +: supplierService.inOrder(request.userAnswers).map { case (number, _) => number })
+          .find(number => VehiclesBoughtFromSupplierController.vehicleRows(vehicleService, request.userAnswers, number).nonEmpty)
+          .getOrElse(supplierNumber)
+
+        Ok(view(draftId, routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierToReview)))
     }
 
   def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber)) {
       implicit request =>
-        Ok(view(draftId, routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber)))
+        val importToReview = (importNumber +: importService.inOrder(request.userAnswers).map { case (number, _) => number })
+          .find(number => AddVehicleByImportEntryController.vehicleRows(vehicleService, request.userAnswers, number).nonEmpty)
+          .getOrElse(importNumber)
+
+        Ok(view(draftId, routes.AddVehicleByImportEntryController.onPageLoad(draftId, importToReview)))
     }
 }
 
