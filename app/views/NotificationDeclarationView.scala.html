@@ -32,26 +32,28 @@
     @formHelper(action = submission.routes.NotificationDeclarationController.onSubmit(draftId), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
-            @govukErrorSummary(ErrorSummaryViewModel(form))
+            @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value[0]" -> "value_0")))
         }
-
-        <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
-            <h1 class="govuk-fieldset__heading">@messages("declaration.heading")</h1>
-        </legend>
-
-        <p class="govuk-body">@messages("declaration.paragraph.1")</p>
-
-        @warningText(
-            WarningText(
-                content = Text(messages("declaration.warning")),
-            )
-        )
 
         @govukCheckboxes(
             CheckboxesViewModel(
                 form   = form,
                 name   = "value",
-                legend = LegendViewModel(""),
+                legend = LegendViewModel(
+                    HtmlContent(s"""
+                    <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
+                        <h1 class="govuk-fieldset__heading">${messages("declaration.heading")}</h1>
+                    </legend>
+
+                    <p class="govuk-body">${messages("declaration.paragraph.1")}</p>
+
+                    <div class="govuk-warning-text govuk-!-margin-bottom-4">
+                        <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+                        <strong class="govuk-warning-text__text">
+                            <span class="govuk-visually-hidden">Warning</span>${messages("declaration.warning")}
+                        </strong>
+                    </div>""")
+                    ),
                 items  = Seq(
                     CheckboxItemViewModel(
                         content = Text(messages("declaration.paragraph.2")),
