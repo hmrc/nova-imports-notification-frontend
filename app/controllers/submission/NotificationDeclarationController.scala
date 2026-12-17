@@ -32,8 +32,6 @@ import play.api.i18n.Messages
 import play.api.mvc.*
 import repositories.SessionRepository
 import services.UserDataService
-import uk.gov.hmrc.http.HeaderCarrier
-import uk.gov.hmrc.play.http.HeaderCarrierConverter
 import views.html.{NotificationDeclarationView, PageNotFoundView}
 
 import javax.inject.Inject
@@ -77,8 +75,7 @@ class NotificationDeclarationController @Inject() (
                 case true =>
                   request.userAnswers.get(DraftIdPage) match {
                     case Some(draftId) =>
-                      implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-                      val languageCode               = request.cookies.get("PLAY_LANG").map(_.value).getOrElse("en")
+                      val languageCode = messagesApi.preferred(request).lang.code
                       backendConnector.submitDraftNotification(draftId, languageCode, None).flatMap {
                         case Right(_) =>
                           for {
@@ -86,23 +83,22 @@ class NotificationDeclarationController @Inject() (
                             _              <- sessionRepository.set(updatedAnswers)
                           } yield Redirect(controllers.routes.LandingPageController.onPageLoad()) // TODO: Update with NS3.0 when built
                         case Left(error) =>
-                          handleDeleteFailure(draftId, error)
+                          handleSubmitFailure(draftId, error)
                       }
                     case None =>
                       logger.warn(s"Failed to find draft id for submit notification ")
                       // Show ERR3.0 View
                       Future.successful(Ok(pageNotFoundView(appConfig.technicalSupportUrl)))
                   }
-
                 case false =>
-                  // Navigate back to task list
-                  Future.successful(Redirect(controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(draftId)))
+                  // should not be reached as in this case error should always be displayed
+                  Future.successful(Redirect(controllers.submission.routes.NotificationDeclarationController.onPageLoad(draftId)))
               }
             )
       }
     }
 
-  private def handleDeleteFailure(draftId: DraftId, error: SubmitDraftNotificationError)(implicit rh: RequestHeader, messages: Messages) = {
+  private def handleSubmitFailure(draftId: DraftId, error: SubmitDraftNotificationError)(implicit rh: RequestHeader, messages: Messages) = {
     logger.warn(s"Failed to submit draft notification ${draftId.value}: $error")
     error match {
       case SubmitDraftNotificationError.Forbidden =>
@@ -128,7 +124,7 @@ class NotificationDeclarationController @Inject() (
       }
     } else {
       // If there are missing sections redirect back to task list
-      Some(Redirect(controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(draftId)))
+      Some(Redirect(controllers.routes.NotificationTaskListController.onPageLoad(draftId)))
     }
   }
 

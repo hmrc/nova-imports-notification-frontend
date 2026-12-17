@@ -66,7 +66,7 @@ class NotificationDeclarationViewSpec extends SpecBase with Matchers with Before
       val document = Jsoup.parse(render())
 
       document.select(".govuk-warning-text__icon").text() mustEqual "!"
-      document.select(".govuk-warning-text__text").text contains msgs("declaration.warning")
+      document.select(".govuk-warning-text__text").text must include(msgs("declaration.warning"))
     }
 
     "must render checkbox with confirmation message" in {

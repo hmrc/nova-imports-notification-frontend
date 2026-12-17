@@ -165,7 +165,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
 
   "NotificationDeclarationController" - {
 
-    "must return OK and the correct view for a GET when when IQ1.0 was answered Yes" in {
+    "must return OK and the correct view for a GET when IQ1.0 was answered Yes" in {
 
       val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers))
 
@@ -179,7 +179,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must return OK and the correct view for a GET when when IQ1.0 was answered No" in {
+    "must return OK and the correct view for a GET when IQ1.0 was answered No" in {
 
       val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers), mockSessionRepository(importAnswers))
 
@@ -244,7 +244,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to unauthorised (ERR1.0) page if the backend connector delete returns Forbidden failure response" in {
+    "must redirect to unauthorised (ERR1.0) page if the backend connector submit notification returns Forbidden failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -266,7 +266,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must show Page Not Found (ERR3.0) if the backend connector delete returns NotFound failure response" in {
+    "must show Page Not Found (ERR3.0) if the backend connector submit notification returns NotFound failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -292,7 +292,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to journey recovery (ERR2.0) page if the backend connector delete returns Conflict failure response" in {
+    "must redirect to journey recovery (ERR2.0) page if the backend connector submit notification returns Conflict failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -314,7 +314,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to journey recovery (ERR2.0) page if the backend connector delete returns BadRequest failure response" in {
+    "must redirect to journey recovery (ERR2.0) page if the backend connector submit notification returns BadRequest failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -336,7 +336,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to journey recovery (ERR2.0) page if the backend connector delete returns UpstreamError failure response" in {
+    "must redirect to journey recovery (ERR2.0) page if the backend connector submit notification returns UpstreamError failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -387,7 +387,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       )
     }
 
-    "must redirect to NS3 when loading page if the notification submitted flag has already be set" in {
+    "must redirect to NS3 when loading page if the notification submitted flag has already been set" in {
 
       val userAnswers = vatOrganisationAnswers.unsafeSet(NotificationSubmittedPage, true)
       val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(userAnswers))
@@ -412,7 +412,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.submission.routes.CheckNotificationDetailsController.onPageLoad(testDraftId).url
+        redirectLocation(result).value mustEqual controllers.routes.NotificationTaskListController.onPageLoad(testDraftId).url
       }
     }
 
