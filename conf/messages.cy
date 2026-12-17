@@ -2520,3 +2520,4 @@ declaration.warning = If you’ve provided false or misleading information, HMRC
 declaration.paragraph.2 = I confirm that the information I have provided in this notification is correct and complete.
 declaration.confirmAndSubmit = Confirm and submit
 declaration.error.required = Select the checkbox to declare before you confirm and submit the notification
+declaration.hidden.warning = Rhybudd
