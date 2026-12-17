@@ -339,7 +339,7 @@ class AddressLookupService @Inject() (
     "pageHeadingStyle"             -> "govuk-heading-l",
     "timeoutConfig"                -> Json.obj(
       "timeoutAmount"       -> 900,
-      "timeoutUrl"          -> controllers.auth.routes.AuthController.signOut().url,
+      "timeoutUrl"          -> controllers.auth.routes.AuthController.signOutOnTimeout().url,
       "timeoutKeepAliveUrl" -> controllers.routes.KeepAliveController.keepAlive().url
     ),
     "confirmPageConfig"        -> Json.obj("showChangeLink" -> true),
