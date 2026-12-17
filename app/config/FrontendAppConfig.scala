@@ -37,6 +37,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginUrl: String         = configuration.get[String]("urls.login")
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String       = configuration.get[String]("urls.signOut")
+  val novaLogInUrl: String     = configuration.get[String]("urls.novaLogIn")
 
   val importingVehiclesIntoTheUKUrl: String   = configuration.get[String]("urls.importingVehiclesIntoTheUKUrl")
   val euCountriesUrl: String                  = configuration.get[String]("urls.euCountriesUrl")

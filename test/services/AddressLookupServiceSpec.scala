@@ -105,7 +105,7 @@ class AddressLookupServiceSpec extends SpecBase with MockitoSugar with ScalaFutu
       "must include a 15-minute timeout config pointing at our sign-out and keep-alive routes" in {
         val timeout = buildUkConfig \ "options" \ "timeoutConfig"
         (timeout \ "timeoutAmount").as[Int] mustBe 900
-        (timeout \ "timeoutUrl").as[String] mustBe controllers.auth.routes.AuthController.signOut().url
+        (timeout \ "timeoutUrl").as[String] mustBe controllers.auth.routes.AuthController.signOutOnTimeout().url
         (timeout \ "timeoutKeepAliveUrl").as[String] mustBe controllers.routes.KeepAliveController.keepAlive().url
       }
 
