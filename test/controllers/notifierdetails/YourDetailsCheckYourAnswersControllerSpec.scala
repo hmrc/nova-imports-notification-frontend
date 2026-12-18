@@ -21,6 +21,7 @@ import com.google.inject.name.Names
 import connectors.{NovaImportsBackendConnector, UpdateSectionError}
 import controllers.actions.*
 import controllers.{notifierdetails, routes}
+import models.DraftNotification.SectionId
 import models.{AgentSelectedClient, BusinessOrPrivateIndividual, ContactNumbers, DraftId, NameDetails, UserAnswers}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
@@ -32,6 +33,7 @@ import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, Busin
 import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.submission.CheckNotificationDetailsPage
 import play.api.Application
+import repositories.SessionRepository
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.JsObject
@@ -742,6 +744,23 @@ class YourDetailsCheckYourAnswersControllerSpec extends SpecBase with MockitoSug
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+        }
+      }
+
+      "must mark your details as saved once they have been saved" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        given application: Application = applicationForSubmit(classOf[FakeVatTraderIdentifierAction], Some(vatOrgWithNameAnswers), connector)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, yourDetailsCheckYourAnswersRoute)
+
+          status(route(application, request).value) mustEqual SEE_OTHER
+
+          val saved = application.injector.instanceOf[SessionRepository].get(vatOrgWithNameAnswers.id).futureValue.value
+          saved.get(SavedSectionsPage) mustBe Some(Set(SectionId.NotifierDetails))
         }
       }
 

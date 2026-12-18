@@ -28,7 +28,7 @@ import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage, SavedSectionsPage, VehiclesSectionStatusPage}
 import pages.sections.initialquestions.{AgentClientVehicleBusinessUsePage, BusinessOrPrivatePage, NotifyingAsPurchaserPage, PurchaserBusinessOrIndividualPage, VehicleBusinessUsePage, VehicleFromEuPage}
 import pages.sections.introduction.NotDeregisteredPage
 import pages.sections.notifierdetails.{EmailAddressPage, NameDetailsPage, PhoneNumberPage}
@@ -379,6 +379,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
       "must link the 'Add your address' row to CYA3.0 once the address has been saved and is complete" in {
         val answersWithAddress = answersPrivateUse
           .unsafeSet(AddressPage, Address(Seq("12 High Street", "Reading"), Some("RE12 9GC"), Country("GB", "United Kingdom")))
+          .unsafeSet(SavedSectionsPage, Set(DraftNotification.SectionId.NotifierAddress))
 
         given application: Application =
           applicationWith(classOf[FakeVatTraderIdentifierAction], Some(answersWithAddress))
@@ -399,6 +400,7 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
       "must link the 'Add purchaser address' row to CYA5.0 once the purchaser's address has been saved and is complete" in {
         val answersWithAddress = individualOnBehalfPrivatePurchaser
           .unsafeSet(PurchaserAddressPage, Address(Seq("12 High Street", "Reading"), Some("RE12 9GC"), Country("GB", "United Kingdom")))
+          .unsafeSet(SavedSectionsPage, Set(DraftNotification.SectionId.PurchaserAddress))
 
         given application: Application =
           applicationWith(classOf[FakeIdentifierAction], Some(answersWithAddress))
@@ -495,8 +497,9 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
       }
 
       "must render a Completed tag for any section whose status is completed" in {
-        val answersWithPhone =
-          answersBusinessUse.set(PhoneNumberPage, ContactNumbers(Some("01234567890"), None)).success.value
+        val answersWithPhone = answersBusinessUse
+          .unsafeSet(PhoneNumberPage, ContactNumbers(Some("01234567890"), None))
+          .unsafeSet(SavedSectionsPage, Set(DraftNotification.SectionId.NotifierDetails))
 
         given application: Application =
           applicationWith(classOf[FakeVatTraderIdentifierAction], Some(answersWithPhone))
@@ -513,9 +516,31 @@ class NotificationTaskListControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
+      "must not link Read declaration when your details are answered but not saved yet" in {
+        val answers = answersBusinessUse
+          .unsafeSet(PhoneNumberPage, ContactNumbers(Some("01234567890"), None))
+          .unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
+
+        given application: Application =
+          applicationWith(classOf[FakeVatTraderIdentifierAction], Some(answers))
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] =
+            FakeRequest(GET, routes.NotificationTaskListController.onPageLoad(testDraftId, draftLoaded = true).url)
+
+          val result = route(application, request).value
+          val page   = Jsoup.parse(contentAsString(result))
+
+          status(result) mustEqual OK
+          page.select("a:contains(Read declaration)").isEmpty mustBe true
+          page.select("#about-you-1-status").text mustEqual "Incomplete"
+        }
+      }
+
       "must link Read declaration to NS1.0 when every section is completed" in {
         val answers = answersBusinessUse
           .unsafeSet(PhoneNumberPage, ContactNumbers(Some("01234567890"), None))
+          .unsafeSet(SavedSectionsPage, Set(DraftNotification.SectionId.NotifierDetails))
           .unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
 
         given application: Application =
