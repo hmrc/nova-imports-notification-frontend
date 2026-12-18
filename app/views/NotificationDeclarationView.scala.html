@@ -33,40 +33,58 @@
 
         @if(form.errors.nonEmpty) {
             @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value[0]" -> "value_0")))
-        }
 
-        @govukCheckboxes(
-            CheckboxesViewModel(
-                form   = form,
-                name   = "value",
-                legend = LegendViewModel(
-                    HtmlContent(s"""
+            <div class="govuk-form-group govuk-form-group--error">
+                <fieldset class="govuk-fieldset" aria-describedby="declaration-hint declaration-error">
                     <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
-                        <h1 class="govuk-fieldset__heading">${messages("declaration.heading")}</h1>
+                        <h1 class="govuk-fieldset__heading">@messages("declaration.heading")</h1>
                     </legend>
 
-                    <p class="govuk-body">${messages("declaration.paragraph.1")}</p>
-
+                    <p id="declaration-hint" class="govuk-body">@messages("declaration.paragraph.1")</p>
+                    <p id="declaration-error" class="govuk-error-message"><span class="govuk-visually-hidden">@messages("declaration.hidden.error.required")</span>@messages("declaration.error.required")</p>
                     <div class="govuk-warning-text govuk-!-margin-bottom-4">
                         <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
-                        <strong class="govuk-warning-text__text">
-                            <span class="govuk-visually-hidden">${messages("declaration.hidden.warning")}</span>${messages("declaration.warning")}
-                        </strong>
-                    </div>""")
+                            <strong class="govuk-warning-text__text">
+                                <span class="govuk-visually-hidden">@messages("declaration.hidden.warning")</span>@messages("declaration.warning")
+                            </strong>
+                    </div>
+                    <div class="govuk-checkboxes__item">
+                        <input class="govuk-checkboxes__input" id="value_0" name="value_0" type="checkbox" value="value_0">
+                            <label class="govuk-label govuk-checkboxes__label" for="value_0">@messages("declaration.paragraph.2")</label>
+                    </div>
+                </fieldset>
+            </div>
+        } else {
+            @govukCheckboxes(
+                CheckboxesViewModel(
+                    form   = form,
+                    name   = "value",
+                    legend = LegendViewModel(
+                        HtmlContent(s"""
+                            <legend class="govuk-fieldset__legend govuk-fieldset__legend--l">
+                                <h1 class="govuk-fieldset__heading">${messages("declaration.heading")}</h1>
+                            </legend>
+
+                            <p class="govuk-body">${messages("declaration.paragraph.1")}</p>
+
+                            <div class="govuk-warning-text govuk-!-margin-bottom-4">
+                                <span class="govuk-warning-text__icon" aria-hidden="true">!</span>
+                                <strong class="govuk-warning-text__text"><span class="govuk-visually-hidden">${messages("declaration.hidden.warning")}</span>${messages("declaration.warning")}</strong>
+                            </div>
+                        """)
                     ),
-                items  = Seq(
-                    CheckboxItemViewModel(
-                        content = Text(messages("declaration.paragraph.2")),
-                        fieldId = "value",
-                        index   = 0,
-                        value   = "true"
+                    items  = Seq(
+                        CheckboxItemViewModel(
+                            content = Text(messages("declaration.paragraph.2")),
+                            fieldId = "value",
+                            index   = 0,
+                            value   = "true"
+                        )
                     )
                 )
             )
-        )
+        }
 
-        @govukButton(
-            ButtonViewModel(messages("declaration.confirmAndSubmit")).preventingDoubleClick()
-        )
+        @govukButton(ButtonViewModel(messages("declaration.confirmAndSubmit")).preventingDoubleClick())
     }
 }
