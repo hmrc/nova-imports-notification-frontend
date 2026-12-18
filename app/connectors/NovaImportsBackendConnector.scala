@@ -59,6 +59,14 @@ object DeleteDraftNotificationError {
   case object NotFound extends DeleteDraftNotificationError
   final case class UpstreamError(status: Int, message: String) extends DeleteDraftNotificationError
 }
+sealed trait SubmitDraftNotificationError
+object SubmitDraftNotificationError {
+  case object BadRequest extends SubmitDraftNotificationError
+  case object Forbidden extends SubmitDraftNotificationError
+  case object NotFound extends SubmitDraftNotificationError
+  case object Conflict extends SubmitDraftNotificationError
+  final case class UpstreamError(status: Int, message: String) extends SubmitDraftNotificationError
+}
 
 sealed trait CreateUploadTrackingError
 object CreateUploadTrackingError {
@@ -170,6 +178,10 @@ trait NovaImportsBackendConnector {
   def deleteDraftNotification(draftId: DraftId, clientVrn: Option[String])(implicit
     hc: HeaderCarrier
   ): Future[Either[DeleteDraftNotificationError, Boolean]]
+
+  def submitDraftNotification(draftId: DraftId, languageCode: String, clientVrn: Option[String])(implicit
+    hc: HeaderCarrier
+  ): Future[Either[SubmitDraftNotificationError, Boolean]]
 
   def getTraderInformation()(implicit hc: HeaderCarrier): Future[Either[GetTraderInformationError, TraderInformation]]
 
@@ -405,6 +417,30 @@ class NovaImportsBackendConnectorImpl @Inject() (
             Right(true)
           case 403 => Left(Forbidden)
           case 404 => Left(NotFound)
+          case s   => Left(UpstreamError(s, response.body))
+        }
+      }
+  }
+
+  override def submitDraftNotification(draftId: DraftId, languageCode: String, clientVrn: Option[String])(implicit
+    hc: HeaderCarrier
+  ): Future[Either[SubmitDraftNotificationError, Boolean]] = {
+    import SubmitDraftNotificationError.*
+
+    val maybeClientVrn: String = clientVrn.map(vrn => s"?clientVrn=$vrn").getOrElse("")
+
+    httpClient
+      .post(url"${serviceUrl(s"/draft-notifications/${draftId.value}/submit$maybeClientVrn")}")
+      .withBody(Json.obj("language" -> languageCode))
+      .execute[HttpResponse]
+      .map { response =>
+        response.status match {
+          case 200 =>
+            Right(true)
+          case 400 => Left(BadRequest)
+          case 403 => Left(Forbidden)
+          case 404 => Left(NotFound)
+          case 409 => Left(Conflict)
           case s   => Left(UpstreamError(s, response.body))
         }
       }

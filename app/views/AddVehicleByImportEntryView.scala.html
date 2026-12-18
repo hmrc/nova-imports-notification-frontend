@@ -111,7 +111,9 @@
                 @Pager.paginationFor(vehicles, pageNumber => routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber, pageNumber).url).map { pagination =>
                     @govukPagination(pagination)
                 }
+            </div>
 
+            <div class="govuk-grid-column-two-thirds">
                 @if(vehicleLimitReached) {
                     @govukInsetText(InsetTextViewModel(messages("addVehicleByImportEntry.inset.limit") + " " + messages("addVehicleByImportEntry.inset.limit2")))
 

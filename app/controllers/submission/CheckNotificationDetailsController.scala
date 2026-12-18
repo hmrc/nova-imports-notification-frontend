@@ -76,7 +76,7 @@ class CheckNotificationDetailsController @Inject() (
       for {
         editModeOff <- Future.fromTry(removeImportAndSupplierEditMode(request.userAnswers).flatMap(_.remove(CheckNotificationDetailsPage)))
         _           <- sessionRepository.set(editModeOff)
-      } yield Redirect(controllers.routes.LandingPageController.onPageLoadForDraft(draftId)) // TODO: navigate to NS2.0 when built
+      } yield Redirect(controllers.submission.routes.NotificationDeclarationController.onPageLoad(draftId))
     }
 
   def onChangeSupplier(draftId: DraftId, supplierNumber: SupplierNumber): Action[AnyContent] =

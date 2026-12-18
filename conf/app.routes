@@ -608,3 +608,7 @@ GET         /notification/:draftId/check-notification-details                   
 POST        /notification/:draftId/check-notification-details                                                                                         controllers.submission.CheckNotificationDetailsController.onSubmit(draftId: DraftId)
 GET         /notification/:draftId/supplier/:supplierNumber/check-notification-details/change                                                         controllers.submission.CheckNotificationDetailsController.onChangeSupplier(draftId: DraftId, supplierNumber: SupplierNumber)
 GET         /notification/:draftId/import/:importNumber/check-notification-details/change                                                             controllers.submission.CheckNotificationDetailsController.onChangeImport(draftId: DraftId, importNumber: ImportNumber)
+
+# NS2.0 - Notification Submission Declaration
+GET         /notification/:draftId/declaration                                                                                                        controllers.submission.NotificationDeclarationController.onPageLoad(draftId: DraftId)
+POST        /notification/:draftId/declaration                                                                                                        controllers.submission.NotificationDeclarationController.onSubmit(draftId: DraftId)
