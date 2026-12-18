@@ -43,6 +43,8 @@ class AuthController @Inject() (
 
   def signOutNoSurvey(): Action[AnyContent] = signOutAndRedirect(routes.SignedOutController.onPageLoad().url)
 
+  def signOutOnTimeout(): Action[AnyContent] = signOutAndRedirect(routes.SignedOutController.onTimeout().url)
+
   private def signOutAndRedirect(continueUrl: String): Action[AnyContent] = Action.async { implicit request =>
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
     val redirect                   = Redirect(config.signOutUrl, Map("continue" -> Seq(continueUrl)))

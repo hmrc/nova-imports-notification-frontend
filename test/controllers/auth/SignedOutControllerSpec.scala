@@ -40,5 +40,19 @@ class SignedOutControllerSpec extends SpecBase {
         contentAsString(result) mustEqual view()(request, messages(application)).toString
       }
     }
+
+    "must redirect to the NOVA sign in page on GOV.UK when the user was signed out for inactivity" in {
+
+      val application = applicationBuilder(userAnswers = None).build()
+
+      running(application) {
+        val request = FakeRequest(GET, routes.SignedOutController.onTimeout().url)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual "https://www.gov.uk/nova-log-in"
+      }
+    }
   }
 }
