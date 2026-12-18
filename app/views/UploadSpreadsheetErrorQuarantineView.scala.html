@@ -16,12 +16,15 @@
 
 @this(
         layout: templates.Layout,
-        govukButton: GovukButton
+        govukButton: GovukButton,
+        govukInsetText: GovukInsetText
 )
 
-@(draftId: DraftId, tryAgainUrl: Call)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId, tryAgainUrl: Call, vehicleDetails: Option[InsetText])(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("uploadSpreadsheetErrorQuarantine.title"))) {
+
+    @vehicleDetails.map(inset => govukInsetText(inset.copy(classes = "govuk-!-margin-top-0")))
 
     <span class="govuk-caption-l">@messages("uploadSpreadsheetErrorQuarantine.caption")</span>
 

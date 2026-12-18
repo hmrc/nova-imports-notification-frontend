@@ -1358,7 +1358,8 @@ uploadSpreadsheetErrorQuarantine.buttonLabel = Upload again
 uploadSpreadsheetErrorUnknown.title = There is a problem uploading this file
 uploadSpreadsheetErrorUnknown.heading = There is a problem uploading this file
 uploadSpreadsheetErrorUnknown.caption = Add vehicle details
-uploadSpreadsheetErrorUnknown.paragraph = The spreadsheet could not be uploaded. You can try uploading the file again.
+uploadSpreadsheetErrorUnknown.paragraph.ods = The spreadsheet could not be uploaded. You can try uploading the file again.
+uploadSpreadsheetErrorUnknown.paragraph.csv = The file could not be uploaded. You can try uploading it again.
 uploadSpreadsheetErrorUnknown.link = Return to create a vehicle notification
 uploadSpreadsheetErrorUnknown.buttonLabel = Try again
 
@@ -1369,7 +1370,8 @@ uploadSpreadsheetErrorUnknown.buttonLabel = Try again
 uploadSpreadsheetErrorRejected.title = The selected file cannot be accepted
 uploadSpreadsheetErrorRejected.heading = The selected file cannot be accepted
 uploadSpreadsheetErrorRejected.caption = Add vehicle details
-uploadSpreadsheetErrorRejected.paragraph = You must save the spreadsheet as an ODS file and try uploading it again.
+uploadSpreadsheetErrorRejected.paragraph.ods = You must save the spreadsheet as an ODS file and try uploading it again.
+uploadSpreadsheetErrorRejected.paragraph.csv = You must save the file in CSV format and try uploading it again.
 uploadSpreadsheetErrorRejected.link = Return to create a vehicle notification
 uploadSpreadsheetErrorRejected.buttonLabel = Upload again
 
