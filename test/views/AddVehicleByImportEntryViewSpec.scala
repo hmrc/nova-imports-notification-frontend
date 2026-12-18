@@ -168,25 +168,31 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
         html must include("<li>country it was first registered in</li>")
       }
 
-      "must put the list heading and the record count in the two-thirds column with the intro" in {
+      "must put the list heading and the record count in the first two-thirds column with the intro" in {
         val twoThirds = Jsoup.parse(renderList()).select("main .govuk-grid-row > .govuk-grid-column-two-thirds")
 
-        twoThirds.size mustBe 1
-        twoThirds.select("> h2.govuk-heading-m").text mustEqual "List of vehicles added"
-        twoThirds.select("> p.govuk-body").last.text mustEqual "Showing 1 to 10 of 12 records"
-        twoThirds.select("> p.govuk-body b").eachText.asScala.toList mustEqual List("1", "10", "12")
+        twoThirds.size mustBe 2
+        twoThirds.first.select("> h2.govuk-heading-m").text mustEqual "List of vehicles added"
+        twoThirds.first.select("> p.govuk-body").last.text mustEqual "Showing 1 to 10 of 12 records"
+        twoThirds.first.select("> p.govuk-body b").eachText.asScala.toList mustEqual List("1", "10", "12")
       }
 
-      "must put the table, pagination, radios and Continue button in one full-width column starting with the table" in {
+      "must put the table and pagination in a full-width column, and the radios and Continue button in a two-thirds column" in {
         val columns = Jsoup.parse(renderList()).select("main .govuk-grid-row > div")
 
-        columns.eachAttr("class").asScala.toList mustEqual List("govuk-grid-column-two-thirds", "govuk-grid-column-full")
+        columns.eachAttr("class").asScala.toList mustEqual List(
+          "govuk-grid-column-two-thirds",
+          "govuk-grid-column-full",
+          "govuk-grid-column-two-thirds"
+        )
 
-        val full = columns.last
+        val full = columns.get(1)
         full.child(0).tagName mustEqual "table"
         full.select("nav.govuk-pagination").size mustBe 1
-        full.select("form input[name=value]").size mustBe 2
-        full.select("form button.govuk-button").text mustEqual msgs("site.continue")
+
+        val lastTwoThirds = columns.last
+        lastTwoThirds.select("form input[name=value]").size mustBe 2
+        lastTwoThirds.select("form button.govuk-button").text mustEqual msgs("site.continue")
       }
 
       "must render a table with the VIN, description and actions headings and a row per vehicle on the page" in {

@@ -2167,16 +2167,15 @@ class NavigatorSpec extends SpecBase {
         val importConfirm3   = vehicledetails.routes.ConfirmAdditionalVehicleDetailsController.importOnPageLoad(testDraftId, ImportNumber(1), v)
 
         val pages: Seq[(String, Page)] = Seq(
-          "NotificationReferencePage AVD9.0"        -> NotificationReferencePage(v),
-          "VehicleIdentificationNumberPage AVD10.1" -> VehicleIdentificationNumberPage(v),
-          "VehicleRegistrationNumberPage AVD10.2a"  -> VehicleRegistrationNumberPage(v),
-          "DateOfArrivalPage AVD10.3"               -> DateOfArrivalPage(v),
-          "CommodityCodePage AVD10.4"               -> CommodityCodePage(v),
-          "MileagePage AVD10.5"                     -> MileagePage(v),
-          "LeftOrRightHandDrivePage AVD10.6"        -> LeftOrRightHandDrivePage(v),
-          "TotalValueOfOptionsPage AVD10.7"         -> TotalValueOfOptionsPage(v),
-          "CouldNotClaimVatPage AVD10.8"            -> CouldNotClaimVatPage(v),
-          "VatMarginSchemePage AVD10.9"             -> VatMarginSchemePage(v)
+          "NotificationReferencePage AVD9.0"       -> NotificationReferencePage(v),
+          "VehicleRegistrationNumberPage AVD10.2a" -> VehicleRegistrationNumberPage(v),
+          "DateOfArrivalPage AVD10.3"              -> DateOfArrivalPage(v),
+          "CommodityCodePage AVD10.4"              -> CommodityCodePage(v),
+          "MileagePage AVD10.5"                    -> MileagePage(v),
+          "LeftOrRightHandDrivePage AVD10.6"       -> LeftOrRightHandDrivePage(v),
+          "TotalValueOfOptionsPage AVD10.7"        -> TotalValueOfOptionsPage(v),
+          "CouldNotClaimVatPage AVD10.8"           -> CouldNotClaimVatPage(v),
+          "VatMarginSchemePage AVD10.9"            -> VatMarginSchemePage(v)
         )
 
         pages.foreach { case (name, page) =>
@@ -2192,6 +2191,30 @@ class NavigatorSpec extends SpecBase {
             navigator.nextPage(page, CheckMode, userAnswers, NovaUserType.VatRegisteredOrganisation) mustBe
               routes.JourneyRecoveryController.onPageLoad()
           }
+        }
+
+        "must go from VehicleIdentificationNumberPage AVD10.1 to AVD10.2 (supplier) when AVD10.2 has not been answered" in {
+          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, supplierVehicle, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, SupplierNumber(1), v, CheckMode)
+        }
+
+        "must go from VehicleIdentificationNumberPage AVD10.1 to C-AVD3.0 (supplier) when AVD10.2 has been answered" in {
+          val ua = supplierVehicle.unsafeSet(VehicleRegistrationNumberKnownPage(v), false)
+          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe supplierConfirm3
+        }
+
+        "must go from VehicleIdentificationNumberPage AVD10.1 to C-AVD3.0 (import)" in {
+          navigator.nextPage(
+            VehicleIdentificationNumberPage(v),
+            CheckMode,
+            importVehicle,
+            NovaUserType.VatRegisteredOrganisation
+          ) mustBe importConfirm3
+        }
+
+        "must go from VehicleIdentificationNumberPage AVD10.1 to JourneyRecovery when the vehicle has no supplier or import" in {
+          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, userAnswers, NovaUserType.VatRegisteredOrganisation) mustBe
+            routes.JourneyRecoveryController.onPageLoad()
         }
 
         "must go from VehicleRegistrationNumberKnownPage AVD10.2 to C-AVD3.0 (supplier) when No is selected" in {

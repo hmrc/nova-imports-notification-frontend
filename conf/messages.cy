@@ -2512,3 +2512,16 @@ checkNotificationDetails.table.numberOfVehicles = Number of vehicles
 checkNotificationDetails.reviewSuppliers = Review suppliers and vehicles
 checkNotificationDetails.reviewImports = Review import entries and vehicles
 checkNotificationDetails.returnLink = Return to create a vehicle notification
+
+###############################################
+# NS2.0 - Notification Submission Declaration #
+###############################################
+# TODO: Welsh translations to be supplied by content team.
+declaration.title = Declaration
+declaration.heading = Declaration
+declaration.paragraph.1 = You must make a declaration before you submit the notification.
+declaration.warning = If you’ve provided false or misleading information, HMRC may take action against you.
+declaration.paragraph.2 = I confirm that the information I have provided in this notification is correct and complete.
+declaration.confirmAndSubmit = Confirm and submit
+declaration.error.required = Select the checkbox to declare before you confirm and submit the notification
+declaration.hidden.warning = Rhybudd

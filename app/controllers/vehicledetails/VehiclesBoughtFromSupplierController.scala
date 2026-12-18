@@ -61,7 +61,7 @@ class VehiclesBoughtFromSupplierController @Inject() (
 
       if (vehicleService.limitReached(request.userAnswers)) {
         Future.successful(Redirect(routes.AddVehicleDetailsController.onPageLoad(draftId)))
-      } else if (getVehicleNumbersForSupplier(supplierNumber).isEmpty) {
+      } else if (vehicleRows(vehicleService, request.userAnswers, supplierNumber).isEmpty) {
         // AVD2 Add Vehicle pressed
         vehicleService.addForSupplier(request.userAnswers, supplierNumber).flatMap { vehicleNumber =>
           Future.successful(Redirect(routes.VehicleDatesController.onPageLoad(draftId, supplierNumber, vehicleNumber, NormalMode)))
@@ -86,34 +86,16 @@ class VehiclesBoughtFromSupplierController @Inject() (
     }
   }
 
-  private def getVehicleNumbersForSupplier(supplierNumber: SupplierNumber)(implicit request: DataRequest[?]) = {
-    // only gets vehicles from this supplier
-    vehicleService.inOrder(request.userAnswers).collect {
-      case (vehicleNumber, _) if vehicleService.belongsToSupplier(request.userAnswers, vehicleNumber, supplierNumber) => vehicleNumber
-    }
-  }
-
   private def renderPage(draftId: DraftId, supplierNumber: SupplierNumber, formWithErrors: Form[Boolean])(implicit
     request: DataRequest[?]
   ): Future[Html] = {
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-    val vehicleNumbers = getVehicleNumbersForSupplier(supplierNumber)
-
-    val vehicleVinSummarySeq = vehicleNumbers.flatMap { vehicleNumber =>
-      request.userAnswers
-        .get(VehicleIdentificationNumberPage(vehicleNumber))
-        .flatMap { vin =>
-          buildVehicleVinSummary(request.userAnswers, vehicleNumber, vin)
-        }
-        .toSeq
-    }
-
     supplierService.supplierName(request.userAnswers, request.userContext, supplierNumber).map { name =>
       view(
         draftId,
         formWithErrors,
-        Pager.page(vehicleVinSummarySeq, page = 1),
+        Pager.page(vehicleRows(vehicleService, request.userAnswers, supplierNumber), page = 1),
         pageNumber => routes.VehiclesBoughtFromSupplierController.onPageLoad(draftId, supplierNumber).url,
         name,
         supplierNumber,
@@ -132,6 +114,15 @@ object VehiclesBoughtFromSupplierController {
     IsDraftIdDefined(request.userAnswers) &&
       request.userAnswers.get(VehicleFromEuPage).contains(true) &&
       supplierService.numberHasValues(request.userAnswers, supplierNumber)
+
+  def vehicleRows(vehicleService: VehicleService, answers: UserAnswers, supplierNumber: SupplierNumber): List[VehicleVinSummary] =
+    vehicleService
+      .inOrder(answers)
+      .toList
+      .collect { case (vehicleNumber, _) if vehicleService.belongsToSupplier(answers, vehicleNumber, supplierNumber) => vehicleNumber }
+      .flatMap { vehicleNumber =>
+        answers.get(VehicleIdentificationNumberPage(vehicleNumber)).flatMap(vin => buildVehicleVinSummary(answers, vehicleNumber, vin))
+      }
 
   def buildVehicleVinSummary(answers: UserAnswers, vehicleNumber: VehicleNumber, vin: String): Option[VehicleVinSummary] = {
     answers.get(AddVehicleTypePage(vehicleNumber)) match {

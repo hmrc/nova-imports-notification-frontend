@@ -60,6 +60,12 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
   private def vehicleFor(supplier: Int, invoiceNumber: String): JsObject =
     Json.obj("supplierNumber" -> supplier, "details" -> Json.obj("purchaseInvoiceNumber" -> invoiceNumber))
 
+  private def withListedCar(answers: UserAnswers): UserAnswers =
+    answers
+      .unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Car)
+      .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(1)), AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+      .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(1)), "1ABCD2E03FG456701")
+
   private def vehiclesForSupplierOne(total: Int): Map[String, JsObject] =
     (1 to total).map(number => number.toString -> vehicleFor(1, "INV-001")).toMap
 
@@ -228,10 +234,10 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
   "VehiclesBoughtFromSupplierController - with list of vehicles" - {
 
-    "must add the next vehicle and redirect to AVD3.0 when the notification already has vehicle with an answer and the user selected Yes" in {
+    "must add the next vehicle and redirect to the vehicle dates page when the notification already has a listed vehicle and the user selected Yes" in {
 
       val vehicleOne  = Json.obj("supplierNumber" -> 1, "details" -> Json.obj("purchaseInvoiceNumber" -> "INV-2026-001"))
-      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne))
+      val answers     = withListedCar(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne)))
       val application = applicationWithMockRepository(answers)
 
       running(application) {
@@ -243,10 +249,10 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       }
     }
 
-    "must redirect to AVD13.0 when the notification already has vehicle with an answer and the user selected No" in {
+    "must redirect to the add vehicle details page when the notification already has a listed vehicle and the user selected No" in {
 
       val vehicleOne  = Json.obj("supplierNumber" -> 1, "details" -> Json.obj("purchaseInvoiceNumber" -> "INV-2026-001"))
-      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne))
+      val answers     = withListedCar(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne)))
       val application = applicationWithMockRepository(answers)
 
       running(application) {
@@ -257,10 +263,10 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       }
     }
 
-    "must return a BadRequest if there is an existing vehicle with an answer and no option is selected" in {
+    "must return a BadRequest if there is a listed vehicle and no option is selected" in {
 
       val vehicleOne  = Json.obj("supplierNumber" -> 1, "details" -> Json.obj("purchaseInvoiceNumber" -> "INV-2026-001"))
-      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne))
+      val answers     = withListedCar(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> vehicleOne)))
       val application = applicationWithMockRepository(answers)
 
       running(application) {
@@ -272,8 +278,10 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
     "must add vehicle 3 for supplier 1 and send the user to AVD3.0 for vehicle 3 when supplier already has existing vehicles" in {
 
-      val answers = userAnswersWithGuardData
-        .unsafeSet(AllVehiclesQuery, Map("1" -> vehicleFor(1, "INV-2026-001"), "2" -> vehicleFor(1, "INV-2026-002")))
+      val answers = withListedCar(
+        userAnswersWithGuardData
+          .unsafeSet(AllVehiclesQuery, Map("1" -> vehicleFor(1, "INV-2026-001"), "2" -> vehicleFor(1, "INV-2026-002")))
+      )
 
       val application = applicationWith(answers, mockSessionRepository(answers))
 
@@ -283,6 +291,24 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
           vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(3), NormalMode).url
+      }
+    }
+
+    "must add the next vehicle when the supplier's only vehicle has no VIN yet and no option is selected" in {
+
+      val answers = userAnswersWithGuardData
+        .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
+        .unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Car)
+        .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(1)), AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+
+      val application = applicationWithMockRepository(answers)
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, vehiclesBoughtFromSupplierRoute)).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual
+          vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(2), NormalMode).url
       }
     }
 
