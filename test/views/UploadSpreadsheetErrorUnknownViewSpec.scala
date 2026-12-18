@@ -18,18 +18,27 @@ package views
 
 import base.SpecBase
 import controllers.vehicledetails
+import models.{AddVehicleDetailsHeavyCommercial, AddVehicleType, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.matchers.must.Matchers
+import pages.DraftIdPage
+import pages.sections.initialquestions.VehicleFromEuPage
+import pages.sections.vehicledetails.{AddVehicleDetailsHeavyCommercialPage, AddVehicleTypePage}
 import play.api.Application
 import play.api.i18n.Messages
 import play.api.mvc.Request
 import play.api.test.FakeRequest
+import viewmodels.VehicleDetailsInset
 import views.html.UploadSpreadsheetErrorUnknownView
 
 import scala.concurrent.Await
 import scala.concurrent.duration.DurationInt
 
 class UploadSpreadsheetErrorUnknownViewSpec extends SpecBase with Matchers with BeforeAndAfterAll {
+
+  val supplierNumber = SupplierNumber(1)
+  val importNumber   = ImportNumber(1)
+  val vehicleNumber  = VehicleNumber(1)
 
   val app: Application             = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
   implicit val request: Request[?] = FakeRequest()
@@ -42,34 +51,66 @@ class UploadSpreadsheetErrorUnknownViewSpec extends SpecBase with Matchers with 
     super.afterAll()
   }
 
-  lazy val html: String = view(testDraftId, vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true)).toString
+  private val answersWithVehicleDetails: UserAnswers =
+    emptyUserAnswers
+      .unsafeSet(DraftIdPage, testDraftId)
+      .unsafeSet(VehicleFromEuPage, true)
+      .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Hcv)
+      .unsafeSet(AddVehicleDetailsHeavyCommercialPage(vehicleNumber), AddVehicleDetailsHeavyCommercial("Make", "Model", "HcvType", "CabType"))
+
+  lazy val spreadsheetODShtml: String =
+    view(testDraftId, true, vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true), None).toString
+  lazy val vinCSVhtml: String = view(
+    testDraftId, false,
+    vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, restart = true),
+    VehicleDetailsInset(answersWithVehicleDetails, vehicleNumber)(msgs)
+  ).toString
 
   "UploadSpreadsheetErrorUnknownView" - {
 
     "must render the caption" in {
-      html must include(msgs("uploadSpreadsheetErrorUnknown.caption"))
+      spreadsheetODShtml must include(msgs("uploadSpreadsheetErrorUnknown.caption"))
     }
 
     "must render the heading as a page heading" in {
-      html must include(s"""<h1 class="govuk-heading-l">${msgs("uploadSpreadsheetErrorUnknown.heading")}</h1>""")
+      spreadsheetODShtml must include(s"""<h1 class="govuk-heading-l">${msgs("uploadSpreadsheetErrorUnknown.heading")}</h1>""")
     }
 
     "must set the page title" in {
-      html must include(s"<title>${msgs("uploadSpreadsheetErrorUnknown.title")} - Notification of Vehicle Arrivals - GOV.UK")
+      spreadsheetODShtml must include(s"<title>${msgs("uploadSpreadsheetErrorUnknown.title")} - Notification of Vehicle Arrivals - GOV.UK")
     }
 
     "must render the paragraph" in {
-      html must include(msgs("uploadSpreadsheetErrorUnknown.paragraph"))
+      spreadsheetODShtml must include(msgs("uploadSpreadsheetErrorUnknown.paragraph.ods"))
+      vinCSVhtml must include(msgs("uploadSpreadsheetErrorUnknown.paragraph.csv"))
     }
 
-    "must render the button as a link back to UVS1.0" in {
-      html must include(msgs("uploadSpreadsheetErrorUnknown.buttonLabel"))
-      html must include(s"""href="${vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true).url}"""")
+    "must render the button as a link back to UVS1.0 when coming from spreadsheet ods upload" in {
+      spreadsheetODShtml must include(msgs("uploadSpreadsheetErrorUnknown.buttonLabel"))
+      spreadsheetODShtml must include(
+        s"""href="${vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true).url}""""
+      )
+    }
+
+    "must render the button as a link back to AMV2.0 when coming from vin csv upload" in {
+      vinCSVhtml must include(msgs("uploadSpreadsheetErrorUnknown.buttonLabel"))
+      vinCSVhtml must include(s"""href="${vehicledetails.routes.UploadVinNumbersController
+          .supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, restart = true)
+          .url}"""")
     }
 
     "must render the link back to the notification task list" in {
-      html must include(msgs("uploadSpreadsheetErrorUnknown.link"))
-      html must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad(testDraftId).url}"""")
+      spreadsheetODShtml must include(msgs("uploadSpreadsheetErrorUnknown.link"))
+      spreadsheetODShtml must include(s"""href="${controllers.routes.NotificationTaskListController.onPageLoad(testDraftId).url}"""")
+    }
+
+    "must not render an inset when coming from spreadsheet ods upload" in {
+      spreadsheetODShtml must not include ".govuk-inset-text"
+    }
+
+    "must render the vehicle details inset when coming from vin csv upload" in {
+      vinCSVhtml must include("govuk-inset-text")
+      vinCSVhtml must include("Vehicle details: <strong>Make Model</strong>")
     }
   }
 }

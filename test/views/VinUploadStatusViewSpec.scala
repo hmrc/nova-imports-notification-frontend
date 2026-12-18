@@ -60,7 +60,7 @@ class VinUploadStatusViewSpec extends SpecBase with Matchers with BeforeAndAfter
   private val maxPollSeconds         = 120
   private val timeoutUrl             =
     routes.UploadSpreadsheetErrorUnknownController
-      .onPageLoad(testDraftId, from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
+      .onPageLoad(testDraftId, `type` = "csv", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
 
   private def continueUrl: Call = routes.EnterVinNumbersController.supplierOnPageLoad(testDraftId, s, v, NormalMode)
 

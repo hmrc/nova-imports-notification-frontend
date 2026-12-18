@@ -16,18 +16,25 @@
 
 @this(
         layout: templates.Layout,
-        govukButton: GovukButton
+        govukButton: GovukButton,
+        govukInsetText: GovukInsetText
 )
 
-@(draftId: DraftId, tryAgainUrl: Call)(implicit request: Request[?], messages: Messages)
+@(draftId: DraftId,  odsOrCsvUpload: Boolean, tryAgainUrl: Call, vehicleDetails: Option[InsetText])(implicit request: Request[?], messages: Messages)
 
 @layout(pageTitle = titleNoForm(messages("uploadSpreadsheetErrorUnknown.title"))) {
+
+    @vehicleDetails.map(inset => govukInsetText(inset.copy(classes = "govuk-!-margin-top-0")))
 
     <span class="govuk-caption-l">@messages("uploadSpreadsheetErrorUnknown.caption")</span>
 
     <h1 class="govuk-heading-l">@messages("uploadSpreadsheetErrorUnknown.heading")</h1>
 
-    <p class="govuk-body">@messages("uploadSpreadsheetErrorUnknown.paragraph")</p>
+    @if(odsOrCsvUpload) {
+        <p class="govuk-body">@messages("uploadSpreadsheetErrorUnknown.paragraph.ods")</p>
+    } else {
+        <p class="govuk-body">@messages("uploadSpreadsheetErrorUnknown.paragraph.csv")</p>
+    }
 
     <div class="govuk-button-group">
         @govukButton(
