@@ -61,7 +61,8 @@ class UploadSpreadsheetErrorRejectedViewSpec extends SpecBase with Matchers with
   lazy val spreadsheetODShtml: String =
     view(testDraftId, true, vehicledetails.routes.UploadVehicleSpreadsheetController.onPageLoad(testDraftId, restart = true), None).toString
   lazy val vinCSVhtml: String = view(
-    testDraftId, false,
+    testDraftId,
+    false,
     vehicledetails.routes.UploadVinNumbersController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, restart = true),
     VehicleDetailsInset(answersWithVehicleDetails, vehicleNumber)(msgs)
   ).toString
@@ -82,7 +83,7 @@ class UploadSpreadsheetErrorRejectedViewSpec extends SpecBase with Matchers with
 
     "must render the paragraph" in {
       spreadsheetODShtml must include(msgs("uploadSpreadsheetErrorRejected.paragraph.ods"))
-      vinCSVhtml must include(msgs("uploadSpreadsheetErrorRejected.paragraph.csv"))
+      vinCSVhtml         must include(msgs("uploadSpreadsheetErrorRejected.paragraph.csv"))
     }
 
     "must render the button as a link back to UVS1.0 when coming from spreadsheet ods upload" in {
