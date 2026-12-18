@@ -32,7 +32,7 @@
     @formHelper(action = submission.routes.NotificationDeclarationController.onSubmit(draftId), Symbol("autoComplete") -> "off") {
 
         @if(form.errors.nonEmpty) {
-            @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value[0]" -> "value_0")))
+            @govukErrorSummary(ErrorSummaryViewModel(form, errorLinkOverrides = Map("value[0]" -> "value[0]")))
 
             <div class="govuk-form-group govuk-form-group--error">
                 <fieldset class="govuk-fieldset" aria-describedby="declaration-hint declaration-error">
@@ -49,8 +49,8 @@
                             </strong>
                     </div>
                     <div class="govuk-checkboxes__item">
-                        <input class="govuk-checkboxes__input" id="value_0" name="value_0" type="checkbox" value="value_0">
-                            <label class="govuk-label govuk-checkboxes__label" for="value_0">@messages("declaration.paragraph.2")</label>
+                        <input class="govuk-checkboxes__input" id="value[0]" name="value[0]" type="checkbox" value="true">
+                            <label class="govuk-label govuk-checkboxes__label" for="value[0]">@messages("declaration.paragraph.2")</label>
                     </div>
                 </fieldset>
             </div>
