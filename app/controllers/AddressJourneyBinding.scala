@@ -18,10 +18,11 @@ package controllers
 
 import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
+import models.DraftNotification.SectionId
 import models.draftsections.{NotifierAddress, PurchaserAddress, SupplierAddress}
 import models.requests.DataRequest
-import models.{Address, AddressJourney, BusinessOrPrivateIndividual, CheckMode, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber}
-import pages.QuestionPage
+import models.{Address, AddressJourney, BusinessOrPrivateIndividual, CheckMode, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, UserAnswers}
+import pages.{QuestionPage, SavedSectionsPage}
 import pages.sections.initialquestions.{NotifyingAsPurchaserPage, VehicleFromEuPage}
 import pages.sections.notifieraddress.{AddressJourneyIdPage, AddressPage}
 import pages.sections.purchaseraddress.{PurchaserAddressJourneyIdPage, PurchaserAddressPage}
@@ -30,6 +31,8 @@ import pages.sections.supplierdetails.{IsSupplierVatRegisteredPage, SupplierBusi
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.Call
 import services.SupplierService
+
+import scala.util.Try
 
 // common class to avoid duplication
 final case class AddressJourneyBinding(
@@ -44,8 +47,15 @@ final case class AddressJourneyBinding(
   changeAddressLink: Call,
   restartAt: DataRequest[?] => Call,
   messageKeyPrefix: String,
-  saveAddressToFormP: Boolean
-)
+  saveAddressToFormP: Boolean,
+  taskListSectionId: Option[String]
+) {
+  def markSaved(answers: UserAnswers): Try[UserAnswers] =
+    taskListSectionId.fold(Try(answers))(SavedSectionsPage.add(answers, _))
+
+  def markUnsaved(answers: UserAnswers): Try[UserAnswers] =
+    taskListSectionId.fold(Try(answers))(SavedSectionsPage.remove(answers, _))
+}
 
 object AddressJourneyBinding {
 
@@ -70,7 +80,8 @@ object AddressJourneyBinding {
     changeAddressLink = routes.AddressChangedController.onChangeAddress(draftId),
     restartAt = _ => notifieraddress.routes.IsYourAddressInTheUkController.onPageLoad(draftId, NormalMode),
     messageKeyPrefix = "addressChanged",
-    saveAddressToFormP = true
+    saveAddressToFormP = true,
+    taskListSectionId = Some(SectionId.NotifierAddress)
   )
 
   private def supplier(draftId: DraftId, number: SupplierNumber, supplierService: SupplierService): AddressJourneyBinding = AddressJourneyBinding(
@@ -94,7 +105,8 @@ object AddressJourneyBinding {
     changeAddressLink = routes.AddressChangedController.supplierOnChangeAddress(draftId, number),
     restartAt = request => supplierAlfRestart(draftId, number, request),
     messageKeyPrefix = "supplierAddressChanged",
-    saveAddressToFormP = false
+    saveAddressToFormP = false,
+    taskListSectionId = None
   )
 
   def supplierAlfRestart(draftId: DraftId, number: SupplierNumber, request: DataRequest[?]): Call =
@@ -126,6 +138,7 @@ object AddressJourneyBinding {
     changeAddressLink = routes.AddressChangedController.purchaserOnChangeAddress(draftId),
     restartAt = _ => purchaseraddress.routes.IsPurchaserAddressInTheUkController.onPageLoad(draftId, NormalMode),
     messageKeyPrefix = "purchaserAddressChanged",
-    saveAddressToFormP = true
+    saveAddressToFormP = true,
+    taskListSectionId = Some(SectionId.PurchaserAddress)
   )
 }

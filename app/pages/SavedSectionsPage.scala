@@ -16,11 +16,21 @@
 
 package pages
 
+import models.UserAnswers
 import play.api.libs.json.JsPath
 
-case object NotifierDetailsSavedPage extends QuestionPage[Boolean] {
+import scala.util.Try
+
+// Task list sections saved to FormP. A section can only show as completed once it's been saved.
+case object SavedSectionsPage extends QuestionPage[Set[String]] {
 
   override def path: JsPath = JsPath \ toString
 
-  override def toString: String = "notifierDetailsSaved"
+  override def toString: String = "savedSections"
+
+  def add(answers: UserAnswers, sectionId: String): Try[UserAnswers] =
+    answers.set(this, answers.get(this).getOrElse(Set.empty) + sectionId)
+
+  def remove(answers: UserAnswers, sectionId: String): Try[UserAnswers] =
+    answers.get(this).fold(Try(answers))(saved => answers.set(this, saved - sectionId))
 }
