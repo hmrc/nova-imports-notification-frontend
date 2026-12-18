@@ -34,7 +34,7 @@ import pages.sections.purchaserdetails.PurchaserNamePage
 import pages.sections.submission.CheckNotificationDetailsPage
 import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierEditModePage, SupplierVatRegistrationNumberPage, UsePersonalDetailsAsSupplierPage}
 import pages.sections.vehicledetails.{AddVehicleTypePage, ImportEditModePage, ImportEntryDatePage, ImportEntryNumberPage}
-import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage, SavedSectionsPage, VehiclesSectionStatusPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -67,6 +67,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
   val completedAnswers: UserAnswers = emptyUserAnswers
     .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
+    .unsafeSet(SavedSectionsPage, UserDataService.sectionsSavedFromTaskList)
     .unsafeSet(PhoneNumberPage, ContactNumbers(Some("0123456789"), None))
     .unsafeSet(EmailAddressPage, "test@example.com")
 
@@ -111,7 +112,6 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
   val agentWithClientAnswers: UserAnswers = supplierAnswers
     .unsafeSet(AgentSelectedClientPage, agentClient)
     .unsafeSet(AgentClientVehicleBusinessUsePage, true)
-    .unsafeSet(NotifierDetailsSavedPage, true)
 
   private val vatOrganisationEnrolments =
     Enrolments(Set(Enrolment("HMRC-MTD-VAT", Seq(EnrolmentIdentifier("VRN", "123456789")), "Activated")))
