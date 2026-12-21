@@ -84,7 +84,7 @@ class NotificationDeclarationViewSpec extends SpecBase with Matchers with Before
       val document = Jsoup.parse(render(form.bind(Map("value[0]" -> ""))))
 
       document.select(".govuk-error-summary").text must include(msgs("declaration.error.required"))
-      document.select(".govuk-error-summary a").attr("href") mustEqual "#value_0"
+      document.select(".govuk-error-summary a").attr("href") mustEqual "#value[0]"
     }
   }
 }
