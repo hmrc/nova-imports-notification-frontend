@@ -20,7 +20,7 @@ import base.SpecBase
 import config.FrontendAppConfig
 import controllers.{routes, vehicledetails}
 import forms.AdditionalVehicleFormProvider
-import models.{AddVehicleDetailsCar, AddVehicleType, BusinessOrPrivateIndividual, DraftId, NormalMode, NumberOfVehicles, OneMultiVehicle, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
+import models.{AddVehicleDetailsCar, AddVehicleType, BusinessOrPrivateIndividual, CheckMode, DraftId, NormalMode, NumberOfVehicles, OneMultiVehicle, SupplierNumber, UserAnswers, VehicleNumber, VehicleVinSummary}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -47,7 +47,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
   val form         = formProvider()
 
   val pageUrl = (pageNumber: Int) =>
-    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber).url
+    controllers.vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, supplierNumber, pageNumber).url
 
   val userAnswersWithGuardData: UserAnswers = emptyUserAnswers
     .unsafeSet(DraftIdPage, testDraftId)
@@ -68,6 +68,16 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
   private def vehiclesForSupplierOne(total: Int): Map[String, JsObject] =
     (1 to total).map(number => number.toString -> vehicleFor(1, "INV-001")).toMap
+
+  private def unfinishedRows(total: Int): Seq[VehicleVinSummary] =
+    (1 to total).map { n =>
+      VehicleVinSummary(
+        VehicleNumber(n),
+        None,
+        "",
+        Some(vehicledetails.routes.VehicleDatesController.onPageLoad(testDraftId, supplierNumber, VehicleNumber(n), CheckMode))
+      )
+    }
 
   private def mockSessionRepository(userAnswers: UserAnswers): SessionRepository = {
     val repo = mock[SessionRepository]
@@ -294,7 +304,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       }
     }
 
-    "must add the next vehicle when the supplier's only vehicle has no VIN yet and no option is selected" in {
+    "must ask again when the supplier's only vehicle has no VIN yet and no option is selected" in {
 
       val answers = userAnswersWithGuardData
         .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
@@ -305,6 +315,22 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
 
       running(application) {
         val result = route(application, FakeRequest(POST, vehiclesBoughtFromSupplierRoute)).value
+
+        status(result) mustEqual BAD_REQUEST
+      }
+    }
+
+    "must add the next vehicle on Yes when the supplier's only vehicle has no VIN yet" in {
+
+      val answers = userAnswersWithGuardData
+        .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
+        .unsafeSet(AddVehicleTypePage(VehicleNumber(1)), AddVehicleType.Car)
+        .unsafeSet(AddVehicleDetailsCarPage(VehicleNumber(1)), AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
+
+      val application = applicationWithMockRepository(answers)
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, vehiclesBoughtFromSupplierRoute).withFormUrlEncodedBody("value" -> "true")).value
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual
@@ -334,8 +360,8 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
         val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
         val appConfig = application.injector.instanceOf[FrontendAppConfig]
         val rows      = Seq(
-          VehicleVinSummary(VehicleNumber(1), "1ABCD2E03FG456701", "Make Model Derivative Trim BodyType"),
-          VehicleVinSummary(VehicleNumber(2), "1ABCD2E03FG456702", "Make Model Derivative Trim BodyType")
+          VehicleVinSummary(VehicleNumber(1), Some("1ABCD2E03FG456701"), "Make Model Derivative Trim BodyType"),
+          VehicleVinSummary(VehicleNumber(2), Some("1ABCD2E03FG456702"), "Make Model Derivative Trim BodyType")
         )
 
         status(result) mustEqual OK
@@ -344,6 +370,42 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
             request,
             messages(application)
           ).toString
+      }
+    }
+
+    "must show the second page of vehicles for page 2" in {
+
+      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, vehiclesForSupplierOne(12))
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, s"$vehiclesBoughtFromSupplierRoute?page=2")
+        val result  = route(application, request).value
+
+        val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual
+          view(testDraftId, form, Pager.page(unfinishedRows(12), 2), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, false)(
+            request,
+            messages(application)
+          ).toString
+      }
+    }
+
+    "must redirect a page beyond the last page to the last page" in {
+
+      val answers     = userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, vehiclesForSupplierOne(12))
+      val application = applicationBuilder(userAnswers = Some(answers)).build()
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, s"$vehiclesBoughtFromSupplierRoute?page=5")).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual vehicledetails.routes.VehiclesBoughtFromSupplierController
+          .onPageLoad(testDraftId, supplierNumber, 2)
+          .url
       }
     }
 
@@ -359,9 +421,11 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
         val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
         val appConfig = application.injector.instanceOf[FrontendAppConfig]
 
+        val unfinished = unfinishedRows(100)
+
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, true)(
+          view(testDraftId, form, Pager.page(unfinished, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, true)(
             request,
             messages(application)
           ).toString
@@ -381,7 +445,7 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
       }
     }
 
-    "must not list a vehicle with no VIN in the session for a GET" in {
+    "must list a vehicle with no VIN as incomplete with a link back to C-AVD2.0 for a GET" in {
 
       val answers = userAnswersWithGuardData
         .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1)))
@@ -399,9 +463,16 @@ class VehiclesBoughtFromSupplierControllerSpec extends SpecBase with MockitoSuga
         val view      = application.injector.instanceOf[VehiclesBoughtFromSupplierView]
         val appConfig = application.injector.instanceOf[FrontendAppConfig]
 
+        val incomplete = VehicleVinSummary(
+          VehicleNumber(1),
+          None,
+          "Make Model Derivative Trim BodyType",
+          Some(vehicledetails.routes.ConfirmVehicleTypeDetailsController.supplierOnPageLoad(testDraftId, supplierNumber, VehicleNumber(1)))
+        )
+
         status(result) mustEqual OK
         contentAsString(result) mustEqual
-          view(testDraftId, form, Pager.page(Seq.empty, 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, false)(
+          view(testDraftId, form, Pager.page(Seq(incomplete), 1), pageUrl, None, supplierNumber, appConfig.personalTransportUnitUrl, false)(
             request,
             messages(application)
           ).toString

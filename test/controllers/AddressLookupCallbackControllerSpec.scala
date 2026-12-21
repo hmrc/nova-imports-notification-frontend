@@ -402,7 +402,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must not keep the purchaser address marked as saved when a new address is truncated and not saved yet" in {
+    "must keep a saved purchaser address marked as saved when a changed address is sent to the address-changed page" in {
       val answers           = purchaserAnswers.unsafeSet(SavedSectionsPage, Set(SectionId.PurchaserAddress))
       val sessionRepository = stubSessionRepository(answers)
       val app               = applicationWith(
@@ -416,26 +416,7 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
 
         val stored = ArgumentCaptor.forClass(classOf[UserAnswers])
         verify(sessionRepository).set(stored.capture())
-        stored.getValue.get(SavedSectionsPage) mustBe Some(Set.empty)
-      }
-    }
-
-    "must not keep the purchaser address marked as saved when saving a new address fails" in {
-      val answers           = purchaserAnswers.unsafeSet(SavedSectionsPage, Set(SectionId.PurchaserAddress))
-      val sessionRepository = stubSessionRepository(answers)
-      val app               = applicationWith(
-        userAnswers = Some(answers),
-        backendConnector = stubBackendConnector(Left(UpdateSectionError.UpstreamError(503, "downstream"))),
-        sessionRepository = sessionRepository
-      )
-
-      running(app) {
-        route(app, FakeRequest(GET, purchaserCallbackOk)).value.futureValue
-
-        val stored = ArgumentCaptor.forClass(classOf[UserAnswers])
-        verify(sessionRepository).set(stored.capture())
-        stored.getValue.get(SavedSectionsPage) mustBe Some(Set.empty)
-        verify(sessionRepository, org.mockito.Mockito.never).setPage(any(), eqTo(DraftVersionIdPage), any())(any())
+        stored.getValue.get(SavedSectionsPage) mustBe Some(Set(SectionId.PurchaserAddress))
       }
     }
 

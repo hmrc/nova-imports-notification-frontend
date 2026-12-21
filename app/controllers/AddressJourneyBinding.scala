@@ -52,9 +52,6 @@ final case class AddressJourneyBinding(
 ) {
   def markSaved(answers: UserAnswers): Try[UserAnswers] =
     taskListSectionId.fold(Try(answers))(SavedSectionsPage.add(answers, _))
-
-  def markUnsaved(answers: UserAnswers): Try[UserAnswers] =
-    taskListSectionId.fold(Try(answers))(SavedSectionsPage.remove(answers, _))
 }
 
 object AddressJourneyBinding {

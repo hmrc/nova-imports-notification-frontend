@@ -33,12 +33,22 @@
 @(draftId: DraftId, importEntryNumber: String, importNumber: models.ImportNumber, form: Form[?], vehicles: PageOf[VehicleVinSummary], vehicleLimitReached: Boolean)(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
-    <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.edit")
-        <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.edit.hidden", vehicle.vin)</span></a>
+    @vehicle.continueTo match {
+        case Some(continueTo) => {
+            <a class="govuk-link" href="@continueTo.url">@messages("addVehicleByImportEntry.action.continue")
+                <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.continue.hidden", vehicle.description)</span></a>
+        }
+        case None => {
+            <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.edit")
+                <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.edit.hidden", vehicle.vin.getOrElse(""))</span></a>
+        }
+    }
     <span class="table-link-separator" aria-hidden="true"> | </span>
     <a class="govuk-link" href="@routes.DeleteVehicleController.importOnPageLoad(draftId, importNumber, vehicle.vehicleNumber).url">@messages("addVehicleByImportEntry.action.delete")
-        <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.delete.hidden", vehicle.vin)</span></a>
+        <span class="govuk-visually-hidden"> @messages("addVehicleByImportEntry.action.delete.hidden", vehicle.vin.getOrElse(vehicle.description))</span></a>
 }
+
+@incompleteTag = {<strong class="govuk-tag govuk-tag--blue">@messages("addVehicleByImportEntry.table.incomplete")</strong>}
 
 @layout(
     pageTitle = title(
@@ -95,7 +105,7 @@
                 @govukTable(Table(
                     rows = vehicles.items.map { vehicle =>
                         Seq(
-                            TableRow(content = Text(vehicle.vin)),
+                            TableRow(content = vehicle.vin.fold(HtmlContent(incompleteTag))(Text(_))),
                             TableRow(content = Text(vehicle.description)),
                             TableRow(content = HtmlContent(actions(vehicle)))
                         )

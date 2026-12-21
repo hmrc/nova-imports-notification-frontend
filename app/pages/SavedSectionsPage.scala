@@ -30,7 +30,4 @@ case object SavedSectionsPage extends QuestionPage[Set[String]] {
 
   def add(answers: UserAnswers, sectionId: String): Try[UserAnswers] =
     answers.set(this, answers.get(this).getOrElse(Set.empty) + sectionId)
-
-  def remove(answers: UserAnswers, sectionId: String): Try[UserAnswers] =
-    answers.get(this).fold(Try(answers))(saved => answers.set(this, saved - sectionId))
 }

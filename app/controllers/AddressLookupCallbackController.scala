@@ -92,7 +92,7 @@ class AddressLookupCallbackController @Inject() (
           val toStore = if (sanitised == address) address else sanitised
 
           for {
-            updatedAnswers <- Future.fromTry(userAnswers.set(binding.addressPage, toStore).flatMap(binding.markUnsaved))
+            updatedAnswers <- Future.fromTry(userAnswers.set(binding.addressPage, toStore))
             _              <- sessionRepository.set(updatedAnswers)
             result         <-
               if (sanitised == address)

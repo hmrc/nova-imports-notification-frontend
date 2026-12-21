@@ -55,7 +55,7 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
   }
 
   val vehicleRows: List[VehicleVinSummary] =
-    List.tabulate(12)(i => VehicleVinSummary(VehicleNumber(i + 1), s"VIN${i + 1}", "Ford Focus 1.0 EcoBoost Titanium Hatchback"))
+    List.tabulate(12)(i => VehicleVinSummary(VehicleNumber(i + 1), Some(s"VIN${i + 1}"), "Ford Focus 1.0 EcoBoost Titanium Hatchback"))
 
   private def renderList(
     vehicles: PageOf[VehicleVinSummary] = Pager.page(vehicleRows, 1),
@@ -217,6 +217,21 @@ class AddVehicleByImportEntryViewSpec extends SpecBase with Matchers with Before
         html must include(s"""<a class="govuk-link" href="$editLink">Edit <span class="govuk-visually-hidden"> vehicle VIN1</span></a>""")
         html must include("""<span class="table-link-separator" aria-hidden="true"> | </span>""")
         html must include(s"""<a class="govuk-link" href="$deleteLink">Delete <span class="govuk-visually-hidden"> vehicle VIN1</span></a>""")
+      }
+
+      "must show a vehicle with no VIN as incomplete with Continue and Delete links" in {
+        val continueTo = routes.ConfirmVehicleTypeDetailsController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1))
+        val incomplete = VehicleVinSummary(VehicleNumber(1), None, "Ford Focus", Some(continueTo))
+        val html       = renderList(Pager.page(List(incomplete), 1)).replaceAll("\\s+", " ")
+
+        val deleteLink = routes.DeleteVehicleController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1)).url
+
+        html must include("""<td class="govuk-table__cell" ><strong class="govuk-tag govuk-tag--blue">Incomplete</strong></td>""")
+        html must include(
+          s"""<a class="govuk-link" href="${continueTo.url}">Continue <span class="govuk-visually-hidden"> vehicle Ford Focus</span></a>"""
+        )
+        html must include(s"""<a class="govuk-link" href="$deleteLink">Delete <span class="govuk-visually-hidden"> vehicle Ford Focus</span></a>""")
+        html must not include routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(testDraftId, ImportNumber(1), VehicleNumber(1)).url
       }
 
       "must link to the other pages when there are more than ten vehicles" in {
