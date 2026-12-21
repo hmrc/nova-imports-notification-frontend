@@ -17,15 +17,16 @@
 package services
 
 import base.SpecBase
-import connectors.NovaImportsBackendConnector
+import connectors.{GetDraftNotificationError, NovaImportsBackendConnector}
 import models.DraftNotification.SectionId
 import models.{AddVehicleDetailsAgriculturalTractor, AddVehicleDetailsCar, AddVehicleDetailsContractorsPlant, AddVehicleDetailsHeavyCommercial, AddVehicleDetailsMotorCaravan, AddVehicleDetailsMotorcycle, AddVehicleType, Address, AgentSelectedClient, BusinessOrPrivateIndividual, ContactNumbers, Country, DraftId, DraftNotification, DraftNotificationSection, ImportNumber, LeftOrRightHandDrive, LightCommercialVehicleDetails, Mileage, MileageUnit, NameDetails, NovaUserType, NumberOfVehicles, OneMultiVehicle, PurchaserOrOnBehalf, SectionStatus, SupplierNumber, UserAnswers, UserContext, VatNumberDetails, VatReliefReason, VehicleDates, VehicleNumber}
-import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.when
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatest.EitherValues
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{DraftIdPage, DraftVersionIdPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage, VehiclesSectionStatusPage}
 import pages.sections.initialquestions.{BusinessOrPrivatePage, NotifyingAsPurchaserPage, VehicleBusinessUsePage}
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.notifieraddress.AddressPage
@@ -56,6 +57,8 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       Future.successful(answers.set(page, value)(writes).get)
     }
     when(repo.set(any())).thenReturn(Future.successful(true))
+    when(repo.startDraft(any[String], any[UserAnswers], any[DraftId]))
+      .thenAnswer(inv => Future.successful(inv.getArgument[UserAnswers](1)))
     repo
   }
 
@@ -1226,6 +1229,78 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       result.vehicleSupplierNumber(VehicleNumber(1)) mustBe Some(SupplierNumber(1))
       result.get(AddVehicleDetailsCarPage(VehicleNumber(1))) mustBe Some(AddVehicleDetailsCar("Make", "Model", "Derivative", "Trim", "BodyType"))
       result.get(VehicleIdentificationNumberPage(VehicleNumber(1))) mustBe Some("1ABCD2E03FG456789")
+    }
+  }
+
+  "UserDataService.clearAndReloadDraftNotification" - {
+
+    implicit val hc: HeaderCarrier = HeaderCarrier()
+
+    val testUserContext = UserContext(
+      userType = NovaUserType.PrivateIndividual,
+      selectedClient = None,
+      notDeregistered = true,
+      isAgentWithClientNoEnrolments = false,
+      agentHasVatAgentEnrolment = false,
+      isForBusinessUse = false
+    )
+
+    val supplier1Details = Json.obj(
+      "supplierBusinessIndividual" -> "business",
+      "supplierBusinessName"       -> "Supplier Company 1 Ltd",
+      "addressLine1"               -> "1 Street",
+      "addressLine2"               -> "Town",
+      "country"                    -> "FR",
+      "isSupplierVatReg"           -> false
+    )
+
+    val draft = draftWith(Map("supplier/1/details" -> DraftNotificationSection(Some(supplier1Details))))
+
+    def serviceReturning(repo: SessionRepository, draftResult: Either[GetDraftNotificationError, DraftNotification]): UserDataService = {
+      val connector = mock[NovaImportsBackendConnector]
+      when(connector.getDraftNotification(any())(using any[HeaderCarrier])).thenReturn(Future.successful(draftResult))
+      new UserDataServiceImpl(repo, connector)
+    }
+
+    def startedDraft(repo: SessionRepository): UserAnswers = {
+      val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
+      verify(repo).startDraft(eqTo("id"), captor.capture(), eqTo(DraftId("1")))
+      captor.getValue
+    }
+
+    "must replace the session with the draft's answers" in {
+      val repo = stubSessionRepository()
+
+      val result = serviceReturning(repo, Right(draft))
+        .clearAndReloadDraftNotification("id", DraftId("1"), testUserContext)
+        .futureValue
+        .value
+
+      startedDraft(repo).data mustBe Json.obj()
+      result.get(AllSuppliersQuery).map(_.keySet) mustBe Some(Set("1"))
+    }
+
+    "must keep the agent's selected client" in {
+      val repo            = stubSessionRepository()
+      val client          = AgentSelectedClient("123456789", Some("Company 1 Ltd"))
+      val agentWithClient = testUserContext.copy(userType = NovaUserType.Agent, selectedClient = Some(client))
+
+      serviceReturning(repo, Right(draft)).clearAndReloadDraftNotification("id", DraftId("1"), agentWithClient).futureValue
+
+      val started = startedDraft(repo)
+      started.data.keys mustBe Set(AgentSelectedClientPage.toString)
+      started.get(AgentSelectedClientPage) mustBe Some(client)
+    }
+
+    "must return the error and leave the session unchanged when the draft is not found" in {
+      val repo = stubSessionRepository()
+
+      val result = serviceReturning(repo, Left(GetDraftNotificationError.NotFound))
+        .clearAndReloadDraftNotification("id", DraftId("1"), testUserContext)
+        .futureValue
+
+      result.left.value mustBe GetDraftNotificationError.NotFound
+      verify(repo, never()).startDraft(any[String], any[UserAnswers], any[DraftId])
     }
   }
 }

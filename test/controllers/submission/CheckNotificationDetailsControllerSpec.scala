@@ -18,6 +18,7 @@ package controllers.submission
 
 import base.SpecBase
 import com.google.inject.name.Names
+import connectors.{GetDraftNotificationError, NovaImportsBackendConnector}
 import controllers.actions.*
 import controllers.{routes, submission}
 import models.*
@@ -31,9 +32,9 @@ import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameD
 import pages.sections.purchaseraddress.PurchaserAddressPage
 import pages.sections.purchaserdetails.PurchaserNamePage
 import pages.sections.submission.CheckNotificationDetailsPage
-import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierEditModePage, SupplierVatRegistrationNumberPage}
+import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierEditModePage, SupplierVatRegistrationNumberPage, UsePersonalDetailsAsSupplierPage}
 import pages.sections.vehicledetails.{AddVehicleTypePage, ImportEditModePage, ImportEntryDatePage, ImportEntryNumberPage}
-import pages.{AgentSelectedClientPage, DraftIdPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, NotificationTaskListPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -42,14 +43,16 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{AllSuppliersQuery, AllVehiclesQuery}
 import repositories.SessionRepository
+import services.{UserDataService, UserDataServiceImpl}
 import uk.gov.hmrc.auth.core.{AffinityGroup, Enrolment, EnrolmentIdentifier, Enrolments}
+import uk.gov.hmrc.http.HeaderCarrier
 import viewmodels.Pager
 import viewmodels.checkAnswers.{YourAddressCheckYourAnswersHelper, YourDetailsCheckYourAnswersHelper}
 import viewmodels.govuk.summarylist.*
 import views.html.{CheckNotificationDetailsImportView, CheckNotificationDetailsSupplierView}
 
 import java.time.LocalDate
-import scala.concurrent.Future
+import scala.concurrent.{ExecutionContext, Future}
 
 class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar {
 
@@ -120,17 +123,29 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
     repo
   }
 
+  private def userDataServiceReturning(reloadResult: Either[GetDraftNotificationError, UserAnswers]): UserDataService = {
+    val userDataServiceImpl = new UserDataServiceImpl(mock[SessionRepository], mock[NovaImportsBackendConnector])(ExecutionContext.global)
+    val mockUserDataService = mock[UserDataService]
+    when(mockUserDataService.clearAndReloadDraftNotification(any[String], any[DraftId], any[UserContext])(using any[HeaderCarrier]))
+      .thenReturn(Future.successful(reloadResult))
+    when(mockUserDataService.determineAndUpdateStatus(any[UserAnswers], any[UserContext]))
+      .thenAnswer(inv => userDataServiceImpl.determineAndUpdateStatus(inv.getArgument[UserAnswers](0), inv.getArgument[UserContext](1)))
+    mockUserDataService
+  }
+
   private def applicationFor(
     identifierAction: Class[? <: IdentifierAction],
     userAnswers: Option[UserAnswers],
-    sessionRepository: SessionRepository = mockSessionRepository()
+    sessionRepository: SessionRepository = mockSessionRepository(),
+    reloadResult: Option[Either[GetDraftNotificationError, UserAnswers]] = None
   ): Application =
     new GuiceApplicationBuilder()
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
         bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
-        bind[SessionRepository].toInstance(sessionRepository)
+        bind[SessionRepository].toInstance(sessionRepository),
+        bind[UserDataService].toInstance(userDataServiceReturning(reloadResult.getOrElse(Right(userAnswers.getOrElse(emptyUserAnswers)))))
       )
       .build()
 
@@ -259,6 +274,51 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
         savedAnswers(repository).get(CheckNotificationDetailsPage) mustBe Some(true)
       }
 
+      "must save the notification task list visited flag after reloading the draft for a GET" in {
+
+        val repository  = mockSessionRepository()
+        val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers), repository)
+
+        mustReturnOk(application, checkNotificationDetailsRoute)
+        savedAnswers(repository).get(NotificationTaskListPage) mustBe Some(true)
+      }
+
+      "must leave supplier 2 out of the NS1.0 supplier view for a GET when it is not saved to FormP" in {
+
+        val answersWithUnsavedSupplierTwo = vatOrganisationAnswers.unsafeSet(UsePersonalDetailsAsSupplierPage(SupplierNumber(2)), false)
+        val application                   = applicationFor(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(answersWithUnsavedSupplierTwo),
+          reloadResult = Some(Right(vatOrganisationAnswers))
+        )
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, checkNotificationDetailsRoute)).value
+
+          status(result) mustEqual OK
+          contentAsString(result) must include(submission.routes.CheckNotificationDetailsController.onChangeSupplier(testDraftId, supplierNumber).url)
+          contentAsString(result) must not include submission.routes.CheckNotificationDetailsController
+            .onChangeSupplier(testDraftId, SupplierNumber(2))
+            .url
+        }
+      }
+
+      "must redirect to Journey Recovery for a GET when the draft is not found" in {
+
+        val application = applicationFor(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(vatOrganisationAnswers),
+          reloadResult = Some(Left(GetDraftNotificationError.NotFound))
+        )
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, checkNotificationDetailsRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        }
+      }
+
       "must remove edit mode for supplier 1 from the session for a GET" in {
 
         val repository  = mockSessionRepository()
@@ -338,8 +398,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
 
     "onSubmit" - {
 
-      // TODO: update route to NS2.0 when built
-      "must remove edit mode from the session and redirect a POST to the landing page" in {
+      "must remove edit mode from the session and redirect a POST to the Submit Notification Declaration NS2.0 page" in {
 
         val repository  = mockSessionRepository()
         val application = applicationFor(
@@ -352,7 +411,7 @@ class CheckNotificationDetailsControllerSpec extends SpecBase with MockitoSugar 
           val result = route(application, FakeRequest(POST, checkNotificationDetailsRoute)).value
 
           status(result) mustEqual SEE_OTHER
-          redirectLocation(result).value mustEqual routes.LandingPageController.onPageLoadForDraft(testDraftId).url
+          redirectLocation(result).value mustEqual controllers.submission.routes.NotificationDeclarationController.onPageLoad(testDraftId).url
 
           val saved = savedAnswers(repository)
           saved.get(CheckNotificationDetailsPage) mustBe None

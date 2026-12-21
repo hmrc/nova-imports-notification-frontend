@@ -40,12 +40,17 @@ import queries.AllVehiclesQuery
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import scala.concurrent.{ExecutionContext, Future}
-import scala.util.Try
+import scala.util.{Success, Try}
 
 @ImplementedBy(classOf[UserDataServiceImpl])
 trait UserDataService {
 
   def retrieveAndStoreDraftNotification(draftId: DraftId, userAnswers: UserAnswers, userContext: UserContext)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[GetDraftNotificationError, UserAnswers]]
+
+  // clears the session, keeps the draft id and the agent's client, then stores the draft from FormP
+  def clearAndReloadDraftNotification(userId: String, draftId: DraftId, userContext: UserContext)(implicit
     hc: HeaderCarrier
   ): Future[Either[GetDraftNotificationError, UserAnswers]]
 
@@ -70,6 +75,23 @@ class UserDataServiceImpl @Inject() (
     backendConnector.getDraftNotification(draftId).flatMap {
       case Left(e)      => Future.successful(Left(e))
       case Right(draft) => storeDraftNotification(draft, userAnswers, userContext).map(Right(_))
+    }
+
+  def clearAndReloadDraftNotification(userId: String, draftId: DraftId, userContext: UserContext)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[GetDraftNotificationError, UserAnswers]] =
+    backendConnector.getDraftNotification(draftId).flatMap {
+      case Left(e)      => Future.successful(Left(e))
+      case Right(draft) =>
+        for {
+          clearedAnswers <- Future.fromTry(
+                              userContext.selectedClient.fold(Success(UserAnswers(userId)): Try[UserAnswers])(
+                                UserAnswers(userId).set(AgentSelectedClientPage, _)
+                              )
+                            )
+          draftRecord <- repository.startDraft(userId, clearedAnswers, draftId)
+          reloaded    <- storeDraftNotification(draft, draftRecord, userContext)
+        } yield Right(reloaded)
     }
 
   def storeDraftNotification(draft: DraftNotification, userAnswers: UserAnswers, userContext: UserContext)(implicit

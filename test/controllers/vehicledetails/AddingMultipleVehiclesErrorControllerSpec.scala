@@ -24,11 +24,12 @@ import models.*
 import pages.{AgentSelectedClientPage, DraftIdPage}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
-import pages.sections.vehicledetails.{AddVehicleDetailsHeavyCommercialPage, AddVehicleTypePage}
+import pages.sections.vehicledetails.{AddVehicleDetailsHeavyCommercialPage, AddVehicleTypePage, VehicleIdentificationNumberPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
+import play.api.mvc.Call
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{AllImportsQuery, AllSuppliersQuery, AllVehiclesQuery}
@@ -43,11 +44,18 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
   lazy val supplierRoute =
     vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber).url
   lazy val importRoute = vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(testDraftId, importNumber, vehicleNumber).url
+  lazy val halfAddedSupplierRoute =
+    vehicledetails.routes.AddingMultipleVehiclesErrorController.supplierOnPageLoad(testDraftId, SupplierNumber(2), halfAddedVehicle).url
+  lazy val halfAddedImportRoute =
+    vehicledetails.routes.AddingMultipleVehiclesErrorController.importOnPageLoad(testDraftId, ImportNumber(2), halfAddedVehicle).url
 
-  private def withVehicleDetails(answers: UserAnswers): UserAnswers =
+  private def withVehicleDetails(answers: UserAnswers, number: VehicleNumber = vehicleNumber): UserAnswers =
     answers
-      .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Hcv)
-      .unsafeSet(AddVehicleDetailsHeavyCommercialPage(vehicleNumber), AddVehicleDetailsHeavyCommercial("Make", "Model", "HcvType", "CabType"))
+      .unsafeSet(AddVehicleTypePage(number), AddVehicleType.Hcv)
+      .unsafeSet(AddVehicleDetailsHeavyCommercialPage(number), AddVehicleDetailsHeavyCommercial("Make", "Model", "HcvType", "CabType"))
+
+  private def withListedVehicle(answers: UserAnswers, number: VehicleNumber): UserAnswers =
+    withVehicleDetails(answers, number).unsafeSet(VehicleIdentificationNumberPage(number), s"1ABCD2E03FG45670${number.value}")
 
   val supplierAnswers: UserAnswers = withVehicleDetails(
     emptyUserAnswers
@@ -77,6 +85,38 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
       )
   )
 
+  private val halfAddedVehicle = VehicleNumber(3)
+
+  private val threeSupplierAnswers: UserAnswers = withVehicleDetails(
+    supplierAnswers
+      .unsafeSet(AllSuppliersQuery, (1 to 3).map(n => n.toString -> Json.obj("usePersonalDetailsAsSupplier" -> false)).toMap)
+      .unsafeSet(
+        AllVehiclesQuery,
+        Map(
+          "1" -> Json.obj("supplierNumber" -> 3),
+          "2" -> Json.obj("supplierNumber" -> 1),
+          "3" -> Json.obj("supplierNumber" -> 2),
+          "4" -> Json.obj("supplierNumber" -> 2)
+        )
+      ),
+    halfAddedVehicle
+  )
+
+  private val threeImportAnswers: UserAnswers = withVehicleDetails(
+    importAnswers
+      .unsafeSet(AllImportsQuery, (1 to 3).map(n => n.toString -> Json.obj("importEntryNumber" -> "123-456789A")).toMap)
+      .unsafeSet(
+        AllVehiclesQuery,
+        Map(
+          "1" -> Json.obj("importNumber" -> 3),
+          "2" -> Json.obj("importNumber" -> 1),
+          "3" -> Json.obj("importNumber" -> 2),
+          "4" -> Json.obj("importNumber" -> 2)
+        )
+      ),
+    halfAddedVehicle
+  )
+
   private def applicationFor(
     identifierAction: Class[? <: IdentifierAction],
     userAnswers: Option[UserAnswers]
@@ -100,6 +140,16 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
 
       status(result) mustEqual SEE_OTHER
       redirectLocation(result).value mustEqual routes.UnauthorisedController.onPageLoad().url
+    }
+
+  private def mustLinkTo(application: Application, url: String, reviewVehiclesCall: Call) =
+    running(application) {
+      val request = FakeRequest(GET, url)
+      val result  = route(application, request).value
+      val view    = application.injector.instanceOf[AddingMultipleVehiclesErrorView]
+
+      status(result) mustEqual OK
+      contentAsString(result) mustEqual view(testDraftId, reviewVehiclesCall)(request, messages(application)).toString
     }
 
   private val agentClient = AgentSelectedClient(vrn = "123456789", name = Some("Company 1 Ltd"))
@@ -200,6 +250,47 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
 
         mustBeUnauthorised(applicationFor(classOf[FakeVatTraderIdentifierAction], Some(withVehicleDetails(answers))), supplierRoute)
       }
+
+      "must link to the lowest numbered supplier with listed vehicles when the current supplier has none" in {
+        mustLinkTo(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(withListedVehicle(withListedVehicle(threeSupplierAnswers, VehicleNumber(1)), VehicleNumber(2)))
+          ),
+          halfAddedSupplierRoute,
+          vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(1))
+        )
+      }
+
+      "must skip a supplier whose vehicles have no VIN when choosing the supplier to link to" in {
+        mustLinkTo(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(withVehicleDetails(withListedVehicle(threeSupplierAnswers, VehicleNumber(1)), VehicleNumber(2)))
+          ),
+          halfAddedSupplierRoute,
+          vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(3))
+        )
+      }
+
+      "must link to the current supplier when it already has a listed vehicle" in {
+        mustLinkTo(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(withListedVehicle(withListedVehicle(threeSupplierAnswers, VehicleNumber(2)), VehicleNumber(4)))
+          ),
+          halfAddedSupplierRoute,
+          vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(2))
+        )
+      }
+
+      "must link to the current supplier when no supplier has a listed vehicle" in {
+        mustLinkTo(
+          applicationFor(classOf[FakeVatTraderIdentifierAction], Some(withVehicleDetails(threeSupplierAnswers, VehicleNumber(2)))),
+          halfAddedSupplierRoute,
+          vehicledetails.routes.VehiclesBoughtFromSupplierController.onPageLoad(testDraftId, SupplierNumber(2))
+        )
+      }
     }
 
     "import journey" - {
@@ -277,6 +368,47 @@ class AddingMultipleVehiclesErrorControllerSpec extends SpecBase {
         )
 
         mustBeUnauthorised(applicationFor(classOf[FakeVatTraderIdentifierAction], Some(withVehicleDetails(answers))), importRoute)
+      }
+
+      "must link to the lowest numbered import with listed vehicles when the current import has none" in {
+        mustLinkTo(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(withListedVehicle(withListedVehicle(threeImportAnswers, VehicleNumber(1)), VehicleNumber(2)))
+          ),
+          halfAddedImportRoute,
+          vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(1))
+        )
+      }
+
+      "must skip an import whose vehicles have no VIN when choosing the import to link to" in {
+        mustLinkTo(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(withVehicleDetails(withListedVehicle(threeImportAnswers, VehicleNumber(1)), VehicleNumber(2)))
+          ),
+          halfAddedImportRoute,
+          vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(3))
+        )
+      }
+
+      "must link to the current import when it already has a listed vehicle" in {
+        mustLinkTo(
+          applicationFor(
+            classOf[FakeVatTraderIdentifierAction],
+            Some(withListedVehicle(withListedVehicle(threeImportAnswers, VehicleNumber(2)), VehicleNumber(4)))
+          ),
+          halfAddedImportRoute,
+          vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(2))
+        )
+      }
+
+      "must link to the current import when no import has a listed vehicle" in {
+        mustLinkTo(
+          applicationFor(classOf[FakeVatTraderIdentifierAction], Some(withVehicleDetails(threeImportAnswers, VehicleNumber(2)))),
+          halfAddedImportRoute,
+          vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, ImportNumber(2))
+        )
       }
     }
   }
