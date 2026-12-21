@@ -17,6 +17,7 @@
 package navigation
 
 import controllers.*
+import controllers.utils.IsOneVehicleOrAmend
 import models.*
 import models.VehicleIdentificationNumbersMethod.*
 import pages.*
@@ -570,7 +571,9 @@ class Navigator @Inject() () {
     case page: VehicleIdentificationNumberPage =>
       (userAnswers, _) =>
         userAnswers.vehicleSupplierNumber(page.vehicleNumber) match {
-          case Some(supplierNumber) if userAnswers.get(VehicleRegistrationNumberKnownPage(page.vehicleNumber)).isEmpty =>
+          case Some(supplierNumber)
+              if IsOneVehicleOrAmend(userAnswers, page.vehicleNumber) &&
+                userAnswers.get(VehicleRegistrationNumberKnownPage(page.vehicleNumber)).isEmpty =>
             vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(draftId, supplierNumber, page.vehicleNumber, CheckMode)
           case _ => confirmAdditionalVehicleDetailsRoute(userAnswers, page.vehicleNumber)
         }

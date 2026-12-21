@@ -173,7 +173,11 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
 
       "must save 'one vehicle' to the session and redirect, without calling the backend" in {
         val repository = stubSessionRepository
-        val app        = application(Some(supplierBase), repository)
+        val ans        = supplierBase
+          .unsafeSet(VehicleIdentificationNumberPage(v), "VinToKeep123")
+          .unsafeSet(VehicleRegistrationNumberKnownPage(v), true)
+          .unsafeSet(VehicleRegistrationNumberPage(v), "AB12CDE")
+        val app = application(Some(ans), repository)
 
         running(app) {
           val request = FakeRequest(POST, supplierRoute).withFormUrlEncodedBody("oneMultiVehicle" -> "one")
@@ -187,13 +191,19 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           val captor = ArgumentCaptor.forClass(classOf[UserAnswers])
           verify(repository).set(captor.capture())
           captor.getValue.get(NumberOfVehiclesPage(v)) mustEqual Some(NumberOfVehicles(OneMultiVehicle.One, None))
+          captor.getValue.get(VehicleIdentificationNumberPage(v)) mustEqual Some("VinToKeep123")
+          captor.getValue.get(VehicleRegistrationNumberKnownPage(v)) mustEqual Some(true)
+          captor.getValue.get(VehicleRegistrationNumberPage(v)) mustEqual Some("AB12CDE")
         }
       }
 
-      "must save 'more than one vehicle' with the given count to the session, clear VehicleIdentificationNumber and redirect" in {
+      "must save 'more than one vehicle' with the given count to the session, clear the VIN and registration number and redirect" in {
         val repository = stubSessionRepository
-        val ans        = supplierBase.unsafeSet(VehicleIdentificationNumberPage(v), "VinToClear123")
-        val app        = application(Some(ans), repository)
+        val ans        = supplierBase
+          .unsafeSet(VehicleIdentificationNumberPage(v), "VinToClear123")
+          .unsafeSet(VehicleRegistrationNumberKnownPage(v), true)
+          .unsafeSet(VehicleRegistrationNumberPage(v), "AB12CDE")
+        val app = application(Some(ans), repository)
 
         running(app) {
           val request =
@@ -209,6 +219,8 @@ class NumberOfVehiclesControllerSpec extends SpecBase with MockitoSugar {
           verify(repository).set(captor.capture())
           captor.getValue.get(NumberOfVehiclesPage(v)) mustEqual Some(NumberOfVehicles(OneMultiVehicle.More, Some(5)))
           captor.getValue.get(VehicleIdentificationNumberPage(v)) mustEqual None
+          captor.getValue.get(VehicleRegistrationNumberKnownPage(v)) mustEqual None
+          captor.getValue.get(VehicleRegistrationNumberPage(v)) mustEqual None
         }
       }
 
