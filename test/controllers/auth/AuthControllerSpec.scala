@@ -155,4 +155,64 @@ class AuthControllerSpec extends SpecBase with MockitoSugar {
       }
     }
   }
+
+  "signOutOnTimeout" - {
+
+    "for an authenticated user, must clear user answers and redirect to sign out (timed out)" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      when(mockSessionRepository.clearAll(any())) thenReturn Future.successful(true)
+
+      val application =
+        applicationBuilder(None)
+          .overrides(
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuthConnector].toInstance(authedConnector)
+          )
+          .build()
+
+      running(application) {
+
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+        val request   = FakeRequest(GET, routes.AuthController.signOutOnTimeout().url)
+
+        val result = route(application, request).value
+
+        val encodedContinueUrl  = URLEncoder.encode(routes.SignedOutController.onTimeout().url, "UTF-8")
+        val expectedRedirectUrl = s"${appConfig.signOutUrl}?continue=$encodedContinueUrl"
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual expectedRedirectUrl
+        verify(mockSessionRepository, times(1)).clearAll(eqTo(userAnswersId))
+      }
+    }
+
+    "for an unauthenticated user, must redirect to sign out without clearing user answers" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+
+      val application =
+        applicationBuilder(None)
+          .overrides(
+            bind[SessionRepository].toInstance(mockSessionRepository),
+            bind[AuthConnector].toInstance(unauthedConnector)
+          )
+          .build()
+
+      running(application) {
+
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+        val request   = FakeRequest(GET, routes.AuthController.signOutOnTimeout().url)
+
+        val result = route(application, request).value
+
+        val encodedContinueUrl  = URLEncoder.encode(routes.SignedOutController.onTimeout().url, "UTF-8")
+        val expectedRedirectUrl = s"${appConfig.signOutUrl}?continue=$encodedContinueUrl"
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual expectedRedirectUrl
+        verify(mockSessionRepository, never).clearAll(any())
+      }
+    }
+  }
 }
