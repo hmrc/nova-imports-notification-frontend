@@ -2185,7 +2185,7 @@ numberOfVehicles.error.length = Nodwch rif rhwng 2 a 100
 # AVD10.2 - Add vehicle details 10.2 - Do you know the current vehicle registration number? #
 ####################################################################################
 vehicleRegistrationNumberKnown.title = A ydych yn gwybod beth yw rhif cofrestru presennol y cerbyd?
-vehicleRegistrationNumberKnown.caption = Ychwanegwch fanylion cerbyd
+vehicleRegistrationNumberKnown.caption = Ychwanegu manylion y cerbyd
 vehicleRegistrationNumberKnown.heading = A ydych yn gwybod beth yw rhif cofrestru presennol y cerbyd?
 vehicleRegistrationNumberKnown.error.required = Dewiswch ‘Iawn’ os ydych yn gwybod beth yw rhif cofrestru presennol y cerbyd
 
@@ -2334,7 +2334,7 @@ commodityCode.error.length = The commodity code must be between 4 and 10 charact
 # AVD10.1 - Add vehicle details 10.1 - Vehicle identification number               #
 ####################################################################################
 vehicleIdentificationNumber.title = Rhif adnabod y cerbyd
-vehicleIdentificationNumber.caption = Ychwanegwch fanylion cerbyd
+vehicleIdentificationNumber.caption = Ychwanegu manylion y cerbyd
 vehicleIdentificationNumber.heading.1 = Rhif adnabod y cerbyd
 vehicleIdentificationNumber.paragraph = Gelwir rhif adnabod y cerbyd (VIN) hefyd yn ‘rhif y siasi neu’r ffrâm’. Gall fod hyd at 17 o gymeriadau. Os yw’n cynnwys y canlynol:
 vehicleIdentificationNumber.list.1 = O neu Q, rhowch 0 (sero) yn eu lle
