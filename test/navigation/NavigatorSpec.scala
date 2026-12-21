@@ -21,7 +21,7 @@ import controllers.*
 import models.*
 import pages.*
 import pages.sections.initialquestions.*
-import pages.sections.introduction.NotDeregisteredPage
+import pages.sections.introduction.{AmendSubmittedNotificationPage, NotDeregisteredPage}
 import pages.sections.notifierdetails.*
 import pages.sections.purchaseraddress.IsPurchaserAddressInTheUkPage
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
@@ -2194,12 +2194,26 @@ class NavigatorSpec extends SpecBase {
         }
 
         "must go from VehicleIdentificationNumberPage AVD10.1 to AVD10.2 (supplier) when AVD10.2 has not been answered" in {
-          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, supplierVehicle, NovaUserType.VatRegisteredOrganisation) mustBe
+          val ua = supplierVehicle.unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.One, None))
+          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
+            vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, SupplierNumber(1), v, CheckMode)
+        }
+
+        "must go from VehicleIdentificationNumberPage AVD10.1 to C-AVD3.0 (supplier) when the vehicle is not a single vehicle" in {
+          val ua = supplierVehicle.unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.More, Some(2)))
+          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe supplierConfirm3
+        }
+
+        "must go from VehicleIdentificationNumberPage AVD10.1 to AVD10.2 (supplier) in an amend when AVD10.2 has not been answered" in {
+          val ua = supplierVehicle.unsafeSet(AmendSubmittedNotificationPage, true)
+          navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe
             vehicledetails.routes.VehicleRegistrationNumberKnownController.onPageLoad(testDraftId, SupplierNumber(1), v, CheckMode)
         }
 
         "must go from VehicleIdentificationNumberPage AVD10.1 to C-AVD3.0 (supplier) when AVD10.2 has been answered" in {
-          val ua = supplierVehicle.unsafeSet(VehicleRegistrationNumberKnownPage(v), false)
+          val ua = supplierVehicle
+            .unsafeSet(NumberOfVehiclesPage(v), NumberOfVehicles(OneMultiVehicle.One, None))
+            .unsafeSet(VehicleRegistrationNumberKnownPage(v), false)
           navigator.nextPage(VehicleIdentificationNumberPage(v), CheckMode, ua, NovaUserType.VatRegisteredOrganisation) mustBe supplierConfirm3
         }
 
