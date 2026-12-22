@@ -1120,6 +1120,7 @@ addImportVehicleDetailsWithImports.inset.limit = You have added the maximum of 1
 ###############################################################################
 # TODO:
 vehiclesBoughtFromSupplier.title = Vehicles bought from this supplier
+vehiclesBoughtFromSupplier.pagination.title = Vehicles bought from this supplier (page {0} of {1})
 vehiclesBoughtFromSupplier.caption = Ychwanegu manylion y cerbyd
 vehiclesBoughtFromSupplier.heading = Cerbydau a brynwyd oddi wrth {0}
 # TODO:
@@ -1145,6 +1146,9 @@ vehiclesBoughtFromSupplier.action.edit = Edit
 vehiclesBoughtFromSupplier.action.edit.hidden = vehicle {0}
 vehiclesBoughtFromSupplier.action.delete = Delete
 vehiclesBoughtFromSupplier.action.delete.hidden = vehicle {0}
+vehiclesBoughtFromSupplier.action.continue = Parhau
+vehiclesBoughtFromSupplier.action.continue.hidden = vehicle {0}
+vehiclesBoughtFromSupplier.table.incomplete = Heb ei gwblhau
 vehiclesBoughtFromSupplier.heading.3 = Do you need to add another vehicle?
 vehiclesBoughtFromSupplier.error.required = Select yes if you need to add another vehicle
 vehiclesBoughtFromSupplier.inset.limit = You have added the maximum of 100 vehicles in one submission.
@@ -2137,6 +2141,9 @@ addVehicleByImportEntry.action.edit = Edit
 addVehicleByImportEntry.action.edit.hidden = vehicle {0}
 addVehicleByImportEntry.action.delete = Delete
 addVehicleByImportEntry.action.delete.hidden = vehicle {0}
+addVehicleByImportEntry.action.continue = Parhau
+addVehicleByImportEntry.action.continue.hidden = vehicle {0}
+addVehicleByImportEntry.table.incomplete = Heb ei gwblhau
 addVehicleByImportEntry.heading.3 = Do you need to add another vehicle?
 addVehicleByImportEntry.inset.limit = You have added the maximum of 100 vehicles in one submission.
 addVehicleByImportEntry.inset.limit2 = To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
@@ -2153,61 +2160,56 @@ dateOfFirstRegistrationKnown.error.required = Select yes if you know the date th
 ####################################################################################
 # Vehicle details inset                                                            #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-vehicleDetailsInset.label = Vehicle details:
+vehicleDetailsInset.label = Manylion y cerbyd:
 
 ####################################################################################
 # AVD9.0 - Add vehicle details 9.0 - Notification reference                        #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-notificationReference.title = Notification reference
-notificationReference.caption = Add vehicle details
-notificationReference.heading.1 = Notification reference
-notificationReference.paragraph = You must enter the reference for the vehicle notification you’ve already submitted. You can find this in the message we sent after you submitted.
-notificationReference.heading.2 = What is the notification reference?
-notificationReference.hint = It must be 13 characters long, starting with NOVA, followed by 2 digits for the year, the letter E and 6 numbers. For example, NOVA26E123456
-notificationReference.error.required = Enter the notification reference
-notificationReference.error.format = Enter the notification reference in the correct format
-notificationReference.error.length = The notification reference must be 13 characters long
+notificationReference.title = Cyfeirnod yr hysbysiad
+notificationReference.caption = Ychwanegu manylion y cerbyd
+notificationReference.heading.1 = Cyfeirnod yr hysbysiad
+notificationReference.paragraph = Mae’n rhaid i chi nodi’r cyfeirnod ar gyfer yr hysbysiad cerbyd rydych eisoes wedi’i gyflwyno. Gallwch ddod o hyd i hyn yn y neges a anfonwyd gennym ar ôl i chi gyflwyno.
+notificationReference.heading.2 = Beth yw cyfeirnod yr hysbysiad?
+notificationReference.hint = Mae’n rhaid iddo fod yn 13 o gymeriadau, gan ddechrau gyda ‘NOVA’, ac yna 2 ddigid ar gyfer y flwyddyn, y llythyren ‘E’ a 6 rhif. Er enghraifft, NOVA26E123456
+notificationReference.error.required = Nodwch gyfeirnod yr hysbysiad
+notificationReference.error.format = Nodwch gyfeirnod yr hysbysiad yn y fformat cywir
+notificationReference.error.length = Mae’n rhaid i gyfeirnod yr hysbysiad fod yn 13 o gymeriadau
 
 
 ####################################################################################
 # AVD10.0 - Add vehicle details 10.0 - One or multiple vehicles                   #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-numberOfVehicles.title = Number of vehicles
-numberOfVehicles.caption = Add vehicle details
-numberOfVehicles.heading.1 = Number of vehicles
-numberOfVehicles.heading.2 = How many vehicles is this notification for?
-numberOfVehicles.paragraph = If you need to notify for more than one vehicle with the same details, select ‘More than one vehicle’. This option is only available if you’ve not added vehicles to the notification.
-numberOfVehicles.radio.one = One vehicle
-numberOfVehicles.radio.many = More than one vehicle
-numberOfVehicles.label.count = Number of vehicles of the same type
-numberOfVehicles.error.required.selection = Select how many vehicles this notification is for
-numberOfVehicles.error.required.count = Number of vehicles of the same type cannot be blank
-numberOfVehicles.error.length = Enter a number between 2 and 100
+numberOfVehicles.title = Nifer y cerbydau
+numberOfVehicles.caption = Ychwanegu manylion y cerbyd
+numberOfVehicles.heading.1 = Nifer y cerbydau
+numberOfVehicles.heading.2 = Ar gyfer sawl cerbyd y mae’r hysbysiad hwn?
+numberOfVehicles.paragraph = Os oes angen i chi gyflwyno hysbysiad ar gyfer mwy nag un cerbyd sydd â’r un manylion, dewiswch ‘Mwy nag un cerbyd’. Dim ond os nad ydych wedi ychwanegu cerbydau at yr hysbysiad y mae’r opsiwn hwn ar gael.
+numberOfVehicles.radio.one = Un cerbyd
+numberOfVehicles.radio.many = Mwy nag un cerbyd
+numberOfVehicles.label.count = Nifer y cerbydau o’r un math
+numberOfVehicles.error.required.selection = Dewiswch ar gyfer sawl cerbyd y mae’r hysbysiad hwn
+numberOfVehicles.error.required.count = Ni all y blwch ar gyfer nifer y cerbydau o’r un math fod yn wag
+numberOfVehicles.error.length = Nodwch rif rhwng 2 a 100
 
 
 ####################################################################################
 # AVD10.2 - Add vehicle details 10.2 - Do you know the current vehicle registration number? #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-vehicleRegistrationNumberKnown.title = Do you know the current vehicle registration number?
-vehicleRegistrationNumberKnown.caption = Ychwanegwch fanylion cerbyd
-vehicleRegistrationNumberKnown.heading = Do you know the current vehicle registration number?
-vehicleRegistrationNumberKnown.error.required = Select yes if you know the current vehicle registration number
+vehicleRegistrationNumberKnown.title = A ydych yn gwybod beth yw rhif cofrestru presennol y cerbyd?
+vehicleRegistrationNumberKnown.caption = Ychwanegu manylion y cerbyd
+vehicleRegistrationNumberKnown.heading = A ydych yn gwybod beth yw rhif cofrestru presennol y cerbyd?
+vehicleRegistrationNumberKnown.error.required = Dewiswch ‘Iawn’ os ydych yn gwybod beth yw rhif cofrestru presennol y cerbyd
 
 ####################################################################################
 # AVD10.2a - Add vehicle details 10.2a - What is the current vehicle registration number? #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-vehicleRegistrationNumber.title = What is the current vehicle registration number?
-vehicleRegistrationNumber.caption = Ychwanegwch fanylion cerbyd
-vehicleRegistrationNumber.heading = What is the current vehicle registration number?
-vehicleRegistrationNumber.hint = For example, ABC12DE, BC12 DEF or 12-AB-34
-vehicleRegistrationNumber.error.required = Enter the current vehicle registration number
-vehicleRegistrationNumber.error.invalid = Enter the current vehicle registration number in the correct format
-vehicleRegistrationNumber.error.length = The current vehicle registration number must be 12 characters or less
+vehicleRegistrationNumber.title = Beth yw rhif cofrestru presennol y cerbyd?
+vehicleRegistrationNumber.caption = Ychwanegu manylion y cerbyd
+vehicleRegistrationNumber.heading = Beth yw rhif cofrestru presennol y cerbyd?
+vehicleRegistrationNumber.hint = Er enghraifft, ABC12DE, BC12 DEF neu 12-AB-34
+vehicleRegistrationNumber.error.required = Nodwch rif cofrestru presennol y cerbyd
+vehicleRegistrationNumber.error.invalid = Nodwch rif cofrestru presennol y cerbyd yn y fformat cywir
+vehicleRegistrationNumber.error.length = Mae’n rhaid i rif cofrestru presennol y cerbyd fod yn 12 o gymeriadau neu lai
 
 ####################################################################################
 # AVD10.3 - Date of arrival                                                        #
@@ -2342,19 +2344,18 @@ commodityCode.error.length = The commodity code must be between 4 and 10 charact
 ####################################################################################
 # AVD10.1 - Add vehicle details 10.1 - Vehicle identification number               #
 ####################################################################################
-# TODO: Welsh translations to be supplied by content team.
-vehicleIdentificationNumber.title = Vehicle identification number
-vehicleIdentificationNumber.caption = Ychwanegwch fanylion cerbyd
-vehicleIdentificationNumber.heading.1 = Vehicle identification number
-vehicleIdentificationNumber.paragraph = The vehicle identification number (VIN) is also known as the chassis or frame number. It can be up to 17 characters long. If it includes:
-vehicleIdentificationNumber.list.1 = O or Q, replace them with 0 (zero)
-vehicleIdentificationNumber.list.2 = I, replace it with 1 (one)
-vehicleIdentificationNumber.heading.2 = What is the vehicle identification number?
-vehicleIdentificationNumber.hint = For example, 1ABCD2E03FG456789
-vehicleIdentificationNumber.error.required = Enter the vehicle identification number
-vehicleIdentificationNumber.error.invalid = Enter the vehicle identification number in the correct format
-vehicleIdentificationNumber.error.length = The vehicle identification number must be 17 characters or less
-vehicleIdentificationNumber.error.duplicate = Enter a different vehicle identification number. You have already used this one for another vehicle in this submission
+vehicleIdentificationNumber.title = Rhif adnabod y cerbyd
+vehicleIdentificationNumber.caption = Ychwanegu manylion y cerbyd
+vehicleIdentificationNumber.heading.1 = Rhif adnabod y cerbyd
+vehicleIdentificationNumber.paragraph = Gelwir rhif adnabod y cerbyd (VIN) hefyd yn ‘rhif y siasi neu’r ffrâm’. Gall fod hyd at 17 o gymeriadau. Os yw’n cynnwys y canlynol:
+vehicleIdentificationNumber.list.1 = O neu Q, rhowch 0 (sero) yn eu lle
+vehicleIdentificationNumber.list.2 = I, rhowch 1 (un) yn ei le
+vehicleIdentificationNumber.heading.2 = Beth yw rhif adnabod y cerbyd?
+vehicleIdentificationNumber.hint = Er enghraifft, 1ABCD2E03FG456789
+vehicleIdentificationNumber.error.required = Nodwch rif adnabod y cerbyd
+vehicleIdentificationNumber.error.invalid = Nodwch rif adnabod y cerbyd yn y fformat cywir
+vehicleIdentificationNumber.error.length = Mae’n rhaid i rif adnabod y cerbyd fod yn 17 o gymeriadau neu lai
+vehicleIdentificationNumber.error.duplicate = Nodwch rif adnabod cerbyd gwahanol. Rydych eisoes wedi defnyddio’r rhif adnabod hwn ar gyfer cerbyd arall yn y cyflwyniad hwn
 
 ####################################################################################
 # AVD10.6 - Add vehicle details 10.6 - Left or right hand drive                    #
@@ -2523,5 +2524,6 @@ declaration.paragraph.1 = You must make a declaration before you submit the noti
 declaration.warning = If you’ve provided false or misleading information, HMRC may take action against you.
 declaration.paragraph.2 = I confirm that the information I have provided in this notification is correct and complete.
 declaration.confirmAndSubmit = Confirm and submit
+declaration.hidden.error.required = Gwall:
 declaration.error.required = Select the checkbox to declare before you confirm and submit the notification
 declaration.hidden.warning = Rhybudd

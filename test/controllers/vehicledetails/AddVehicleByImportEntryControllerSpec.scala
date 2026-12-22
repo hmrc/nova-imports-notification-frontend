@@ -21,7 +21,7 @@ import com.google.inject.name.Names
 import controllers.actions.*
 import controllers.{routes, vehicledetails}
 import forms.AdditionalVehicleFormProvider
-import models.{AddVehicleDetailsCar, AddVehicleType, AgentSelectedClient, DraftId, ImportNumber, NormalMode, NumberOfVehicles, OneMultiVehicle, UserAnswers, VehicleNumber, VehicleVinSummary}
+import models.{AddVehicleDetailsCar, AddVehicleType, AgentSelectedClient, CheckMode, DraftId, ImportNumber, NormalMode, NumberOfVehicles, OneMultiVehicle, UserAnswers, VehicleNumber, VehicleVinSummary}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -75,7 +75,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
       .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(vehicle)), vin)
 
   private def expectedRow(vehicle: Int, vin: String): VehicleVinSummary =
-    VehicleVinSummary(VehicleNumber(vehicle), vin, carDescription)
+    VehicleVinSummary(VehicleNumber(vehicle), Some(vin), carDescription)
 
   private val oneCarOnImport: UserAnswers =
     withOneCar(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1, "1ABCD2E03FG456789")
@@ -178,7 +178,16 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           val result  = route(application, request).value
 
           status(result) mustEqual OK
-          contentAsString(result) mustEqual listView(application, request, Nil, vehicleLimitReached = true)
+          val unfinished = (1 to 100).toList.map { n =>
+            VehicleVinSummary(
+              VehicleNumber(n),
+              None,
+              "",
+              Some(vehicledetails.routes.DateOfFirstRegistrationKnownController.onPageLoad(testDraftId, importNumber, VehicleNumber(n), CheckMode))
+            )
+          }
+
+          contentAsString(result) mustEqual listView(application, request, unfinished, vehicleLimitReached = true)
         }
       }
 
@@ -204,7 +213,9 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
             .unsafeSet(AllVehiclesQuery, rows.map(_.vehicleNumber.value.toString -> Json.obj("importNumber" -> 1)).toMap)
             .unsafeSet(NumberOfVehiclesPage(VehicleNumber(1)), NumberOfVehicles(OneMultiVehicle.More, Some(3)))
             .unsafeSet(ValidatedVinListPage, vins)
-        )((answers, row) => withCarDetails(answers, row.vehicleNumber.value).unsafeSet(VehicleIdentificationNumberPage(row.vehicleNumber), row.vin))
+        )((answers, row) =>
+          withCarDetails(answers, row.vehicleNumber.value).unsafeSet(VehicleIdentificationNumberPage(row.vehicleNumber), row.vin.value)
+        )
 
         val application = applicationBuilderWithVatTrader(userAnswers = Some(answers)).build()
 
@@ -248,7 +259,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must show the add vehicle page when the import's only vehicle has no VIN yet" in {
+      "must list the import's vehicle with no VIN yet as incomplete with a link back to C-AVD2.0" in {
 
         val answers =
           withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
@@ -260,8 +271,15 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
           val request = FakeRequest(GET, addVehicleByImportEntryRoute)
           val result  = route(application, request).value
 
+          val incomplete = VehicleVinSummary(
+            VehicleNumber(1),
+            None,
+            carDescription,
+            Some(vehicledetails.routes.ConfirmVehicleTypeDetailsController.importOnPageLoad(testDraftId, importNumber, VehicleNumber(1)))
+          )
+
           status(result) mustEqual OK
-          contentAsString(result) mustEqual listView(application, request, Nil)
+          contentAsString(result) mustEqual listView(application, request, List(incomplete))
         }
       }
 
@@ -501,7 +519,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
         }
       }
 
-      "must add a vehicle rather than ask the question when the import's vehicle has no VIN yet" in {
+      "must add another vehicle on Yes when the import's only vehicle has no VIN yet" in {
 
         val answers =
           withCarDetails(userAnswersWithGuardData.unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("importNumber" -> 1))), 1)
@@ -510,7 +528,7 @@ class AddVehicleByImportEntryControllerSpec extends SpecBase with MockitoSugar {
         val application = applicationForSubmit(answers, mockSessionRepository(answers))
 
         running(application) {
-          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute)).value
+          val result = route(application, FakeRequest(POST, addVehicleByImportEntryRoute).withFormUrlEncodedBody("value" -> "true")).value
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual

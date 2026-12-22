@@ -16,4 +16,7 @@
 
 package models
 
-final case class VehicleVinSummary(vehicleNumber: VehicleNumber, vin: String, description: String)
+import play.api.mvc.Call
+
+// a vehicle with no VIN is not finished yet, so it gets a link to carry on instead of edit
+final case class VehicleVinSummary(vehicleNumber: VehicleNumber, vin: Option[String], description: String, continueTo: Option[Call] = None)

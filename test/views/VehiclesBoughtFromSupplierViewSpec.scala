@@ -54,7 +54,7 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
   }
 
   private val testVinSummaries: Seq[VehicleVinSummary] =
-    Seq.tabulate(15)(i => VehicleVinSummary(VehicleNumber(i + 1), s"Vin ${i + 1}", "model make bodyType"))
+    Seq.tabulate(15)(i => VehicleVinSummary(VehicleNumber(i + 1), Some(s"Vin ${i + 1}"), "model make bodyType"))
   private def render(
     supplierName: Option[String] = None,
     vinSummarySeq: Seq[VehicleVinSummary] = Seq.empty,
@@ -205,14 +205,35 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
       html must include(s"""action="${routes.VehiclesBoughtFromSupplierController.onSubmit(testDraftId, SupplierNumber(1)).url}"""")
     }
 
-    "must set the page title" in {
-      render(None, testVinSummaries) must include("<title>Vehicles bought from this supplier - Notification of Vehicle Arrivals - GOV.UK")
+    "must show the page number in the title when there is more than one page" in {
+      render(None, testVinSummaries) must include(
+        "<title>Vehicles bought from this supplier (page 1 of 2) - Notification of Vehicle Arrivals - GOV.UK"
+      )
     }
 
     "must render the table title" in {
       val html = render(None, testVinSummaries).replaceAll("\\s+", " ")
 
       html must include(s"""<h2 class="govuk-heading-m">${msgs("vehiclesBoughtFromSupplier.heading.2")}</h2>""")
+    }
+
+    "must show a vehicle with no VIN as incomplete with Continue and Delete links" in {
+      val continueTo =
+        controllers.vehicledetails.routes.ConfirmVehicleTypeDetailsController.supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1))
+      val incomplete = VehicleVinSummary(VehicleNumber(1), None, "Ford Focus", Some(continueTo))
+      val html       = render(None, Seq(incomplete)).replaceAll("\\s+", " ")
+
+      val deleteLink =
+        controllers.vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1)).url
+
+      html must include("""<td class="govuk-table__cell" ><strong class="govuk-tag govuk-tag--blue">Incomplete</strong></td>""")
+      html must include(
+        s"""<a class="govuk-link" href="${continueTo.url}">Continue <span class="govuk-visually-hidden"> vehicle Ford Focus</span></a>"""
+      )
+      html must include(s"""<a class="govuk-link" href="$deleteLink">Delete <span class="govuk-visually-hidden"> vehicle Ford Focus</span></a>""")
+      html must not include controllers.vehicledetails.routes.ConfirmVehicleDetailsWithVinController
+        .supplierOnPageLoad(testDraftId, SupplierNumber(1), VehicleNumber(1))
+        .url
     }
 
     "must render the table and content" in {
@@ -226,20 +247,20 @@ class VehiclesBoughtFromSupplierViewSpec extends SpecBase with Matchers with Bef
 
       // Check the first 10 rows are present with links and hidden text for Edit and Delete buttons.
       testVinSummaries.take(10).foreach { vinSummary =>
-        html must include(s"""<td class="govuk-table__cell" >${vinSummary.vin}</td>""")
+        html must include(s"""<td class="govuk-table__cell" >${vinSummary.vin.value}</td>""")
         html must include(s"""<td class="govuk-table__cell" >${vinSummary.description}</td>""")
 
         val expectedEditLink = controllers.vehicledetails.routes.ConfirmVehicleDetailsWithVinController
           .supplierOnPageLoad(testDraftId, SupplierNumber(1), vinSummary.vehicleNumber)
           .url
-        val expectedEditHiddenText = msgs("vehiclesBoughtFromSupplier.action.edit.hidden").replace("{0}", vinSummary.vin)
+        val expectedEditHiddenText = msgs("vehiclesBoughtFromSupplier.action.edit.hidden").replace("{0}", vinSummary.vin.value)
         html must include(s"""<a class="govuk-link" href="$expectedEditLink">${msgs(
             "vehiclesBoughtFromSupplier.action.edit"
           )} <span class="govuk-visually-hidden"> $expectedEditHiddenText</span></a>""")
 
         val expectedDeleteLink =
           controllers.vehicledetails.routes.DeleteVehicleController.supplierOnPageLoad(testDraftId, SupplierNumber(1), vinSummary.vehicleNumber).url
-        val expectedDeleteHiddenText = msgs("vehiclesBoughtFromSupplier.action.delete.hidden").replace("{0}", vinSummary.vin)
+        val expectedDeleteHiddenText = msgs("vehiclesBoughtFromSupplier.action.delete.hidden").replace("{0}", vinSummary.vin.value)
         html must include(s"""<a class="govuk-link" href="$expectedDeleteLink">${msgs(
             "vehiclesBoughtFromSupplier.action.delete"
           )} <span class="govuk-visually-hidden"> $expectedDeleteHiddenText</span></a>""")

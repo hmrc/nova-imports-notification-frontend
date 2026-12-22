@@ -35,7 +35,7 @@ import pages.sections.purchaserdetails.PurchaserNamePage
 import pages.sections.submission.NotificationSubmittedPage
 import pages.sections.supplierdetails.{SupplierBusinessNamePage, SupplierBusinessOrIndividualPage, SupplierVatRegistrationNumberPage}
 import pages.sections.vehicledetails.{AddVehicleTypePage, ImportEntryDatePage, ImportEntryNumberPage}
-import pages.{AgentSelectedClientPage, DraftIdPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, SavedSectionsPage, VehiclesSectionStatusPage}
 import play.api.Application
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
@@ -45,6 +45,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{AllSuppliersQuery, AllVehiclesQuery}
 import repositories.SessionRepository
+import services.UserDataService
 import views.html.{NotificationDeclarationView, PageNotFoundView}
 
 import java.time.LocalDate
@@ -69,6 +70,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
   val completedAnswers: UserAnswers = emptyUserAnswers
     .unsafeSet(DraftIdPage, testDraftId)
     .unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
+    .unsafeSet(SavedSectionsPage, UserDataService.sectionsSavedFromTaskList)
     .unsafeSet(PhoneNumberPage, ContactNumbers(Some("0123456789"), None))
     .unsafeSet(EmailAddressPage, "test@example.com")
 
@@ -113,7 +115,6 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
   val agentWithClientAnswers: UserAnswers = supplierAnswers
     .unsafeSet(AgentSelectedClientPage, agentClient)
     .unsafeSet(AgentClientVehicleBusinessUsePage, true)
-    .unsafeSet(NotifierDetailsSavedPage, true)
 
   private def mockSessionRepository(userAnswers: UserAnswers = vatOrganisationAnswers): SessionRepository = {
     val repo = mock[SessionRepository]

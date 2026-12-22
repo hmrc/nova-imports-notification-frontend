@@ -18,13 +18,14 @@ package controllers
 
 import base.SpecBase
 import connectors.{NovaImportsBackendConnector, UpdateSectionError}
+import models.DraftNotification.SectionId
 import models.draftsections.{NotifierAddress, PurchaserAddress}
 import models.{Address, BusinessOrPrivateIndividual, CheckMode, Country, DraftId, NormalMode, PurchaserOrOnBehalf, SupplierNumber, UserAnswers}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{DraftIdPage, DraftVersionIdPage}
+import pages.{DraftIdPage, DraftVersionIdPage, SavedSectionsPage}
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import pages.sections.notifieraddress.{AddressJourneyIdPage, AddressPage}
 import pages.sections.purchaseraddress.{PurchaserAddressJourneyIdPage, PurchaserAddressPage}
@@ -140,6 +141,19 @@ class AddressChangedControllerSpec extends SpecBase with MockitoSugar {
         val body = ArgumentCaptor.forClass(classOf[JsObject])
         verify(backendConnector).updateDraftSection(eqTo(draftId), eqTo("notifier-address"), body.capture())(any[HeaderCarrier])
         body.getValue mustBe Json.toJson(NotifierAddress.fromAddress(address)).as[JsObject] + ("versionId", Json.toJson(0L))
+      }
+    }
+
+    "must mark your address as saved once it has been saved" in {
+      val sessionRepository = stubSessionRepository()
+      val application       = applicationWith(sessionRepository = sessionRepository)
+
+      running(application) {
+        route(application, FakeRequest(POST, onSubmitRoute)).value.futureValue
+
+        val answers = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(sessionRepository).setPage(answers.capture(), eqTo(DraftVersionIdPage), any())(any())
+        answers.getValue.get(SavedSectionsPage) mustBe Some(Set(SectionId.NotifierAddress))
       }
     }
 

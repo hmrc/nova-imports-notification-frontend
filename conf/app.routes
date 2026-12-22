@@ -23,6 +23,8 @@ GET         /notification/:draftId/create-vehicle-notification                  
 GET         /account/sign-out-survey                                                                                                                  controllers.auth.AuthController.signOut()
 GET         /account/sign-out                                                                                                                         controllers.auth.AuthController.signOutNoSurvey()
 GET         /account/signed-out                                                                                                                       controllers.auth.SignedOutController.onPageLoad()
+GET         /account/timeout-sign-out                                                                                                                 controllers.auth.AuthController.signOutOnTimeout()
+GET         /account/timed-out                                                                                                                        controllers.auth.SignedOutController.onTimeout()
 
 GET         /no-permission                                                                                                                            controllers.UnauthorisedController.onPageLoad()
 
@@ -251,7 +253,7 @@ POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/f
 GET         /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/first-registration-date-known/change                                   controllers.vehicledetails.DateOfFirstRegistrationKnownController.onPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode = CheckMode)
 POST        /notification/:draftId/import/:importNumber/vehicle/:vehicleNumber/first-registration-date-known/change                                   controllers.vehicledetails.DateOfFirstRegistrationKnownController.onSubmit(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, mode: Mode = CheckMode)
 
-GET         /notification/:draftId/supplier/:supplierNumber/vehicles-bought-from-supplier                                                             controllers.vehicledetails.VehiclesBoughtFromSupplierController.onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber)
+GET         /notification/:draftId/supplier/:supplierNumber/vehicles-bought-from-supplier                                                             controllers.vehicledetails.VehiclesBoughtFromSupplierController.onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, page: Int ?= 1)
 POST        /notification/:draftId/supplier/:supplierNumber/vehicles-bought-from-supplier                                                             controllers.vehicledetails.VehiclesBoughtFromSupplierController.onSubmit(draftId: DraftId, supplierNumber: SupplierNumber)
 
 GET         /notification/:draftId/supplier/:supplierNumber/vehicle/:vehicleNumber/vehicle-dates                                                      controllers.vehicledetails.VehicleDatesController.onPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, mode: Mode = NormalMode)
