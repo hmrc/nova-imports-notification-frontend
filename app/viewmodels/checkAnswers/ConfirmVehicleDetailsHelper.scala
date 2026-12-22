@@ -199,7 +199,7 @@ object ConfirmVehicleDetailsHelper {
     messages: Messages
   ): Option[SummaryListRow] =
     answers.get(CountryOfFirstRegistrationPage(vehicleNumber)).map { code =>
-      val name = countries.find(_.code == code).flatMap(_.name).getOrElse(code)
+      val name = messages.translate(s"country.$code", Nil).orElse(countries.find(_.code == code).flatMap(_.name)).getOrElse(code)
       row("countryOfFirstRegistration", textValue(name), change)
     }
 

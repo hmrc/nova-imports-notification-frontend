@@ -115,23 +115,23 @@ class CountryOfFirstRegistrationViewSpec extends SpecBase with Matchers with Bef
       options.asScala.drop(1).map(_.text).toList mustEqual List("Germany", "France")
     }
 
-    "must render the listed name rather than the translated country name" in {
+    "must render the translated country name in preference to the listed name" in {
       val document = Jsoup.parse(render(countries = List(Country("CZ", "Czech Republic"))))
 
-      document.select("#value option[value=CZ]").text mustEqual "Czech Republic"
+      document.select("#value option[value=CZ]").text mustEqual "Czechia"
     }
 
-    "must render every entry that shares a code" in {
+    "must render every entry that shares a code using the shared translation" in {
       val vaticanEntries = List(Country("VA", "Holy See (Vatican City State)"), Country("VA", "Vatican City State"))
       val options        = Jsoup.parse(render(countries = vaticanEntries)).select("#value option[value=VA]")
 
-      options.asScala.map(_.text).toList mustEqual List("Holy See (Vatican City State)", "Vatican City State")
+      options.asScala.map(_.text).toList mustEqual List("Vatican City State", "Vatican City State")
     }
 
-    "must fall back to the code when a country has no name" in {
-      val document = Jsoup.parse(render(countries = List(Country("FR", None))))
+    "must fall back to the code when a country has no name and no translation" in {
+      val document = Jsoup.parse(render(countries = List(Country("ZZ", None))))
 
-      document.select("#value option[value=FR]").text mustEqual "FR"
+      document.select("#value option[value=ZZ]").text mustEqual "ZZ"
     }
 
     "must render the bundled list in file order with a blank first option" in {
@@ -143,7 +143,7 @@ class CountryOfFirstRegistrationViewSpec extends SpecBase with Matchers with Bef
         "AX" -> "Aland Islands",
         "AL" -> "Albania"
       )
-      options.select("[value=CZ]").text mustEqual "Czech Republic"
+      options.select("[value=CZ]").text mustEqual "Czechia"
     }
 
     "must render a back link" in {
