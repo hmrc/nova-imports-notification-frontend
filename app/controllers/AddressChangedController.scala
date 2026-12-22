@@ -100,13 +100,15 @@ class AddressChangedController @Inject() (
         (request.userAnswers.get(binding.addressPage), request.userAnswers.get(DraftIdPage)) match {
           case (Some(address), Some(draftId)) =>
             val body = binding.payload(address) + ("versionId", Json.toJson(versionId))
-            backendConnector.updateDraftSection(draftId, binding.sectionId, body).map {
+            backendConnector.updateDraftSection(draftId, binding.sectionId, body).flatMap {
               case Right(vId) =>
-                sessionRepository.setPage(request.userAnswers, DraftVersionIdPage, vId)
-                Redirect(binding.onComplete(request))
+                for {
+                  saved <- Future.fromTry(binding.markSaved(request.userAnswers))
+                  _     <- sessionRepository.setPage(saved, DraftVersionIdPage, vId)
+                } yield Redirect(binding.onComplete(request))
               case Left(error) =>
                 logger.warn(s"Failed to update ${binding.sectionId} section for draftId ${draftId.value}: $error")
-                Redirect(routes.JourneyRecoveryController.onPageLoad())
+                Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
             }
           case _ =>
             logger.warn(s"Missing ${binding.addressPage} or DraftIdPage when submitting the address-changed page")

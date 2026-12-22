@@ -1120,6 +1120,7 @@ addImportVehicleDetailsWithImports.inset.limit = You have added the maximum of 1
 ###############################################################################
 # TODO:
 vehiclesBoughtFromSupplier.title = Vehicles bought from this supplier
+vehiclesBoughtFromSupplier.pagination.title = Vehicles bought from this supplier (page {0} of {1})
 vehiclesBoughtFromSupplier.caption = Ychwanegu manylion y cerbyd
 vehiclesBoughtFromSupplier.heading = Cerbydau a brynwyd oddi wrth {0}
 # TODO:
@@ -1145,6 +1146,9 @@ vehiclesBoughtFromSupplier.action.edit = Edit
 vehiclesBoughtFromSupplier.action.edit.hidden = vehicle {0}
 vehiclesBoughtFromSupplier.action.delete = Delete
 vehiclesBoughtFromSupplier.action.delete.hidden = vehicle {0}
+vehiclesBoughtFromSupplier.action.continue = Parhau
+vehiclesBoughtFromSupplier.action.continue.hidden = vehicle {0}
+vehiclesBoughtFromSupplier.table.incomplete = Heb ei gwblhau
 vehiclesBoughtFromSupplier.heading.3 = Do you need to add another vehicle?
 vehiclesBoughtFromSupplier.error.required = Select yes if you need to add another vehicle
 vehiclesBoughtFromSupplier.inset.limit = You have added the maximum of 100 vehicles in one submission.
@@ -2133,6 +2137,9 @@ addVehicleByImportEntry.action.edit = Edit
 addVehicleByImportEntry.action.edit.hidden = vehicle {0}
 addVehicleByImportEntry.action.delete = Delete
 addVehicleByImportEntry.action.delete.hidden = vehicle {0}
+addVehicleByImportEntry.action.continue = Parhau
+addVehicleByImportEntry.action.continue.hidden = vehicle {0}
+addVehicleByImportEntry.table.incomplete = Heb ei gwblhau
 addVehicleByImportEntry.heading.3 = Do you need to add another vehicle?
 addVehicleByImportEntry.inset.limit = You have added the maximum of 100 vehicles in one submission.
 addVehicleByImportEntry.inset.limit2 = To add another vehicle, you must submit these notifications and then return to the home page to start a new one.
