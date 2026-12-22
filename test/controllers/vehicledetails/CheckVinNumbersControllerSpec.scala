@@ -270,6 +270,51 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must copy the unconfirmed changes from the session, not FormP, when the vehicle is being changed from C-AVD4.0" in {
+      val changedDetails = carDetails.copy(model = "Defender")
+      val answers        = supplierWithVins
+        .unsafeSet(ConfirmVehicleDetailsWithVinPage(v), true)
+        .unsafeSet(AddVehicleDetailsCarPage(v), changedDetails)
+        .unsafeSet(MileagePage(v), models.Mileage(models.MileageUnit.MILES, "12345"))
+      val connector  = successfulConnector(baseVehicleSections("supplier", 1, 1, additionalInformation = true))
+      val repository = stubSessionRepository(answers)
+      val app        = application(Some(answers), connector, repository)
+
+      running(app) {
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
+
+        status(result) mustEqual SEE_OTHER
+
+        val sectionsCaptor = ArgumentCaptor.forClass(classOf[Map[String, JsObject]])
+        verify(connector).replaceVehicleSections(eqTo(draftId), sectionsCaptor.capture(), any[Long])(using any[HeaderCarrier])
+        val sections = sectionsCaptor.getValue
+
+        Seq(1, 2).foreach { n =>
+          (sections(s"supplier/1/vehicle/$n/details") \ "model").as[String] mustEqual "Defender"
+          (sections(s"supplier/1/vehicle/$n/type") \ "fromSupplier").as[Boolean] mustEqual true
+          (sections(s"supplier/1/vehicle/$n/additional-information") \ "mileage").as[String] mustEqual "12345"
+        }
+        (sections("supplier/1/vehicle/2/additional-information") \ "vehicleIdNumber").as[String] mustEqual "VIN2"
+      }
+    }
+
+    "must copy what FormP holds when the vehicle is not being changed from C-AVD4.0" in {
+      val answers    = supplierWithVins.unsafeSet(AddVehicleDetailsCarPage(v), carDetails.copy(model = "Defender"))
+      val connector  = successfulConnector(baseVehicleSections("supplier", 1, 1, additionalInformation = false))
+      val repository = stubSessionRepository(answers)
+      val app        = application(Some(answers), connector, repository)
+
+      running(app) {
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.supplierOnSubmit(testDraftId, s, v).url)).value
+
+        status(result) mustEqual SEE_OTHER
+
+        val sectionsCaptor = ArgumentCaptor.forClass(classOf[Map[String, JsObject]])
+        verify(connector).replaceVehicleSections(eqTo(draftId), sectionsCaptor.capture(), any[Long])(using any[HeaderCarrier])
+        (sectionsCaptor.getValue.apply("supplier/1/vehicle/2/details") \ "model").as[String] mustEqual "Discovery 4"
+      }
+    }
+
     "must redirect to There is a problem when the base vehicle sections cannot be found" in {
       val connector  = successfulConnector(Map.empty)
       val repository = mock[SessionRepository]
@@ -369,6 +414,28 @@ class CheckVinNumbersControllerSpec extends SpecBase with MockitoSugar {
         (sectionsCaptor.getValue.apply("import/1/vehicle/1/additional-information") \ "oneOrMultipleVehicls").as[String] mustEqual "Multiple"
 
         redirectLocation(result).value mustEqual vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(testDraftId, i).url
+      }
+    }
+
+    "must copy the unconfirmed changes from the session when the import vehicle is being changed from C-AVD4.0" in {
+      val answers = importWithVins
+        .unsafeSet(ConfirmVehicleDetailsWithVinPage(v), true)
+        .unsafeSet(AddVehicleDetailsCarPage(v), carDetails.copy(model = "Defender"))
+      val connector  = successfulConnector(baseVehicleSections("import", 1, 1, additionalInformation = true))
+      val repository = stubSessionRepository(answers)
+      val app        = application(Some(answers), connector, repository)
+
+      running(app) {
+        val result = route(app, FakeRequest(POST, vehicledetails.routes.CheckVinNumbersController.importOnSubmit(testDraftId, i, v).url)).value
+
+        status(result) mustEqual SEE_OTHER
+
+        val sectionsCaptor = ArgumentCaptor.forClass(classOf[Map[String, JsObject]])
+        verify(connector).replaceVehicleSections(eqTo(draftId), sectionsCaptor.capture(), any[Long])(using any[HeaderCarrier])
+        val sections = sectionsCaptor.getValue
+        (sections("import/1/vehicle/2/details") \ "model").as[String] mustEqual "Defender"
+        (sections("import/1/vehicle/2/type") \ "fromSupplier").as[Boolean] mustEqual false
+        (sections("import/1/vehicle/2/additional-information") \ "confirmVehicleIdNumber").as[String] mustEqual "VIN2"
       }
     }
   }

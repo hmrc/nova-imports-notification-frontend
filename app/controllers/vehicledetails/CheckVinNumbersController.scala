@@ -23,7 +23,7 @@ import controllers.vehicledetails.UploadVinNumbersController.{importGuardPredica
 import models.requests.DataRequest
 import models.{AddVehicleType, DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
-import pages.sections.vehicledetails.{AddVehicleTypePage, NumberOfVehiclesPage}
+import pages.sections.vehicledetails.{AddVehicleTypePage, ConfirmVehicleDetailsWithVinPage, NumberOfVehiclesPage}
 import pages.{DraftIdPage, DraftVersionIdPage, ValidatedVinListPage}
 import play.api.Logging
 import play.api.i18n.Messages
@@ -131,7 +131,9 @@ class CheckVinNumbersController @Inject() (
       case (Some(draftId), Some(versionId), Some(vins), Some(numberOfVehicles)) =>
         connector.getDraftNotification(draftId).flatMap {
           case Right(notification) =>
-            baseVehicleSections(notification.sections, journey, groupNumber, vehicleNumber) match {
+            // a change made from C-AVD4.0 is only in the session until confirmed, so copy that rather than what FormP holds
+            editedBaseSections(request.userAnswers, journey, groupNumber, vehicleNumber)
+              .orElse(baseVehicleSections(notification.sections, journey, groupNumber, vehicleNumber)) match {
               case Some(base) =>
                 val multipleVehiclesSectionId = s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/multiple-vehicles"
                 val multipleVehiclesSection   =
@@ -211,6 +213,27 @@ object CheckVinNumbersController {
       val additional =
         sections.get(s"$journey/$groupNumber/vehicle/${vehicleNumber.value}/additional-information").flatMap(_.data).getOrElse(Json.obj())
       BaseVehicleSections(vehicleType, details, additional)
+    }
+
+  def editedBaseSections(answers: UserAnswers, journey: String, groupNumber: Int, vehicleNumber: VehicleNumber): Option[BaseVehicleSections] =
+    if (!answers.get(ConfirmVehicleDetailsWithVinPage(vehicleNumber)).contains(true)) None
+    else {
+      val typeAndAdditional = journey match {
+        case "supplier" =>
+          val supplierNumber = SupplierNumber(groupNumber)
+          ConfirmVehicleDetailsController
+            .supplierVehicleTypeSection(answers, supplierNumber, vehicleNumber)
+            .map(_ -> ConfirmAdditionalVehicleDetailsController.supplierFields(answers, supplierNumber, vehicleNumber))
+        case "import" =>
+          ConfirmVehicleDetailsController
+            .importVehicleTypeSection(answers, vehicleNumber)
+            .map(_ -> ConfirmAdditionalVehicleDetailsController.importFields(answers, vehicleNumber))
+        case _ => None
+      }
+      for {
+        (vehicleType, additional) <- typeAndAdditional
+        details                   <- ConfirmVehicleTypeDetailsController.vehicleDetailsSection(answers, vehicleNumber)
+      } yield BaseVehicleSections(vehicleType, details, additional)
     }
 
   def preserveOtherJourneySections(
