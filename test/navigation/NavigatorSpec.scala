@@ -2273,7 +2273,8 @@ class NavigatorSpec extends SpecBase {
 
         "must go from MileagePage AVD10.5 to C-AVD4.0 in check mode when edit mode is on" in {
           navigator.nextPage(MileagePage(vehicleNumber), CheckMode, supplierEditMode, NovaUserType.VatRegisteredOrganisation) mustBe
-            vehicledetails.routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber)
+            vehicledetails.routes.ConfirmVehicleDetailsWithVinController
+              .supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, changed = true)
         }
 
         "must go from MileagePage AVD10.5 to AVD10.6 in normal mode when edit mode is on" in {

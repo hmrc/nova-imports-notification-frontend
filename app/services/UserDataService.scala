@@ -60,6 +60,10 @@ trait UserDataService {
   ): Future[UserAnswers]
 
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus]
+
+  def reloadVehicle(draftId: DraftId, vehicleNumber: VehicleNumber, userAnswers: UserAnswers)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[GetDraftNotificationError, UserAnswers]]
 }
 
 @Singleton
@@ -116,6 +120,27 @@ class UserDataServiceImpl @Inject() (
       u14 <- storeDraftVersionId(draft, u13, repository)
     } yield u14
 
+  def reloadVehicle(draftId: DraftId, vehicleNumber: VehicleNumber, userAnswers: UserAnswers)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[GetDraftNotificationError, UserAnswers]] =
+    backendConnector.getDraftNotification(draftId).flatMap {
+      case Left(e)      => Future.successful(Left(e))
+      case Right(draft) =>
+        val vehicleSections = draft.sections.filter { case (sectionId, _) => sectionVehicleNumber(sectionId).contains(vehicleNumber) }
+
+        if (!vehicleSections.keys.exists(_.endsWith("/type"))) Future.successful(Right(userAnswers))
+        else {
+          val vehicleDraft = draft.copy(sections = vehicleSections)
+          for {
+            cleared  <- Future.fromTry(withoutVehicleAnswers(userAnswers, vehicleNumber))
+            a1       <- storeVehicleTypeAndDetailsPages(vehicleDraft, cleared, repository)
+            a2       <- storeVehicleAdditionalInformationPages(vehicleDraft, a1, repository)
+            reloaded <- Future.fromTry(draft.versionId.fold(Success(a2): Try[UserAnswers])(a2.set(DraftVersionIdPage, _)))
+            _        <- repository.set(reloaded)
+          } yield Right(reloaded)
+        }
+    }
+
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus] = {
     val statuses = userContext.userType match {
       case NovaUserType.VatRegisteredOrganisation                                   => orgWithEnrolments(userAnswers)
@@ -135,6 +160,26 @@ class UserDataServiceImpl @Inject() (
 }
 
 object UserDataService {
+
+  private val VehicleSectionRe = raw"(?:supplier|import)/\d+/vehicle/(\d+)/.+".r
+
+  private[services] def sectionVehicleNumber(sectionId: String): Option[VehicleNumber] =
+    sectionId match {
+      case VehicleSectionRe(vehicleNumber) => vehicleNumber.toIntOption.map(VehicleNumber(_))
+      case _                               => None
+    }
+
+  private[services] def withoutVehicleAnswers(answers: UserAnswers, vehicleNumber: VehicleNumber): Try[UserAnswers] = {
+    val vehicles = answers.get(AllVehiclesQuery).getOrElse(Map.empty)
+    val key      = vehicleNumber.value.toString
+    val owner    = vehicles.get(key).map { vehicle =>
+      JsObject(vehicle.fields.filter { case (field, _) =>
+        field == UserAnswers.VehicleSupplierNumberKey || field == UserAnswers.VehicleImportNumberKey
+      })
+    }
+
+    owner.fold(Success(answers): Try[UserAnswers])(o => answers.set(AllVehiclesQuery, vehicles + (key -> o)))
+  }
 
   def storeDraftVersionId(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
     ec: ExecutionContext

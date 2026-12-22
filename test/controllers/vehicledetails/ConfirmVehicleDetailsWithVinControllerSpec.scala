@@ -19,13 +19,13 @@ package controllers.vehicledetails
 import base.SpecBase
 import com.google.inject.name.Names
 import config.FrontendAppConfig
-import connectors.{NovaImportsBackendConnector, UpdateSectionError}
+import connectors.{GetDraftNotificationError, NovaImportsBackendConnector, UpdateSectionError}
 import controllers.actions.*
 import controllers.{routes, vehicledetails}
 import models.*
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.introduction.AmendSubmittedNotificationPage
@@ -39,6 +39,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import queries.{AllImportsQuery, AllSuppliersQuery, AllVehiclesQuery}
 import repositories.SessionRepository
+import services.UserDataService
 import uk.gov.hmrc.http.HeaderCarrier
 import viewmodels.checkAnswers.{ConfirmAdditionalVehicleDetailsHelper, ConfirmVehicleDetailsHelper, ConfirmVehicleTypeDetailsHelper}
 import views.html.ConfirmVehicleDetailsWithVinView
@@ -104,17 +105,27 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
     repo
   }
 
+  // by default the reload finds FormP holding exactly what the session holds
+  private def userDataServiceReloading(result: UserAnswers => Either[GetDraftNotificationError, UserAnswers] = Right(_)): UserDataService = {
+    val service = mock[UserDataService]
+    when(service.reloadVehicle(any(), any(), any())(any[HeaderCarrier]))
+      .thenAnswer(invocation => Future.successful(result(invocation.getArgument[UserAnswers](2))))
+    service
+  }
+
   private def applicationFor(
     identifierAction: Class[? <: IdentifierAction],
     userAnswers: Option[UserAnswers],
-    sessionRepository: SessionRepository = mockSessionRepository()
+    sessionRepository: SessionRepository = mockSessionRepository(),
+    userDataService: UserDataService = userDataServiceReloading()
   ): Application =
     new GuiceApplicationBuilder()
       .overrides(
         bind[DataRequiredAction].to[DataRequiredActionImpl],
         bind[IdentifierAction].qualifiedWith(Names.named("standard")).to(identifierAction),
         bind[DraftDataRetrieval].toInstance(new FakeDraftDataRetrieval(userAnswers)),
-        bind[SessionRepository].toInstance(sessionRepository)
+        bind[SessionRepository].toInstance(sessionRepository),
+        bind[UserDataService].toInstance(userDataService)
       )
       .build()
 
@@ -186,6 +197,58 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
 
         mustReturnOk(application, supplierRoute)
         verify(repository).setPage(any(), eqTo(ConfirmVehicleDetailsWithVinPage(vehicleNumber)), eqTo(true))(any())
+      }
+
+      "must reload the vehicle from FormP and show it, dropping changes not confirmed, for a GET without the changed flag" in {
+
+        val unconfirmed     = supplierAnswers.unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.MILES, "99999"))
+        val userDataService = userDataServiceReloading(_ => Right(supplierAnswers))
+        val application     = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(unconfirmed), userDataService = userDataService)
+
+        running(application) {
+          val result  = route(application, FakeRequest(GET, supplierRoute)).value
+          val content = contentAsString(result)
+
+          status(result) mustEqual OK
+          content must include("25000")
+          content must not include "99999"
+        }
+        verify(userDataService).reloadVehicle(eqTo(testDraftId), eqTo(vehicleNumber), eqTo(unconfirmed))(any[HeaderCarrier])
+      }
+
+      "must show the session, without reloading, for a GET returning from a change" in {
+
+        val changed         = supplierAnswers.unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.MILES, "99999"))
+        val userDataService = userDataServiceReloading()
+        val application     = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(changed), userDataService = userDataService)
+        val changedRoute    =
+          vehicledetails.routes.ConfirmVehicleDetailsWithVinController
+            .supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, changed = true)
+            .url
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, changedRoute)).value
+
+          status(result) mustEqual OK
+          contentAsString(result) must include("99999")
+        }
+        verify(userDataService, never()).reloadVehicle(any(), any(), any())(any[HeaderCarrier])
+      }
+
+      "must redirect a GET to Journey Recovery when the vehicle cannot be reloaded from FormP" in {
+
+        val application = applicationFor(
+          classOf[FakeVatTraderIdentifierAction],
+          Some(supplierAnswers),
+          userDataService = userDataServiceReloading(_ => Left(GetDraftNotificationError.NotFound))
+        )
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, supplierRoute)).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        }
       }
 
       "must show the vehicle's own VIN from the session for a GET" in {
@@ -287,6 +350,39 @@ class ConfirmVehicleDetailsWithVinControllerSpec extends SpecBase with MockitoSu
 
       "must return OK for a GET from a VAT organisation" in {
         mustReturnOk(applicationFor(classOf[FakeVatTraderIdentifierAction], Some(importAnswers)), importRoute)
+      }
+
+      "must reload the vehicle from FormP and show it for a GET without the changed flag" in {
+
+        val unconfirmed     = importAnswers.unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.KM, "99999"))
+        val userDataService = userDataServiceReloading(_ => Right(importAnswers))
+        val application     = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(unconfirmed), userDataService = userDataService)
+
+        running(application) {
+          val result  = route(application, FakeRequest(GET, importRoute)).value
+          val content = contentAsString(result)
+
+          status(result) mustEqual OK
+          content must include("1200")
+          content must not include "99999"
+        }
+      }
+
+      "must show the session, without reloading, for a GET returning from a change" in {
+
+        val changed         = importAnswers.unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.KM, "99999"))
+        val userDataService = userDataServiceReloading()
+        val application     = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(changed), userDataService = userDataService)
+        val changedRoute    =
+          vehicledetails.routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, changed = true).url
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, changedRoute)).value
+
+          status(result) mustEqual OK
+          contentAsString(result) must include("99999")
+        }
+        verify(userDataService, never()).reloadVehicle(any(), any(), any())(any[HeaderCarrier])
       }
 
       "must return OK for a GET from an agent" in {

@@ -66,9 +66,9 @@ object ConfirmVehicleDetailsWithVinJourney {
   private def confirmVehicleDetailsWithVinRoute(draftId: DraftId, answers: UserAnswers, vehicleNumber: VehicleNumber): Option[Call] =
     (answers.vehicleSupplierNumber(vehicleNumber), answers.vehicleImportNumber(vehicleNumber)) match {
       case (Some(supplierNumber), _) =>
-        Some(routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber))
+        Some(routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId, supplierNumber, vehicleNumber, changed = true))
       case (None, Some(importNumber)) =>
-        Some(routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId, importNumber, vehicleNumber))
+        Some(routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(draftId, importNumber, vehicleNumber, changed = true))
       case _ => None
     }
 
