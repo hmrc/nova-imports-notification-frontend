@@ -17,12 +17,12 @@
 package controllers.vehicledetails
 
 import config.FrontendAppConfig
-import connectors.NovaImportsBackendConnector
+import connectors.{GetDraftNotificationError, NovaImportsBackendConnector}
 import controllers.BaseController
 import controllers.actions.*
 import controllers.utils.IsDraftIdDefined
 import models.requests.DataRequest
-import models.{DraftId, ImportNumber, SupplierNumber, VehicleNumber}
+import models.{DraftId, ImportNumber, SupplierNumber, UserAnswers, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
 import pages.sections.vehicledetails.{ConfirmVehicleDetailsWithVinPage, VehicleIdentificationNumberPage}
 import pages.{DraftIdPage, DraftVersionIdPage}
@@ -30,7 +30,7 @@ import play.api.Logging
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents, Result}
 import repositories.SessionRepository
-import services.{ImportService, SupplierService, VehicleService}
+import services.{ImportService, SupplierService, UserDataService, VehicleService}
 import uk.gov.hmrc.govukfrontend.views.viewmodels.summarylist.SummaryList
 import viewmodels.checkAnswers.{ConfirmAdditionalVehicleDetailsHelper, ConfirmVehicleDetailsHelper, ConfirmVehicleTypeDetailsHelper}
 import views.html.ConfirmVehicleDetailsWithVinView
@@ -47,6 +47,7 @@ class ConfirmVehicleDetailsWithVinController @Inject() (
   supplierService: SupplierService,
   importService: ImportService,
   vehicleService: VehicleService,
+  userDataService: UserDataService,
   appConfig: FrontendAppConfig,
   view: ConfirmVehicleDetailsWithVinView
 )(implicit ec: ExecutionContext)
@@ -55,30 +56,39 @@ class ConfirmVehicleDetailsWithVinController @Inject() (
 
   import ConfirmVehicleDetailsWithVinController.*
 
-  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+  def supplierOnPageLoad(draftId: DraftId, supplierNumber: SupplierNumber, vehicleNumber: VehicleNumber, changed: Boolean): Action[AnyContent] =
     actions
       .authAndGetDraftDataWithUserTypeGuard(draftId, supplierGuardPredicate(supplierService, vehicleService, supplierNumber, vehicleNumber))
       .async { implicit request =>
         handlePageLoad(
+          draftId,
           vehicleNumber,
-          ConfirmVehicleDetailsHelper
-            .supplierSummaryList(draftId, request.userAnswers, supplierNumber, vehicleNumber, appConfig.countries, appConfig.currencies),
-          ConfirmVehicleTypeDetailsHelper.supplierSummaryList(draftId, request.userAnswers, supplierNumber, vehicleNumber),
-          ConfirmAdditionalVehicleDetailsHelper
-            .supplierSummaryList(draftId, request.userAnswers, supplierNumber, vehicleNumber, appConfig.currencies),
+          changed,
+          answers =>
+            (
+              ConfirmVehicleDetailsHelper
+                .supplierSummaryList(draftId, answers, supplierNumber, vehicleNumber, appConfig.countries, appConfig.currencies),
+              ConfirmVehicleTypeDetailsHelper.supplierSummaryList(draftId, answers, supplierNumber, vehicleNumber),
+              ConfirmAdditionalVehicleDetailsHelper.supplierSummaryList(draftId, answers, supplierNumber, vehicleNumber, appConfig.currencies)
+            ),
           routes.ConfirmVehicleDetailsWithVinController.supplierOnSubmit(draftId, supplierNumber, vehicleNumber)
         )
       }
 
-  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber): Action[AnyContent] =
+  def importOnPageLoad(draftId: DraftId, importNumber: ImportNumber, vehicleNumber: VehicleNumber, changed: Boolean): Action[AnyContent] =
     actions
       .authAndGetDraftDataWithUserTypeGuard(draftId, importGuardPredicate(importService, vehicleService, importNumber, vehicleNumber))
       .async { implicit request =>
         handlePageLoad(
+          draftId,
           vehicleNumber,
-          ConfirmVehicleDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.countries),
-          ConfirmVehicleTypeDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber),
-          ConfirmAdditionalVehicleDetailsHelper.importSummaryList(draftId, request.userAnswers, importNumber, vehicleNumber, appConfig.currencies),
+          changed,
+          answers =>
+            (
+              ConfirmVehicleDetailsHelper.importSummaryList(draftId, answers, importNumber, vehicleNumber, appConfig.countries),
+              ConfirmVehicleTypeDetailsHelper.importSummaryList(draftId, answers, importNumber, vehicleNumber),
+              ConfirmAdditionalVehicleDetailsHelper.importSummaryList(draftId, answers, importNumber, vehicleNumber, appConfig.currencies)
+            ),
           routes.ConfirmVehicleDetailsWithVinController.importOnSubmit(draftId, importNumber, vehicleNumber)
         )
       }
@@ -110,21 +120,37 @@ class ConfirmVehicleDetailsWithVinController @Inject() (
       }
 
   private def handlePageLoad(
+    draftId: DraftId,
     vehicleNumber: VehicleNumber,
-    vehicleDetails: SummaryList,
-    vehicleTypeDetails: SummaryList,
-    additionalVehicleDetails: SummaryList,
+    changed: Boolean,
+    summaryLists: UserAnswers => (SummaryList, SummaryList, SummaryList),
     submitCall: Call
-  )(implicit request: DataRequest[AnyContent]): Future[Result] =
-    request.userAnswers.get(VehicleIdentificationNumberPage(vehicleNumber)) match {
-      case None =>
-        Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+  )(implicit request: DataRequest[AnyContent]): Future[Result] = {
+    val journeyRecovery = Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
 
-      case Some(vin) =>
-        sessionRepository
-          .setPage(request.userAnswers, ConfirmVehicleDetailsWithVinPage(vehicleNumber), true)
-          .map(_ => Ok(view(vin, vehicleDetails, vehicleTypeDetails, additionalVehicleDetails, submitCall)))
+    // without the changed flag this is a fresh visit or a browser back, so drop any change the user did not confirm
+    val answersToShow: Future[Either[GetDraftNotificationError, UserAnswers]] =
+      if (changed) Future.successful(Right(request.userAnswers))
+      else userDataService.reloadVehicle(draftId, vehicleNumber, request.userAnswers)
+
+    answersToShow.flatMap {
+      case Left(error) =>
+        logger.warn(s"Failed to reload vehicle ${vehicleNumber.value} from FormP for draftId ${draftId.value}: $error")
+        Future.successful(journeyRecovery)
+
+      case Right(answers) =>
+        answers.get(VehicleIdentificationNumberPage(vehicleNumber)) match {
+          case None =>
+            Future.successful(journeyRecovery)
+
+          case Some(vin) =>
+            val (vehicleDetails, vehicleTypeDetails, additionalVehicleDetails) = summaryLists(answers)
+            sessionRepository
+              .setPage(answers, ConfirmVehicleDetailsWithVinPage(vehicleNumber), true)
+              .map(_ => Ok(view(vin, vehicleDetails, vehicleTypeDetails, additionalVehicleDetails, submitCall)))
+        }
     }
+  }
 
   private def handleSubmit(
     vehiclePath: String,

@@ -1450,4 +1450,85 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       verify(repo, never()).startDraft(any[String], any[UserAnswers], any[DraftId])
     }
   }
+
+  "UserDataService.reloadVehicle" - {
+
+    implicit val hc: HeaderCarrier = HeaderCarrier()
+
+    val supplierNumber = SupplierNumber(1)
+    val vehicleNumber  = VehicleNumber(1)
+    val vin            = "1ABCD2E03FG456789"
+
+    val savedVehicle = Map(
+      "supplier/1/vehicle/1/type" -> DraftNotificationSection(
+        Some(Json.obj("vehicleType" -> "CAR", "doYouHaveAPurchaseInvoice" -> false, "dateRoadUseKnown" -> false))
+      ),
+      "supplier/1/vehicle/1/details" -> DraftNotificationSection(
+        Some(Json.obj("make" -> "Ford", "model" -> "Focus", "derivative" -> "1.0", "trim" -> "ST", "bodyType" -> "Hatchback"))
+      ),
+      "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(
+        Some(Json.obj("vehicleIdNumber" -> vin, "mileage" -> "25000", "mileageUnits" -> "MILES"))
+      )
+    )
+
+    val motorcycle = AddVehicleDetailsMotorcycle("Honda", "GL1200", "1200i", "Gold Wing", "Tourer", "Touring", "Manual", "Petrol", "1200")
+
+    val unconfirmed = emptyUserAnswers
+      .unsafeSet(DraftVersionIdPage, 3L)
+      .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1), "2" -> Json.obj("supplierNumber" -> 1)))
+      .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Motorcycle)
+      .unsafeSet(AddVehicleDetailsMotorcyclePage(vehicleNumber), motorcycle)
+      .unsafeSet(VehicleIdentificationNumberPage(vehicleNumber), vin)
+      .unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.MILES, "99999"))
+      .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(2)), "2ABCD2E03FG456789")
+
+    def serviceReturning(repo: SessionRepository, draftResult: Either[GetDraftNotificationError, DraftNotification]): UserDataService = {
+      val connector = mock[NovaImportsBackendConnector]
+      when(connector.getDraftNotification(any())(using any[HeaderCarrier])).thenReturn(Future.successful(draftResult))
+      new UserDataServiceImpl(repo, connector)
+    }
+
+    "must replace the vehicle's answers with FormP's, dropping pages FormP does not have" in {
+      val draft  = draftWith(savedVehicle).copy(versionId = Some(5L))
+      val repo   = stubSessionRepository()
+      val result = serviceReturning(repo, Right(draft)).reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed).futureValue.value
+
+      result.get(AddVehicleTypePage(vehicleNumber)) mustBe Some(AddVehicleType.Car)
+      result.get(AddVehicleDetailsCarPage(vehicleNumber)) mustBe Some(AddVehicleDetailsCar("Ford", "Focus", "1.0", "ST", "Hatchback"))
+      result.get(AddVehicleDetailsMotorcyclePage(vehicleNumber)) mustBe None
+      result.get(MileagePage(vehicleNumber)) mustBe Some(Mileage(MileageUnit.MILES, "25000"))
+      result.get(VehicleIdentificationNumberPage(vehicleNumber)) mustBe Some(vin)
+      result.vehicleSupplierNumber(vehicleNumber) mustBe Some(supplierNumber)
+      result.get(DraftVersionIdPage) mustBe Some(5L)
+      verify(repo).set(result)
+    }
+
+    "must leave other vehicles unchanged" in {
+      val result = serviceReturning(stubSessionRepository(), Right(draftWith(savedVehicle)))
+        .reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed)
+        .futureValue
+        .value
+
+      result.get(VehicleIdentificationNumberPage(VehicleNumber(2))) mustBe Some("2ABCD2E03FG456789")
+    }
+
+    "must leave the session unchanged when FormP has no type section for the vehicle" in {
+      val repo   = stubSessionRepository()
+      val draft  = draftWith(savedVehicle.map { case (id, section) => id.replace("vehicle/1/", "vehicle/2/") -> section })
+      val result = serviceReturning(repo, Right(draft)).reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed).futureValue.value
+
+      result mustBe unconfirmed
+      verify(repo, never()).set(any())
+    }
+
+    "must return the error and leave the session unchanged when the draft is not found" in {
+      val repo   = stubSessionRepository()
+      val result = serviceReturning(repo, Left(GetDraftNotificationError.NotFound))
+        .reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed)
+        .futureValue
+
+      result.left.value mustBe GetDraftNotificationError.NotFound
+      verify(repo, never()).set(any())
+    }
+  }
 }
