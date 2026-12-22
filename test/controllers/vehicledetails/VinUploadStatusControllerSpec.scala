@@ -142,7 +142,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorQuarantineController
-          .onPageLoad(testDraftId, from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
+          .onPageLoad(testDraftId, `type` = "csv", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
           .url
       }
     }
@@ -158,7 +158,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorRejectedController
-          .onPageLoad(testDraftId, from = "vin", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
+          .onPageLoad(testDraftId, `type` = "csv", supplierNumber = Some(1), importNumber = None, vehicleNumber = Some(1))
           .url
       }
     }
@@ -251,7 +251,7 @@ class VinUploadStatusControllerSpec extends SpecBase with MockitoSugar {
 
         status(result) mustEqual SEE_OTHER
         redirectLocation(result).value mustEqual vehicledetails.routes.UploadSpreadsheetErrorQuarantineController
-          .onPageLoad(testDraftId, from = "vin", supplierNumber = None, importNumber = Some(1), vehicleNumber = Some(1))
+          .onPageLoad(testDraftId, `type` = "csv", supplierNumber = None, importNumber = Some(1), vehicleNumber = Some(1))
           .url
       }
     }

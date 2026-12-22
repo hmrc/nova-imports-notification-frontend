@@ -22,7 +22,10 @@ import controllers.utils.IsDraftIdDefined
 import models.requests.DataRequest
 import models.{DraftId, ImportNumber, SupplierNumber, VehicleNumber}
 import pages.sections.initialquestions.VehicleFromEuPage
+import play.api.i18n.Messages
 import play.api.mvc.{Action, AnyContent, Call, MessagesControllerComponents}
+import uk.gov.hmrc.govukfrontend.views.viewmodels.insettext.InsetText
+import viewmodels.VehicleDetailsInset
 import views.html.UploadSpreadsheetErrorRejectedView
 
 import javax.inject.Inject
@@ -37,19 +40,26 @@ class UploadSpreadsheetErrorRejectedController @Inject() (
 
   def onPageLoad(
     draftId: DraftId,
-    from: String = "spreadsheet",
+    `type`: String = "ods",
     supplierNumber: Option[Int] = None,
     importNumber: Option[Int] = None,
     vehicleNumber: Option[Int] = None
-  ): Action[AnyContent] = actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicateFor(from)) { implicit request =>
-    Ok(view(draftId, tryAgainUrlFor(draftId, from, supplierNumber, importNumber, vehicleNumber)))
+  ): Action[AnyContent] = actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicateFor(`type`)) { implicit request =>
+    Ok(
+      view(
+        draftId,
+        `type` == "ods",
+        tryAgainUrlFor(draftId, `type`, supplierNumber, importNumber, vehicleNumber),
+        vehicleDetails(`type`, vehicleNumber)
+      )
+    )
   }
 }
 
 object UploadSpreadsheetErrorRejectedController {
 
-  def guardPredicateFor(from: String)(request: DataRequest[?]): Boolean =
-    if (from == "vin") vinGuardPredicate(request) else spreadsheetGuardPredicate(request)
+  def guardPredicateFor(uploadType: String)(request: DataRequest[?]): Boolean =
+    if (uploadType == "csv") vinGuardPredicate(request) else spreadsheetGuardPredicate(request)
 
   private def spreadsheetGuardPredicate(request: DataRequest[?]): Boolean =
     IsDraftIdDefined(request.userAnswers) &&
@@ -60,9 +70,8 @@ object UploadSpreadsheetErrorRejectedController {
     IsDraftIdDefined(request.userAnswers) &&
       request.userAnswers.get(VehicleFromEuPage).isDefined
 
-  def tryAgainUrlFor(draftId: DraftId, from: String, supplierNumber: Option[Int], importNumber: Option[Int], vehicleNumber: Option[Int]): Call =
-    if (from != "vin") routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true)
-    else
+  def tryAgainUrlFor(draftId: DraftId, uploadType: String, supplierNumber: Option[Int], importNumber: Option[Int], vehicleNumber: Option[Int]): Call =
+    if (uploadType == "csv") { // Vin CSV upload
       (supplierNumber, importNumber, vehicleNumber) match {
         case (Some(s), _, Some(v)) =>
           routes.UploadVinNumbersController.supplierOnPageLoad(draftId, SupplierNumber(s), VehicleNumber(v), restart = true)
@@ -71,4 +80,14 @@ object UploadSpreadsheetErrorRejectedController {
         case _ =>
           controllers.routes.JourneyRecoveryController.onPageLoad()
       }
+    } else { // Spreadsheet ODS upload
+      routes.UploadVehicleSpreadsheetController.onPageLoad(draftId, restart = true)
+    }
+
+  def vehicleDetails(uploadType: String, vehicleNumber: Option[Int])(implicit request: DataRequest[?], messages: Messages): Option[InsetText] =
+    if (uploadType == "csv") {
+      vehicleNumber.flatMap(v => VehicleDetailsInset(request.userAnswers, VehicleNumber(v)))
+    } else {
+      None
+    }
 }

@@ -1342,7 +1342,9 @@ uploadSpreadsheetErrorQuarantine.buttonLabel = Llwytho i fyny eto
 uploadSpreadsheetErrorUnknown.title = Mae problem wrth lwytho’r ffeil hon i fyny
 uploadSpreadsheetErrorUnknown.heading = Mae problem wrth lwytho’r ffeil hon i fyny
 uploadSpreadsheetErrorUnknown.caption = Ychwanegu manylion y cerbyd
-uploadSpreadsheetErrorUnknown.paragraph = Nid oedd modd llwytho’r daenlen i fyny. Gallwch geisio uwchlwytho’r ffeil eto.
+uploadSpreadsheetErrorUnknown.paragraph.ods = Nid oedd modd llwytho’r daenlen i fyny. Gallwch geisio uwchlwytho’r ffeil eto.
+# TODO : update uploadSpreadsheetErrorUnknown.paragraph.csv Welsh translation
+uploadSpreadsheetErrorUnknown.paragraph.csv = Nid oedd modd llwytho’r daenlen i fyny. Gallwch geisio uwchlwytho’r ffeil eto.
 uploadSpreadsheetErrorUnknown.link = Dychwelyd i greu hysbysiad cerbyd
 uploadSpreadsheetErrorUnknown.buttonLabel = Rhowch gynnig arall arni
 
@@ -1353,7 +1355,9 @@ uploadSpreadsheetErrorUnknown.buttonLabel = Rhowch gynnig arall arni
 uploadSpreadsheetErrorRejected.title = Ni ellir derbyn y ffeil a ddewiswyd
 uploadSpreadsheetErrorRejected.heading = Ni ellir derbyn y ffeil a ddewiswyd
 uploadSpreadsheetErrorRejected.caption = Ychwanegu manylion y cerbyd
-uploadSpreadsheetErrorRejected.paragraph = Mae’n rhaid i chi gadw’r daenlen fel ffeil ODS a cheisio ei llwytho i fyny eto.
+uploadSpreadsheetErrorRejected.paragraph.ods = Mae’n rhaid i chi gadw’r daenlen fel ffeil ODS a cheisio ei llwytho i fyny eto.
+# TODO : update uploadSpreadsheetErrorRejected.paragraph.csv Welsh translation
+uploadSpreadsheetErrorRejected.paragraph.csv = Mae’n rhaid i chi gadw’r daenlen fel ffeil ODS a cheisio ei llwytho i fyny eto.
 uploadSpreadsheetErrorRejected.link = Dychwelyd i greu hysbysiad cerbyd
 uploadSpreadsheetErrorRejected.buttonLabel = Llwytho i fyny eto
 
