@@ -21,15 +21,17 @@ import com.google.inject.name.Names
 import connectors.{NovaImportsBackendConnector, UpdateSectionError}
 import controllers.actions.*
 import controllers.{purchaserdetails, routes}
+import models.DraftNotification.SectionId
 import models.{DraftId, NameDetails, UserAnswers}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{DraftIdPage, DraftVersionIdPage}
+import pages.{DraftIdPage, DraftVersionIdPage, SavedSectionsPage}
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
 import pages.sections.submission.CheckNotificationDetailsPage
 import play.api.Application
+import repositories.SessionRepository
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.JsObject
@@ -212,6 +214,23 @@ class PurchaserDetailsCheckYourAnswersControllerSpec extends SpecBase with Mocki
 
           status(result) mustEqual SEE_OTHER
           redirectLocation(result).value mustEqual routes.NotificationTaskListController.onPageLoad(testDraftId).url
+        }
+      }
+
+      "must mark the purchaser details as saved once they have been saved" in {
+        val connector = mock[NovaImportsBackendConnector]
+        when(connector.updateDraftSection(any(), any(), any())(any[HeaderCarrier]))
+          .thenReturn(Future.successful(Right(2L)))
+
+        given application: Application = applicationForSubmit(classOf[FakeIdentifierAction], Some(individualAnswers), connector)
+
+        running(application) {
+          given request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest(POST, purchaserDetailsCheckYourAnswersRoute)
+
+          status(route(application, request).value) mustEqual SEE_OTHER
+
+          val saved = application.injector.instanceOf[SessionRepository].get(individualAnswers.id).futureValue.value
+          saved.get(SavedSectionsPage) mustBe Some(Set(SectionId.PurchaserDetails))
         }
       }
 

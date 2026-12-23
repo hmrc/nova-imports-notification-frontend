@@ -29,7 +29,7 @@ import play.api.data.Form
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
 import play.twirl.api.Html
 import services.{ImportService, VehicleService}
-import viewmodels.{PageOf, Pager, VehicleDetailsInset}
+import viewmodels.{PageOf, Pager, VehicleDetailsInset, VehicleVinSummaries}
 import views.html.AddVehicleByImportEntryView
 
 import javax.inject.Inject
@@ -49,7 +49,7 @@ class AddVehicleByImportEntryController @Inject() (
 
   def onPageLoad(draftId: DraftId, importNumber: ImportNumber, page: Int): Action[AnyContent] =
     actions.authAndGetDraftDataWithUserTypeGuard(draftId, guardPredicate(importService, importNumber)) { implicit request =>
-      val vehicles = Pager.page(vehicleRows(vehicleService, request.userAnswers, importNumber), page)
+      val vehicles = Pager.page(vehicleSummaries(draftId, request.userAnswers, importNumber), page)
 
       if (vehicles.total > 0 && vehicles.items.isEmpty)
         Redirect(vehicledetails.routes.AddVehicleByImportEntryController.onPageLoad(draftId, importNumber, vehicles.totalPages))
@@ -62,7 +62,7 @@ class AddVehicleByImportEntryController @Inject() (
       if (vehicleService.limitReached(request.userAnswers)) {
         Future.successful(Redirect(vehicledetails.routes.AddImportVehicleDetailsController.onPageLoad(draftId, NormalMode)))
       } else {
-        val rows = vehicleRows(vehicleService, request.userAnswers, importNumber)
+        val rows = vehicleSummaries(draftId, request.userAnswers, importNumber)
 
         if (rows.isEmpty) addVehicleAndContinue(draftId, importNumber)
         else
@@ -95,6 +95,17 @@ class AddVehicleByImportEntryController @Inject() (
       .fold(Redirect(routes.JourneyRecoveryController.onPageLoad()))(importEntryNumber =>
         status(view(draftId, importEntryNumber, importNumber, form, vehicles, vehicleService.limitReached(request.userAnswers)))
       )
+
+  private def vehicleSummaries(draftId: DraftId, answers: UserAnswers, importNumber: ImportNumber)(implicit
+    request: DataRequest[?]
+  ): List[VehicleVinSummary] =
+    VehicleVinSummaries(
+      draftId,
+      answers,
+      vehicleService.inOrder(answers).collect {
+        case (vehicleNumber, _) if vehicleService.belongsToImport(answers, vehicleNumber, importNumber) => vehicleNumber
+      }
+    ).toList
 }
 
 object AddVehicleByImportEntryController {
@@ -107,6 +118,7 @@ object AddVehicleByImportEntryController {
       (request.userContext.isVatRegisteredOrganisation || request.userContext.isAgent) &&
       importService.numberHasValues(request.userAnswers, importNumber)
 
+  // vehicles that have been given a VIN, used by ERR5.0 to pick an import to review
   def vehicleRows(vehicleService: VehicleService, answers: UserAnswers, importNumber: ImportNumber): List[VehicleVinSummary] =
     vehicleService
       .inOrder(answers)
@@ -116,6 +128,6 @@ object AddVehicleByImportEntryController {
         for {
           details <- VehicleDetailsInset.details(answers, vehicleNumber)
           vin     <- answers.get(VehicleIdentificationNumberPage(vehicleNumber))
-        } yield VehicleVinSummary(vehicleNumber, vin, details.mkString(" "))
+        } yield VehicleVinSummary(vehicleNumber, Some(vin), details.mkString(" "))
       }
 }

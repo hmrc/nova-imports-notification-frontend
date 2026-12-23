@@ -27,25 +27,25 @@ import viewmodels.implicits.*
 
 object AddVehicleTypeSummary {
 
+  def label(vehicleType: AddVehicleType): String = vehicleType match {
+    case AddVehicleType.AgriculturalTractor => "addVehicleType.radio.tractor"
+    case AddVehicleType.Car                 => "addVehicleType.radio.car"
+    case AddVehicleType.ContractorsPlant    => "addVehicleType.radio.plant"
+    case AddVehicleType.Hcv                 => "addVehicleType.radio.hcv"
+    case AddVehicleType.Lcv                 => "addVehicleType.radio.lcv"
+    case AddVehicleType.Motorcycle          => "addVehicleType.radio.motorcycle"
+    case AddVehicleType.MotorCaravan        => "addVehicleType.radio.caravan"
+  }
+
   def row(draftId: DraftId, answers: UserAnswers, vehicleNumber: VehicleNumber)(implicit messages: Messages): Option[SummaryListRow] =
     for {
       answer <- answers.get(AddVehicleTypePage(vehicleNumber))
       change <- supplierOrImportChangeLink(draftId, answers, vehicleNumber)
     } yield {
 
-      val value = answer match {
-        case AddVehicleType.AgriculturalTractor => "addVehicleType.radio.tractor"
-        case AddVehicleType.Car                 => "addVehicleType.radio.car"
-        case AddVehicleType.ContractorsPlant    => "addVehicleType.radio.plant"
-        case AddVehicleType.Hcv                 => "addVehicleType.radio.hcv"
-        case AddVehicleType.Lcv                 => "addVehicleType.radio.lcv"
-        case AddVehicleType.Motorcycle          => "addVehicleType.radio.motorcycle"
-        case AddVehicleType.MotorCaravan        => "addVehicleType.radio.caravan"
-      }
-
       SummaryListRowViewModel(
         key = "addVehicleType.checkYourAnswersLabel",
-        value = ValueViewModel(value),
+        value = ValueViewModel(label(answer)),
         actions = Seq(
           ActionItemViewModel("site.change", change.url)
             .withVisuallyHiddenText(messages("addVehicleType.change.hidden"))

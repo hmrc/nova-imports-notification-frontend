@@ -54,9 +54,9 @@ class ConfirmVehicleDetailsWithVinJourneySpec extends SpecBase {
     .unsafeSet(AddVehicleDetailsCarPage(vehicleNumber), carDetails)
 
   private val supplierConfirmWithVin =
-    vehicledetails.routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber)
+    vehicledetails.routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(testDraftId, supplierNumber, vehicleNumber, changed = true)
   private val importConfirmWithVin =
-    vehicledetails.routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(testDraftId, importNumber, vehicleNumber)
+    vehicledetails.routes.ConfirmVehicleDetailsWithVinController.importOnPageLoad(testDraftId, importNumber, vehicleNumber, changed = true)
 
   "editModeRoute" - {
 

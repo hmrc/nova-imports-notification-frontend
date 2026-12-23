@@ -37,12 +37,22 @@
 @(draftId: DraftId, form: Form[_], vehicles: PageOf[VehicleVinSummary], urlForPage: Int => String, supplierName: Option[String], supplierNumber: SupplierNumber, personalTransportUnitUrl: String, vehicleLimitReached: Boolean)(implicit request: Request[?], messages: Messages)
 
 @actions(vehicle: VehicleVinSummary) = {
-    <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.edit")
-        <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.edit.hidden", vehicle.vin)</span></a>
+    @vehicle.continueTo match {
+        case Some(continueTo) => {
+            <a class="govuk-link" href="@continueTo.url">@messages("vehiclesBoughtFromSupplier.action.continue")
+                <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.continue.hidden", vehicle.description)</span></a>
+        }
+        case None => {
+            <a class="govuk-link" href="@routes.ConfirmVehicleDetailsWithVinController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.edit")
+                <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.edit.hidden", vehicle.vin.getOrElse(""))</span></a>
+        }
+    }
     <span class="table-link-separator" aria-hidden="true"> | </span>
     <a class="govuk-link" href="@routes.DeleteVehicleController.supplierOnPageLoad(draftId, supplierNumber, vehicle.vehicleNumber).url">@messages("vehiclesBoughtFromSupplier.action.delete")
-        <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.delete.hidden", vehicle.vin)</span></a>
+        <span class="govuk-visually-hidden"> @messages("vehiclesBoughtFromSupplier.action.delete.hidden", vehicle.vin.getOrElse(vehicle.description))</span></a>
 }
+
+@incompleteTag = {<strong class="govuk-tag govuk-tag--blue">@messages("vehiclesBoughtFromSupplier.table.incomplete")</strong>}
 
 @table(vehicles: PageOf[VehicleVinSummary]) = {
     <h2 class="govuk-heading-m">@messages("vehiclesBoughtFromSupplier.heading.2")</h2>
@@ -50,7 +60,7 @@
     @govukTable(Table(
         rows = vehicles.items.map { vehicle =>
             Seq(
-                TableRow(content = Text(vehicle.vin)),
+                TableRow(content = vehicle.vin.fold(HtmlContent(incompleteTag))(Text(_))),
                 TableRow(content = Text(vehicle.description)),
                 TableRow(content = HtmlContent(actions(vehicle)))
             )
@@ -68,7 +78,13 @@
     }
 }
 
-@layout(pageTitle = titleNoForm(messages("vehiclesBoughtFromSupplier.title")), fullWidth = true) {
+@layout(
+    pageTitle = titleNoForm(
+        if (vehicles.totalPages > 1) messages("vehiclesBoughtFromSupplier.pagination.title", vehicles.page, vehicles.totalPages)
+        else messages("vehiclesBoughtFromSupplier.title")
+    ),
+    fullWidth = true
+) {
 
     @if(form.errors.nonEmpty) {
         @govukErrorSummary(ErrorSummaryViewModel(form))

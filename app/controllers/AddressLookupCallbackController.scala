@@ -123,9 +123,9 @@ class AddressLookupCallbackController @Inject() (
           backendConnector.updateDraftSection(draftId, binding.sectionId, body).flatMap {
             case Right(versionId) =>
               for {
-                _      <- sessionRepository.setPage(userAnswers, DraftVersionIdPage, versionId)
-                result <- Future successful Redirect(binding.onComplete(request))
-              } yield result
+                saved <- Future.fromTry(binding.markSaved(userAnswers))
+                _     <- sessionRepository.setPage(saved, DraftVersionIdPage, versionId)
+              } yield Redirect(binding.onComplete(request))
             case Left(error) =>
               logger.warn(s"Failed to update ${binding.sectionId} section for draftId ${draftId.value}: $error")
               Future successful Redirect(routes.JourneyRecoveryController.onPageLoad())

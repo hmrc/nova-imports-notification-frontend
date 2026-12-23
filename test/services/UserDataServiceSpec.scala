@@ -26,7 +26,7 @@ import org.mockito.Mockito.{never, verify, when}
 import org.scalatest.EitherValues
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
-import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftIdPage, DraftVersionIdPage, SavedSectionsPage, VehiclesSectionStatusPage}
 import pages.sections.initialquestions.{BusinessOrPrivatePage, NotifyingAsPurchaserPage, VehicleBusinessUsePage}
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.notifieraddress.AddressPage
@@ -651,21 +651,66 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Incomplete)
     }
 
-    "must mark Completed when the first of several vehicle groups is complete, even if a later one is not" in {
+    "must mark Incomplete when one vehicle is complete but another has only been saved on C-AVD1.0" in {
       val draft = draftWith(
         Map(
           "supplier/1/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj())),
           "supplier/1/vehicle/1/details"                -> DraftNotificationSection(Some(Json.obj())),
           "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(Json.obj())),
-          "supplier/2/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj()))
+          "supplier/1/vehicle/2/details"                -> DraftNotificationSection(Some(Json.obj()))
         )
       )
       val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
 
-      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Completed)
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Incomplete)
     }
 
-    "must ignore non-vehicle sections such as supplier details or self-supply" in {
+    "must mark Incomplete when a new supplier has been saved without any vehicles" in {
+      val draft = draftWith(
+        Map(
+          "supplier/1/details"                          -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/details"                -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/2/details"                          -> DraftNotificationSection(Some(Json.obj()))
+        )
+      )
+      val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Incomplete)
+    }
+
+    "must mark Incomplete when a new self-supplying supplier has been saved without any vehicles" in {
+      val draft = draftWith(
+        Map(
+          "supplier/1/details"                          -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/details"                -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/2/self-supply"                      -> DraftNotificationSection(Some(Json.obj()))
+        )
+      )
+      val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Incomplete)
+    }
+
+    "must mark Incomplete when a new import has been saved without any vehicles" in {
+      val draft = draftWith(
+        Map(
+          "import/1/details"                          -> DraftNotificationSection(Some(Json.obj())),
+          "import/1/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj())),
+          "import/1/vehicle/1/details"                -> DraftNotificationSection(Some(Json.obj())),
+          "import/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(Json.obj())),
+          "import/2/details"                          -> DraftNotificationSection(Some(Json.obj()))
+        )
+      )
+      val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Incomplete)
+    }
+
+    "must mark Incomplete when only a supplier has been saved" in {
       val draft = draftWith(
         Map(
           "supplier/1/details"     -> DraftNotificationSection(Some(Json.obj())),
@@ -674,7 +719,109 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
       )
       val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
 
-      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.NotYetSaved)
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Incomplete)
+    }
+
+    "must mark Completed when every supplier has complete vehicles" in {
+      val draft = draftWith(
+        Map(
+          "supplier/1/details"                          -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/details"                -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/2/details"                          -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/2/vehicle/2/type"                   -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/2/vehicle/2/details"                -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/2/vehicle/2/additional-information" -> DraftNotificationSection(Some(Json.obj()))
+        )
+      )
+      val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Completed)
+    }
+
+    "must ignore deleted vehicle sections that have no data" in {
+      val draft = draftWith(
+        Map(
+          "supplier/1/details"                          -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/type"                   -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/details"                -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(Some(Json.obj())),
+          "supplier/1/vehicle/2/type"                   -> DraftNotificationSection(None),
+          "supplier/1/vehicle/2/details"                -> DraftNotificationSection(None)
+        )
+      )
+      val result = UserDataService.storeVehiclesSectionStatusPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(VehiclesSectionStatusPage) mustBe Some(SectionStatus.Completed)
+    }
+  }
+
+  "UserDataService.storeSavedSectionsPage" - {
+
+    "must store the task list sections that have data in the draft" in {
+      val draft = draftWith(
+        Map(
+          SectionId.NotifierDetails  -> DraftNotificationSection(Some(Json.obj())),
+          SectionId.NotifierAddress  -> DraftNotificationSection(None),
+          SectionId.InitialQuestions -> DraftNotificationSection(Some(Json.obj()))
+        )
+      )
+      val result = UserDataService.storeSavedSectionsPage(draft, emptyUserAnswers, stubSessionRepository()).futureValue
+
+      result.get(SavedSectionsPage) mustBe Some(Set(SectionId.NotifierDetails))
+    }
+
+    "must keep the sections already saved in this session" in {
+      val draft   = draftWith(Map(SectionId.NotifierDetails -> DraftNotificationSection(Some(Json.obj()))))
+      val answers = emptyUserAnswers.unsafeSet(SavedSectionsPage, Set(SectionId.PurchaserAddress))
+      val result  = UserDataService.storeSavedSectionsPage(draft, answers, stubSessionRepository()).futureValue
+
+      result.get(SavedSectionsPage) mustBe Some(Set(SectionId.PurchaserAddress, SectionId.NotifierDetails))
+    }
+  }
+
+  "UserDataService.determineAndUpdateStatus" - {
+
+    val service = new UserDataServiceImpl(stubSessionRepository(), mock[NovaImportsBackendConnector])
+
+    val userContext = UserContext(
+      userType = NovaUserType.PrivateIndividual,
+      selectedClient = None,
+      notDeregistered = true,
+      isAgentWithClientNoEnrolments = false,
+      agentHasVatAgentEnrolment = false,
+      isForBusinessUse = false
+    )
+
+    val answeredDetails = emptyUserAnswers
+      .unsafeSet(BusinessOrPrivatePage, BusinessOrPrivateIndividual.PrivateIndividual)
+      .unsafeSet(NameDetailsPage, NameDetails("Mr", "John", "Smith"))
+      .unsafeSet(PhoneNumberPage, ContactNumbers(Some("01234567890"), None))
+      .unsafeSet(EmailAddressPage, "john@example.com")
+
+    "must mark your details Incomplete when they are answered but not saved yet" in {
+      service.determineAndUpdateStatus(answeredDetails, userContext)(SectionId.NotifierDetails) mustBe SectionStatus.Incomplete
+    }
+
+    "must mark your details Completed once they have been saved" in {
+      val answers = answeredDetails.unsafeSet(SavedSectionsPage, Set(SectionId.NotifierDetails))
+      service.determineAndUpdateStatus(answers, userContext)(SectionId.NotifierDetails) mustBe SectionStatus.Completed
+    }
+
+    "must mark the purchaser sections Incomplete when they are answered but not saved yet" in {
+      val answers = emptyUserAnswers
+        .unsafeSet(PurchaserNamePage, NameDetails("Mr", "John", "Smith"))
+        .unsafeSet(PurchaserAddressPage, Address(lines = List("12 High Street"), postcode = None, country = Country("GB", "United Kingdom")))
+      val statuses = service.determineAndUpdateStatus(answers, userContext)
+
+      statuses(SectionId.PurchaserDetails) mustBe SectionStatus.Incomplete
+      statuses(SectionId.PurchaserAddress) mustBe SectionStatus.Incomplete
+    }
+
+    "must leave the vehicles status as stored" in {
+      val answers = emptyUserAnswers.unsafeSet(VehiclesSectionStatusPage, SectionStatus.Completed)
+      service.determineAndUpdateStatus(answers, userContext)(SectionId.Vehicles) mustBe SectionStatus.Completed
     }
   }
 
@@ -1301,6 +1448,87 @@ class UserDataServiceSpec extends SpecBase with MockitoSugar with ScalaFutures w
 
       result.left.value mustBe GetDraftNotificationError.NotFound
       verify(repo, never()).startDraft(any[String], any[UserAnswers], any[DraftId])
+    }
+  }
+
+  "UserDataService.reloadVehicle" - {
+
+    implicit val hc: HeaderCarrier = HeaderCarrier()
+
+    val supplierNumber = SupplierNumber(1)
+    val vehicleNumber  = VehicleNumber(1)
+    val vin            = "1ABCD2E03FG456789"
+
+    val savedVehicle = Map(
+      "supplier/1/vehicle/1/type" -> DraftNotificationSection(
+        Some(Json.obj("vehicleType" -> "CAR", "doYouHaveAPurchaseInvoice" -> false, "dateRoadUseKnown" -> false))
+      ),
+      "supplier/1/vehicle/1/details" -> DraftNotificationSection(
+        Some(Json.obj("make" -> "Ford", "model" -> "Focus", "derivative" -> "1.0", "trim" -> "ST", "bodyType" -> "Hatchback"))
+      ),
+      "supplier/1/vehicle/1/additional-information" -> DraftNotificationSection(
+        Some(Json.obj("vehicleIdNumber" -> vin, "mileage" -> "25000", "mileageUnits" -> "MILES"))
+      )
+    )
+
+    val motorcycle = AddVehicleDetailsMotorcycle("Honda", "GL1200", "1200i", "Gold Wing", "Tourer", "Touring", "Manual", "Petrol", "1200")
+
+    val unconfirmed = emptyUserAnswers
+      .unsafeSet(DraftVersionIdPage, 3L)
+      .unsafeSet(AllVehiclesQuery, Map("1" -> Json.obj("supplierNumber" -> 1), "2" -> Json.obj("supplierNumber" -> 1)))
+      .unsafeSet(AddVehicleTypePage(vehicleNumber), AddVehicleType.Motorcycle)
+      .unsafeSet(AddVehicleDetailsMotorcyclePage(vehicleNumber), motorcycle)
+      .unsafeSet(VehicleIdentificationNumberPage(vehicleNumber), vin)
+      .unsafeSet(MileagePage(vehicleNumber), Mileage(MileageUnit.MILES, "99999"))
+      .unsafeSet(VehicleIdentificationNumberPage(VehicleNumber(2)), "2ABCD2E03FG456789")
+
+    def serviceReturning(repo: SessionRepository, draftResult: Either[GetDraftNotificationError, DraftNotification]): UserDataService = {
+      val connector = mock[NovaImportsBackendConnector]
+      when(connector.getDraftNotification(any())(using any[HeaderCarrier])).thenReturn(Future.successful(draftResult))
+      new UserDataServiceImpl(repo, connector)
+    }
+
+    "must replace the vehicle's answers with FormP's, dropping pages FormP does not have" in {
+      val draft  = draftWith(savedVehicle).copy(versionId = Some(5L))
+      val repo   = stubSessionRepository()
+      val result = serviceReturning(repo, Right(draft)).reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed).futureValue.value
+
+      result.get(AddVehicleTypePage(vehicleNumber)) mustBe Some(AddVehicleType.Car)
+      result.get(AddVehicleDetailsCarPage(vehicleNumber)) mustBe Some(AddVehicleDetailsCar("Ford", "Focus", "1.0", "ST", "Hatchback"))
+      result.get(AddVehicleDetailsMotorcyclePage(vehicleNumber)) mustBe None
+      result.get(MileagePage(vehicleNumber)) mustBe Some(Mileage(MileageUnit.MILES, "25000"))
+      result.get(VehicleIdentificationNumberPage(vehicleNumber)) mustBe Some(vin)
+      result.vehicleSupplierNumber(vehicleNumber) mustBe Some(supplierNumber)
+      result.get(DraftVersionIdPage) mustBe Some(5L)
+      verify(repo).set(result)
+    }
+
+    "must leave other vehicles unchanged" in {
+      val result = serviceReturning(stubSessionRepository(), Right(draftWith(savedVehicle)))
+        .reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed)
+        .futureValue
+        .value
+
+      result.get(VehicleIdentificationNumberPage(VehicleNumber(2))) mustBe Some("2ABCD2E03FG456789")
+    }
+
+    "must leave the session unchanged when FormP has no type section for the vehicle" in {
+      val repo   = stubSessionRepository()
+      val draft  = draftWith(savedVehicle.map { case (id, section) => id.replace("vehicle/1/", "vehicle/2/") -> section })
+      val result = serviceReturning(repo, Right(draft)).reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed).futureValue.value
+
+      result mustBe unconfirmed
+      verify(repo, never()).set(any())
+    }
+
+    "must return the error and leave the session unchanged when the draft is not found" in {
+      val repo   = stubSessionRepository()
+      val result = serviceReturning(repo, Left(GetDraftNotificationError.NotFound))
+        .reloadVehicle(DraftId("1"), vehicleNumber, unconfirmed)
+        .futureValue
+
+      result.left.value mustBe GetDraftNotificationError.NotFound
+      verify(repo, never()).set(any())
     }
   }
 }

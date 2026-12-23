@@ -18,13 +18,14 @@ package controllers
 
 import base.SpecBase
 import connectors.{AddressLookupConnector, AddressLookupError, NovaImportsBackendConnector, UpdateSectionError}
+import models.DraftNotification.SectionId
 import models.draftsections.{NotifierAddress, PurchaserAddress}
 import models.{Address, BusinessOrPrivateIndividual, Country, DraftId, PurchaserOrOnBehalf, SupplierNumber, UserAnswers}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{never, verify, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.DraftIdPage
+import pages.{DraftIdPage, DraftVersionIdPage, SavedSectionsPage}
 import pages.sections.initialquestions.NotifyingAsPurchaserPage
 import pages.sections.notifieraddress.{AddressJourneyIdPage, AddressPage}
 import pages.sections.purchaseraddress.{PurchaserAddressJourneyIdPage, PurchaserAddressPage}
@@ -385,6 +386,37 @@ class AddressLookupCallbackControllerSpec extends SpecBase with MockitoSugar {
         val body = ArgumentCaptor.forClass(classOf[JsObject])
         verify(backendConnector).updateDraftSection(eqTo(draftId), eqTo("purchaser-address"), body.capture())(any[HeaderCarrier])
         body.getValue mustBe Json.toJson(PurchaserAddress.fromAddress(cleanAddress)).as[JsObject] + ("versionId", Json.toJson(0L))
+      }
+    }
+
+    "must mark the purchaser address as saved once it has been saved" in {
+      val sessionRepository = stubSessionRepository(purchaserAnswers)
+      val app               = applicationWith(userAnswers = Some(purchaserAnswers), sessionRepository = sessionRepository)
+
+      running(app) {
+        route(app, FakeRequest(GET, purchaserCallbackOk)).value.futureValue
+
+        val answers = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(sessionRepository).setPage(answers.capture(), eqTo(DraftVersionIdPage), any())(any())
+        answers.getValue.get(SavedSectionsPage) mustBe Some(Set(SectionId.PurchaserAddress))
+      }
+    }
+
+    "must keep a saved purchaser address marked as saved when a changed address is sent to the address-changed page" in {
+      val answers           = purchaserAnswers.unsafeSet(SavedSectionsPage, Set(SectionId.PurchaserAddress))
+      val sessionRepository = stubSessionRepository(answers)
+      val app               = applicationWith(
+        userAnswers = Some(answers),
+        alfConnector = stubAlfConnector(Right(dirtyAddress)),
+        sessionRepository = sessionRepository
+      )
+
+      running(app) {
+        route(app, FakeRequest(GET, purchaserCallbackOk)).value.futureValue
+
+        val stored = ArgumentCaptor.forClass(classOf[UserAnswers])
+        verify(sessionRepository).set(stored.capture())
+        stored.getValue.get(SavedSectionsPage) mustBe Some(Set(SectionId.PurchaserAddress))
       }
     }
 

@@ -28,7 +28,7 @@ import play.api.libs.json.*
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
 import services.UserDataService.*
-import pages.{AgentSelectedClientPage, DraftVersionIdPage, NotifierDetailsSavedPage, VehiclesSectionStatusPage}
+import pages.{AgentSelectedClientPage, DraftVersionIdPage, SavedSectionsPage, VehiclesSectionStatusPage}
 import pages.sections.notifierdetails.{BusinessNamePage, EmailAddressPage, NameDetailsPage, PhoneNumberPage}
 import pages.sections.purchaserdetails.{PurchaserBusinessNamePage, PurchaserNamePage}
 import pages.sections.purchaseraddress.{IsPurchaserAddressInTheUkPage, PurchaserAddressPage}
@@ -60,6 +60,10 @@ trait UserDataService {
   ): Future[UserAnswers]
 
   def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus]
+
+  def reloadVehicle(draftId: DraftId, vehicleNumber: VehicleNumber, userAnswers: UserAnswers)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[GetDraftNotificationError, UserAnswers]]
 }
 
 @Singleton
@@ -111,22 +115,71 @@ class UserDataServiceImpl @Inject() (
       u9  <- storeImportDetailsPages(draft, u8, repository)
       u10 <- storeVehicleTypeAndDetailsPages(draft, u9, repository)
       u11 <- storeVehiclesSectionStatusPage(draft, u10, repository)
-      u12 <- repository.setPage(u11, NotifierDetailsSavedPage, draft.sections.get(SectionId.NotifierDetails).flatMap(_.data).isDefined)
+      u12 <- storeSavedSectionsPage(draft, u11, repository)
       u13 <- storeVehicleAdditionalInformationPages(draft, u12, repository)
       u14 <- storeDraftVersionId(draft, u13, repository)
     } yield u14
 
-  def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus] =
-    userContext.userType match {
+  def reloadVehicle(draftId: DraftId, vehicleNumber: VehicleNumber, userAnswers: UserAnswers)(implicit
+    hc: HeaderCarrier
+  ): Future[Either[GetDraftNotificationError, UserAnswers]] =
+    backendConnector.getDraftNotification(draftId).flatMap {
+      case Left(e)      => Future.successful(Left(e))
+      case Right(draft) =>
+        val vehicleSections = draft.sections.filter { case (sectionId, _) => sectionVehicleNumber(sectionId).contains(vehicleNumber) }
+
+        if (!vehicleSections.keys.exists(_.endsWith("/type"))) Future.successful(Right(userAnswers))
+        else {
+          val vehicleDraft = draft.copy(sections = vehicleSections)
+          for {
+            cleared  <- Future.fromTry(withoutVehicleAnswers(userAnswers, vehicleNumber))
+            a1       <- storeVehicleTypeAndDetailsPages(vehicleDraft, cleared, repository)
+            a2       <- storeVehicleAdditionalInformationPages(vehicleDraft, a1, repository)
+            reloaded <- Future.fromTry(draft.versionId.fold(Success(a2): Try[UserAnswers])(a2.set(DraftVersionIdPage, _)))
+            _        <- repository.set(reloaded)
+          } yield Right(reloaded)
+        }
+    }
+
+  def determineAndUpdateStatus(userAnswers: UserAnswers, userContext: UserContext): Map[String, SectionStatus] = {
+    val statuses = userContext.userType match {
       case NovaUserType.VatRegisteredOrganisation                                   => orgWithEnrolments(userAnswers)
       case NovaUserType.Agent if userAnswers.get(AgentSelectedClientPage).isDefined => agentWithSelectedClient(userAnswers, userContext)
       case NovaUserType.Agent if userContext.agentHasVatAgentEnrolment              => agentWithoutClient(userAnswers)
       case NovaUserType.Agent                                                       => nonVatAgentWithoutClient(userAnswers)
       case _                                                                        => privateIndividual(userAnswers)
     }
+    val saved = userAnswers.get(SavedSectionsPage).getOrElse(Set.empty)
+
+    statuses.map {
+      case (sectionId, SectionStatus.Completed) if sectionsSavedFromTaskList.contains(sectionId) && !saved.contains(sectionId) =>
+        sectionId -> SectionStatus.Incomplete
+      case other => other
+    }
+  }
 }
 
 object UserDataService {
+
+  private val VehicleSectionRe = raw"(?:supplier|import)/\d+/vehicle/(\d+)/.+".r
+
+  private[services] def sectionVehicleNumber(sectionId: String): Option[VehicleNumber] =
+    sectionId match {
+      case VehicleSectionRe(vehicleNumber) => vehicleNumber.toIntOption.map(VehicleNumber(_))
+      case _                               => None
+    }
+
+  private[services] def withoutVehicleAnswers(answers: UserAnswers, vehicleNumber: VehicleNumber): Try[UserAnswers] = {
+    val vehicles = answers.get(AllVehiclesQuery).getOrElse(Map.empty)
+    val key      = vehicleNumber.value.toString
+    val owner    = vehicles.get(key).map { vehicle =>
+      JsObject(vehicle.fields.filter { case (field, _) =>
+        field == UserAnswers.VehicleSupplierNumberKey || field == UserAnswers.VehicleImportNumberKey
+      })
+    }
+
+    owner.fold(Success(answers): Try[UserAnswers])(o => answers.set(AllVehiclesQuery, vehicles + (key -> o)))
+  }
 
   def storeDraftVersionId(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
     ec: ExecutionContext
@@ -637,22 +690,46 @@ object UserDataService {
     ).foldLeft(answers)((a, f) => f(a))
   }
 
-  private val VehicleGroupRe             = raw"(?:supplier|import)/(\d+)/vehicle/(\d+)/(type|details|additional-information)".r
+  val sectionsSavedFromTaskList: Set[String] =
+    Set(SectionId.NotifierDetails, SectionId.NotifierAddress, SectionId.PurchaserDetails, SectionId.PurchaserAddress)
+
+  def storeSavedSectionsPage(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
+    ec: ExecutionContext
+  ): Future[UserAnswers] = {
+    val savedInDraft = sectionsSavedFromTaskList.filter(sectionId => draft.sections.get(sectionId).flatMap(_.data).isDefined)
+    val alreadySaved = answers.get(SavedSectionsPage).getOrElse(Set.empty)
+
+    if (savedInDraft.subsetOf(alreadySaved)) Future.successful(answers)
+    else sessionRepository.setPage(answers, SavedSectionsPage, alreadySaved ++ savedInDraft)
+  }
+
+  private val VehicleParentRe            = raw"(supplier|import)/(\d+)/(?:details|self-supply)".r
+  private val VehicleGroupRe             = raw"(supplier|import)/(\d+)/vehicle/(\d+)/(type|details|additional-information)".r
   private val requiredVehicleSubSections = Set("type", "details", "additional-information")
 
   def storeVehiclesSectionStatusPage(draft: DraftNotification, answers: UserAnswers, sessionRepository: SessionRepository)(implicit
     ec: ExecutionContext
   ): Future[UserAnswers] = {
-    val matchedSubSectionsByGroup = draft.sections.keys
-      .collect { case VehicleGroupRe(groupNumber, vehicleNumber, subSection) => (groupNumber, vehicleNumber) -> subSection }
-      .toSeq
+    val saved = draft.sections.collect { case (sectionId, section) if section.data.isDefined => sectionId }.toSeq
+
+    val parents = saved.collect { case VehicleParentRe(kind, number) => (kind, number) }.toSet
+
+    val subSectionsByVehicle = saved
+      .collect { case VehicleGroupRe(kind, number, vehicleNumber, subSection) => (kind, number, vehicleNumber) -> subSection }
       .groupMap(_._1)(_._2)
       .view
       .mapValues(_.toSet)
+      .toMap
+
+    val parentsWithVehicles = subSectionsByVehicle.keySet.map((kind, number, _) => (kind, number))
 
     val status =
-      if (matchedSubSectionsByGroup.isEmpty) SectionStatus.NotYetSaved
-      else if (matchedSubSectionsByGroup.values.exists(requiredVehicleSubSections.subsetOf)) SectionStatus.Completed
+      if (parents.isEmpty && subSectionsByVehicle.isEmpty) SectionStatus.NotYetSaved
+      else if (
+        subSectionsByVehicle.nonEmpty &&
+        subSectionsByVehicle.values.forall(requiredVehicleSubSections.subsetOf) &&
+        parents.subsetOf(parentsWithVehicles)
+      ) SectionStatus.Completed
       else SectionStatus.Incomplete
 
     sessionRepository.setPage(answers, VehiclesSectionStatusPage, status)
@@ -736,9 +813,7 @@ object UserDataService {
     val notifierDetailsAllUnset = nameDetails.isEmpty && phoneNumber.isEmpty && emailAddress.isEmpty
 
     val notifierDetailsStatus =
-      if answers
-          .get(NotifierDetailsSavedPage)
-          .contains(true) && phoneNumber.isDefined && emailAddress.isDefined && (nameDetails.isDefined == expectsName)
+      if phoneNumber.isDefined && emailAddress.isDefined && (nameDetails.isDefined == expectsName)
       then SectionStatus.Completed
       else if notifierDetailsAllUnset then SectionStatus.NotYetSaved
       else SectionStatus.Incomplete

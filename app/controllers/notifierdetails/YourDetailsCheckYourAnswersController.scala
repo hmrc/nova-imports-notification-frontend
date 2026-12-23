@@ -23,6 +23,7 @@ import controllers.actions.*
 import controllers.routes
 import controllers.submission.CheckNotificationDetailsController
 import controllers.utils.IsDraftIdDefined
+import models.DraftNotification.SectionId
 import models.draftsections.{NotifierDetailsIndividual, NotifierDetailsOrganisation}
 import models.requests.DataRequest
 import models.{BusinessOrPrivateIndividual, DraftId, NovaUserType, UserAnswers, UserContext}
@@ -74,9 +75,10 @@ class YourDetailsCheckYourAnswersController @Inject() (
           val sectionJsonBody = sectionData + ("versionId" -> Json.toJson(versionId))
           backendConnector.updateDraftSection(draftId, "notifier-details", sectionJsonBody).flatMap {
             case Right(newVersionId) =>
-              sessionRepository
-                .setPage(request.userAnswers, DraftVersionIdPage, newVersionId)
-                .map(_ => Redirect(nextPage(draftId, request.userContext, request.userAnswers)))
+              for {
+                saved <- Future.fromTry(SavedSectionsPage.add(request.userAnswers, SectionId.NotifierDetails))
+                _     <- sessionRepository.setPage(saved, DraftVersionIdPage, newVersionId)
+              } yield Redirect(nextPage(draftId, request.userContext, request.userAnswers))
             case Left(error) =>
               logger.warn(s"Failed to update 'notifier-details' section for draftId ${draftId.value}: $error")
               Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))

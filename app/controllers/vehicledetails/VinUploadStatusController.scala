@@ -217,10 +217,10 @@ object VinUploadStatusController {
   def errorUrlsFor(draftId: DraftId, supplierNumber: Option[Int], importNumber: Option[Int], vehicleNumber: Int): ErrorUrls =
     ErrorUrls(
       quarantine = routes.UploadSpreadsheetErrorQuarantineController
-        .onPageLoad(draftId, from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
+        .onPageLoad(draftId, `type` = "csv", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
       rejected = routes.UploadSpreadsheetErrorRejectedController
-        .onPageLoad(draftId, from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
+        .onPageLoad(draftId, `type` = "csv", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber)),
       unknown = routes.UploadSpreadsheetErrorUnknownController
-        .onPageLoad(draftId, from = "vin", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber))
+        .onPageLoad(draftId, `type` = "csv", supplierNumber = supplierNumber, importNumber = importNumber, vehicleNumber = Some(vehicleNumber))
     )
 }
