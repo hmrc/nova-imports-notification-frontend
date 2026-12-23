@@ -30,17 +30,16 @@ object CountryFinderViewHelper {
       attributes = Map("id" -> countryCode)
     )
 
-  def countriesToSelectItems(euCountries: Seq[Country])(implicit messages: Messages): Seq[SelectItem] = {
-    def displayName(country: Country): String =
-      messages.translate(s"country.${country.code}", Nil).orElse(country.name).getOrElse(country.code)
+  private def displayName(country: Country)(implicit messages: Messages): String =
+    messages.translate(s"country.${country.code}", Nil).orElse(country.name).getOrElse(country.code)
 
+  def countriesToSelectItems(euCountries: Seq[Country])(implicit messages: Messages): Seq[SelectItem] =
     SelectItem() +: euCountries
       .sortBy(displayName)
       .map(country => countryToSelectItem(country.code, displayName(country)))
       .distinctBy(_.text)
-  }
 
-  def countriesToSelectItemsAsListed(countries: Seq[Country]): Seq[SelectItem] =
-    SelectItem() +: countries.map(country => countryToSelectItem(country.code, country.name.getOrElse(country.code)))
+  def countriesToSelectItemsAsListed(countries: Seq[Country])(implicit messages: Messages): Seq[SelectItem] =
+    SelectItem() +: countries.map(country => countryToSelectItem(country.code, displayName(country)))
 
 }
