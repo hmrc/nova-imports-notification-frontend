@@ -74,7 +74,7 @@ trait Generators extends ModelGenerators {
 
   def nonBooleans: Gen[String] =
     arbitrary[String]
-      .suchThat(_.nonEmpty)
+      .suchThat(_.trim.nonEmpty)
       .suchThat(_ != "true")
       .suchThat(_ != "false")
 
