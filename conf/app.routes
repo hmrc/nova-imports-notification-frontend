@@ -614,3 +614,6 @@ GET         /notification/:draftId/import/:importNumber/check-notification-detai
 # NS2.0 - Notification Submission Declaration
 GET         /notification/:draftId/declaration                                                                                                        controllers.submission.NotificationDeclarationController.onPageLoad(draftId: DraftId)
 POST        /notification/:draftId/declaration                                                                                                        controllers.submission.NotificationDeclarationController.onSubmit(draftId: DraftId)
+
+# NS4.0 - Problem submitting the notification
+GET         /notification/:draftId/problem-submitting-notification                                                                                    controllers.submission.ProblemSubmittingNotificationController.onPageLoad(draftId: DraftId)

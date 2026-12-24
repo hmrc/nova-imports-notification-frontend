@@ -36,6 +36,7 @@ import views.html.{NotificationDeclarationView, PageNotFoundView}
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 class NotificationDeclarationController @Inject() (
   val controllerComponents: MessagesControllerComponents,
@@ -76,15 +77,18 @@ class NotificationDeclarationController @Inject() (
                   request.userAnswers.get(DraftIdPage) match {
                     case Some(draftId) =>
                       val languageCode = messagesApi.preferred(request).lang.code
-                      backendConnector.submitDraftNotification(draftId, languageCode, None).flatMap {
-                        case Right(_) =>
-                          for {
-                            updatedAnswers <- Future.fromTry(request.userAnswers.set(NotificationSubmittedPage, true))
-                            _              <- sessionRepository.set(updatedAnswers)
-                          } yield Redirect(controllers.routes.LandingPageController.onPageLoad()) // TODO: Update with NS3.0 when built
-                        case Left(error) =>
-                          handleSubmitFailure(draftId, error)
-                      }
+                      backendConnector
+                        .submitDraftNotification(draftId, languageCode, None)
+                        .recover { case NonFatal(e) => Left(SubmitDraftNotificationError.UpstreamError(INTERNAL_SERVER_ERROR, e.getMessage)) }
+                        .flatMap {
+                          case Right(_) =>
+                            for {
+                              updatedAnswers <- Future.fromTry(request.userAnswers.set(NotificationSubmittedPage, true))
+                              _              <- sessionRepository.set(updatedAnswers)
+                            } yield Redirect(controllers.routes.LandingPageController.onPageLoad()) // TODO: Update with NS3.0 when built
+                          case Left(error) =>
+                            handleSubmitFailure(draftId, error)
+                        }
                     case None =>
                       logger.warn(s"Failed to find draft id for submit notification ")
                       // Show ERR3.0 View
@@ -108,8 +112,7 @@ class NotificationDeclarationController @Inject() (
         // Show ERR3.0 View (Page Not Found)
         Future.successful(Ok(pageNotFoundView(appConfig.technicalSupportUrl)))
       case _ =>
-        // Redirect to ERR2.0 page (Sorry there was a problem)
-        Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
+        Future.successful(Redirect(controllers.submission.routes.ProblemSubmittingNotificationController.onPageLoad(draftId)))
     }
   }
 

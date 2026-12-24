@@ -293,7 +293,7 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to journey recovery (ERR2.0) page if the backend connector submit notification returns Conflict failure response" in {
+    "must redirect to Problem submitting the notification (NS4.0) if the backend connector submit notification returns Conflict failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -311,11 +311,11 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        redirectLocation(result).value mustEqual controllers.submission.routes.ProblemSubmittingNotificationController.onPageLoad(testDraftId).url
       }
     }
 
-    "must redirect to journey recovery (ERR2.0) page if the backend connector submit notification returns BadRequest failure response" in {
+    "must redirect to Problem submitting the notification (NS4.0) if the backend connector submit notification returns BadRequest failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -333,11 +333,11 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        redirectLocation(result).value mustEqual controllers.submission.routes.ProblemSubmittingNotificationController.onPageLoad(testDraftId).url
       }
     }
 
-    "must redirect to journey recovery (ERR2.0) page if the backend connector submit notification returns UpstreamError failure response" in {
+    "must redirect to Problem submitting the notification (NS4.0) if the backend connector submit notification returns UpstreamError failure response" in {
 
       val mockSessionRepository = mock[SessionRepository]
       when(mockSessionRepository.set(any()))
@@ -355,7 +355,26 @@ class NotificationDeclarationControllerSpec extends SpecBase with MockitoSugar {
         val result  = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+        redirectLocation(result).value mustEqual controllers.submission.routes.ProblemSubmittingNotificationController.onPageLoad(testDraftId).url
+      }
+    }
+
+    "must redirect to Problem submitting the notification (NS4.0) and not mark it submitted if the submit call fails with an exception" in {
+
+      val mockSessionRepository = mock[SessionRepository]
+      val connector             = mock[NovaImportsBackendConnector]
+      when(connector.submitDraftNotification(any(), any(), any())(any()))
+        .thenReturn(Future.failed(new RuntimeException("connection refused")))
+
+      val application = applicationFor(classOf[FakeVatTraderIdentifierAction], Some(vatOrganisationAnswers), mockSessionRepository, connector)
+
+      running(application) {
+        val request = FakeRequest(POST, notificationDeclarationSubmitRoute).withFormUrlEncodedBody(("value[0]", "true"))
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.submission.routes.ProblemSubmittingNotificationController.onPageLoad(testDraftId).url
+        verify(mockSessionRepository, org.mockito.Mockito.never()).set(any())
       }
     }
 

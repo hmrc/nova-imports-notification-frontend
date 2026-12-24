@@ -2755,3 +2755,15 @@ declaration.confirmAndSubmit = Confirm and submit
 declaration.hidden.error.required = Gwall:
 declaration.error.required = Select the checkbox to declare before you confirm and submit the notification
 declaration.hidden.warning = Rhybudd
+
+##################################################
+# NS4.0 - Problem submitting the notification #
+##################################################
+
+problemSubmittingNotification.title = Mae problem wrth gyflwyno’r hysbysiad
+problemSubmittingNotification.heading = Mae problem wrth gyflwyno’r hysbysiad
+problemSubmittingNotification.paragraph.1 = Nid yw’r hysbysiad wedi’i gyflwyno. Ewch yn ôl i’r datganiad a rhowch gynnig arall ar gyflwyno’r hysbysiad.
+problemSubmittingNotification.paragraph.2.start = Os nad ydych yn gallu cyflwyno’r hysbysiad o hyd,
+problemSubmittingNotification.paragraph.2.link = cysylltwch â chymorth technegol CThEF (yn agor tab newydd)
+problemSubmittingNotification.paragraph.2.end = .
+problemSubmittingNotification.returnLink = Yn ôl i’r datganiad
