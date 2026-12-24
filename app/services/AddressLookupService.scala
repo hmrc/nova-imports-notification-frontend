@@ -474,7 +474,8 @@ class AddressLookupService @Inject() (
       val countryPickerLabels = Json.obj(
         "title"        -> alf("countryPicker.title"),
         "heading"      -> alf("countryPicker.heading"),
-        "countryLabel" -> s"""<span class="govuk-visually-hidden">${alf("countryPicker.countryLabel")}</span>"""
+        "countryLabel" -> s"""<span class="govuk-visually-hidden">${alf("countryPicker.countryLabel")}</span>""",
+        "submitLabel"  -> messages("site.continue")
       )
 
       Json.obj(
